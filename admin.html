@@ -205,7 +205,7 @@ function authFail(out){
 
 // ====================== PESANAN ======================
 async function load(){
-  if(!API_URL){ show("app"); $("#list").innerHTML = '<div class="empty">Sistem belum disambungkan.<br>Isi API_URL dalam config.js (lihat README).</div>'; return; }
+  if(!API_URL){ show("app"); $("#list").innerHTML = '<div class="empty">Sistem belum disambungkan.<br><a href="salin-kod.html" style="display:inline-block;margin-top:12px;background:#f5b700;color:#4d0a08;padding:12px 18px;border-radius:10px;font-weight:900;text-decoration:none">⚙️ Pasang sistem</a></div>'; return; }
   $("#upd").textContent = "Memuatkan…";
   try{
     const out = await api({});

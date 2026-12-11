@@ -304,6 +304,8 @@ $("#resit").addEventListener("change", async e => {
 let toastT;
 function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2500); }
 if(API_URL) document.querySelector(".qrbox p.first").remove();
+// Sementara sistem belum disambungkan: pautan untuk owner memasang sistem
+if(!API_URL){ const f = document.querySelector("footer"); f.insertAdjacentHTML("beforeend", '<br><a href="salin-kod.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:10px 16px;border-radius:10px">⚙️ Pasang sistem (owner)</a>'); }
 update();
 </script>
 </body>
