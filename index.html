@@ -455,15 +455,15 @@ $("#send").addEventListener("click", async () => {
       if(out.kurang){ setMenu(out.menu); toast("Maaf, stok tak cukup: " + out.kurang.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.habis){ setMenu(out.menu); toast("Maaf, dah habis: " + out.habis.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok) throw new Error(out.error || "Gagal");
-      msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}`;
+      msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}` + lokasiTxt();
       window.location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
     }catch(err){
       toast("Tak dapat simpan bukti. Pesanan dihantar, sila lampirkan bukti dalam chat.");
-      fallback(msg + `\n(Bukti pembayaran akan dihantar dalam chat)`);
+      fallback(msg + `\n(Bukti pembayaran akan dihantar dalam chat)` + lokasiTxt());
     }finally{ if($("#closed").hidden){ btn.disabled = false; btn.innerHTML = old; } }
     return;
   }
-  msg += `\n(Bukti pembayaran dilampirkan)`;
+  msg += `\n(Bukti pembayaran dilampirkan)` + lokasiTxt();
 
   const data = {files: [receipt], text: msg};
   if(navigator.canShare && navigator.canShare(data)){
@@ -581,7 +581,8 @@ $("#bk-copy").onclick = async () => {
   setTimeout(() => $("#bk-copy").textContent = "📋 Salin", 2000);
 };
 // ===== Lokasi gerai =====
-// Link lokasi datang dari app owner (Google Maps)
+// Link lokasi datang dari app owner (Google Maps); juga disertakan di hujung mesej WhatsApp order
+const lokasiTxt = () => { const h = $("#maps").getAttribute("href"); return $("#maps").classList.contains("hidden") || !h ? "" : `\n\n📍 *Lokasi Gerai Singgoh Betor:*\n${h}`; };
 function setMaps(u){
   if(!/^https:\/\//.test(u || "")) return;
   $("#maps").href = u; $("#maps").classList.remove("hidden");
