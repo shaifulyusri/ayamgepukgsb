@@ -581,8 +581,11 @@ $("#bk-copy").onclick = async () => {
   setTimeout(() => $("#bk-copy").textContent = "📋 Salin", 2000);
 };
 // ===== Lokasi gerai =====
-const MAPS_URL = "";   // letak link Google Maps gerai di sini
-if(MAPS_URL){ $("#maps").href = MAPS_URL; $("#maps").classList.remove("hidden"); }
+// Link lokasi datang dari app owner (Google Maps)
+function setMaps(u){
+  if(!/^https:\/\//.test(u || "")) return;
+  $("#maps").href = u; $("#maps").classList.remove("hidden");
+}
 function shopClosed(){
   $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup";
   $("#closed").scrollIntoView({behavior:"smooth",block:"center"});
@@ -607,6 +610,7 @@ if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;c
     if(o && o.menu) setMenu(o.menu);
     banner(o && o.bannerVer);
     if(o && o.wa) setWa(o.wa);
+    if(o && o.maps) setMaps(o.maps);
     if(o && o.notis){ $("#notis").textContent = "📢 🔥 " + String(o.notis).replace(/^[\s📢🔥]+/u, ""); $("#notis").classList.remove("hidden"); }
     const j = o && o.jadual, jam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
     const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];

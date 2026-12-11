@@ -23,4 +23,4 @@
 
 ## Lain-lain
 - Anggaran masa tunggu: owner kata tak perlu.
-- Butang 📍 Maps: tunggu link Google Maps (MAPS_URL dalam index.html).
+- Lokasi gerai: owner tampal link Google Maps dalam app (staf tak nampak).

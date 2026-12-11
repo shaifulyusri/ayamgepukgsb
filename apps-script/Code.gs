@@ -157,6 +157,13 @@ function waNo_(s) {                        // "011-3519 9411" -> "601135199411"
   return /^601\d{7,9}$/.test(d) ? d : "";
 }
 
+// Link Google Maps lokasi gerai (owner tukar dari app)
+function mapsUrl_(s) {
+  const u = String(s || "").trim().match(/https:\/\/[^\s]+/);
+  if (!u || u[0].length > 500) return "";
+  return /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(u[0]) ? u[0] : "";
+}
+
 function clean_(s, max) {
   return String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 }
@@ -281,7 +288,7 @@ function doPost(e) {
     const closed = !open_(props);
     const menu = menuStok_(props);
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
-                                           notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", bannerVer: props.getProperty("bannerVer") || "" });
+                                           notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", bannerVer: props.getProperty("bannerVer") || "" });
     if (d.action === "banner") return bannerGet_(props);
     if (d.action === "setbanner") return bannerPost_(d, props);
 
@@ -448,6 +455,13 @@ function doGet(e) {
     if (j && (j.on || j.cuti.length)) props.setProperty("override", JSON.stringify({ open: p.open === "1", until: sempadan_(j, Date.now()) }));
     return json({ ok: true, open: open_(props), jadual: j });
   }
+  if (p.action === "setmaps") {      // link lokasi gerai ("" = sorok butang)
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    const v = String(p.maps || "").trim(), u = mapsUrl_(v);
+    if (v && !u) return json({ ok: false, error: "Link tak sah. Guna link dari Google Maps (Kongsi → Salin pautan)." });
+    if (u) props.setProperty("maps", u); else props.deleteProperty("maps");
+    return json({ ok: true, maps: u });
+  }
   if (p.action === "setwa") {        // nombor WhatsApp order ("" = guna nombor asal)
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     const v = String(p.wa || "").trim(), w = waNo_(v);
@@ -600,7 +614,7 @@ function doGet(e) {
   }
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
-                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", v: 2, luputHari: LUPUT_HARI };
+                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));
