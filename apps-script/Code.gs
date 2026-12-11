@@ -29,9 +29,19 @@ function minit_(s) {                       // "16:30" -> 990
 function jadual_(props) {
   try {
     const j = JSON.parse(props.getProperty("jadual") || "null");
-    if (j && minit_(j.buka) >= 0 && minit_(j.tutup) >= 0) return { on: !!j.on, buka: j.buka, tutup: j.tutup };
+    if (j && minit_(j.buka) >= 0 && minit_(j.tutup) >= 0) return { on: !!j.on, buka: j.buka, tutup: j.tutup, cuti: cutiList_(j.cuti) };
   } catch (e) {}
   return null;
+}
+function cutiList_(c) {                    // hari cuti mingguan: 0=Ahad … 6=Sabtu
+  const a = Array.isArray(c) ? c : String(c || "").split(",");
+  return a.filter(function (x) { return String(x).trim() !== ""; }).map(Number).filter(function (x, i, s) { return x >= 0 && x <= 6 && x % 1 === 0 && s.indexOf(x) === i; }).sort();
+}
+function cutiHariIni_(j, now) {
+  if (!j || !j.cuti.length) return false;
+  let t = now;
+  if (j.on && minit_(j.buka) > minit_(j.tutup) && minitKini_(now) < minit_(j.tutup)) t -= 86400000;  // syif lepas tengah malam kira hari semalam
+  return j.cuti.indexOf(new Date(t + 8 * 3600000).getUTCDay()) >= 0;
 }
 function minitKini_(now) { return Math.floor(((now + 8 * 3600000) % 86400000) / 60000); }
 function dalamWaktu_(j, now) {
@@ -42,16 +52,20 @@ function dalamWaktu_(j, now) {
 function sempadan_(j, now) {                // masa jadual bertukar seterusnya
   const m = minitKini_(now);
   const d = function (x) { return ((x - m + 1440) % 1440) || 1440; };
-  return (Math.floor(now / 60000) + Math.min(d(minit_(j.buka)), d(minit_(j.tutup)))) * 60000;
+  const x = [];
+  if (j.on) x.push(d(minit_(j.buka)), d(minit_(j.tutup)));
+  if (j.cuti.length) x.push(d(0));          // tengah malam = hari bertukar
+  return (Math.floor(now / 60000) + Math.min.apply(null, x)) * 60000;
 }
 function open_(props) {
   const now = Date.now(), j = jadual_(props);
-  if (!j || !j.on) return props.getProperty("closed") !== "1";
+  if (!j || (!j.on && !j.cuti.length)) return props.getProperty("closed") !== "1";
   try {
     const ov = JSON.parse(props.getProperty("override") || "null");   // butang manual menang sampai waktu jadual seterusnya
     if (ov && now < ov.until) return !!ov.open;
   } catch (e) {}
-  return dalamWaktu_(j, now);
+  if (cutiHariIni_(j, now)) return false;
+  return j.on ? dalamWaktu_(j, now) : props.getProperty("closed") !== "1";
 }
 
 // Menu asal. Selepas ini owner ubah menu & harga terus dari app.
@@ -195,7 +209,7 @@ function doPost(e) {
     const since = copSince_(props);
     const closed = !open_(props);
     const menu = menu_();
-    if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props) });
+    if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()) });
 
     // Customer semak kad GSB Club sendiri (hanya bilangan cop, tiada maklumat lain)
     if (d.action === "kad") {
@@ -354,15 +368,15 @@ function doGet(e) {
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     props.setProperty("closed", p.open === "1" ? "0" : "1");
     const j = jadual_(props);
-    if (j && j.on) props.setProperty("override", JSON.stringify({ open: p.open === "1", until: sempadan_(j, Date.now()) }));
+    if (j && (j.on || j.cuti.length)) props.setProperty("override", JSON.stringify({ open: p.open === "1", until: sempadan_(j, Date.now()) }));
     return json({ ok: true, open: open_(props), jadual: j });
   }
   if (p.action === "setjadual") {
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     if (minit_(p.buka) < 0 || minit_(p.tutup) < 0) return json({ ok: false, error: "Waktu tidak sah" });
-    props.setProperty("jadual", JSON.stringify({ on: p.on === "1", buka: p.buka, tutup: p.tutup }));
+    props.setProperty("jadual", JSON.stringify({ on: p.on === "1", buka: p.buka, tutup: p.tutup, cuti: cutiList_(p.cuti) }));
     props.deleteProperty("override");
-    return json({ ok: true, open: open_(props), jadual: jadual_(props) });
+    return json({ ok: true, open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()) });
   }
   if (p.action === "setmenu") {
     if (!owner) return json({ ok: false, error: "Hanya owner boleh ubah menu" });
@@ -486,7 +500,7 @@ function doGet(e) {
   }
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menu_(),
-                 open: open_(props), jadual: jadual_(props), v: 2, luputHari: LUPUT_HARI };
+                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));

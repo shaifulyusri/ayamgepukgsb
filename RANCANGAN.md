@@ -13,6 +13,7 @@
 - Senarai ahli + carian + Excel ahli.
 - Customer semak status order hari ini (sekali dengan kad).
 - Waktu buka & tutup automatik (owner pilih jam, AM/PM). Butang manual tetap boleh.
+- Hari cuti mingguan: owner tekan hari (Isnin–Ahad), tak perlu taip.
 
 ## Lain-lain
 - Anggaran masa tunggu: owner kata tak perlu.

@@ -48,6 +48,9 @@
   .jam b{font-size:1.2rem}
   .sw{display:flex;align-items:center;gap:10px;font-weight:900;margin:8px 0 14px}
   .sw input{width:26px;height:26px}
+  .hari{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 14px}
+  .hari button{border:2px solid var(--gold);border-radius:10px;padding:11px 4px;font:inherit;font-weight:900;font-size:.9rem;background:transparent;color:var(--gold)}
+  .hari button.on{background:#b3261e;border-color:#ffb4ab;color:#fff}
   .stat{background:var(--red-dark);border:2px solid var(--gold);border-radius:12px;padding:10px;text-align:center;color:var(--cream)}
   .stat b{display:block;font-size:1.35rem;color:var(--gold);font-weight:900}
   .stat small{font-size:.75rem;opacity:.85}
@@ -375,7 +378,7 @@ function checkNew(list){
 }
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
-let allOrders = null, allAt = 0, V2 = false, JADUAL = null, MENU = null, STAFF = [], LUPUT = 90;
+let allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, MENU = null, STAFF = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
 const fmtD = t => new Date(t).toLocaleDateString("ms-MY", {day:"numeric", month:"short", year:"numeric"});
@@ -483,10 +486,14 @@ document.addEventListener("click", e => {
   if(id === "d-prev") shiftDate(-1); else if(id === "d-next") shiftDate(1); else if(id === "d-clear") setDate("");
 });
 document.addEventListener("input", e => { if(e.target && e.target.id === "cari") render(); });
+const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"], HARI_ORDER = [1,2,3,4,5,6,0];
+const cutiTxt = c => HARI_ORDER.filter(d => (c || []).includes(d)).map(d => HARI[d]).join(", ");
 const fmtJam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
 function renderJadual(){
   const b = $("#jadualbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
-  b.textContent = JADUAL && JADUAL.on ? `⏰ Auto: buka ${fmtJam(JADUAL.buka)} · tutup ${fmtJam(JADUAL.tutup)} (ubah)` : "⏰ Tetapkan waktu buka & tutup automatik";
+  const j = JADUAL || {}, c = j.cuti && j.cuti.length ? `📅 Cuti: ${cutiTxt(j.cuti)}` : "";
+  b.textContent = j.on || c ? [j.on ? `⏰ Auto: ${fmtJam(j.buka)} – ${fmtJam(j.tutup)}` : "", c].filter(Boolean).join(" · ") + " (ubah)"
+    : "⏰ Waktu buka/tutup automatik & 📅 hari cuti";
 }
 function jamPick(id, val){
   const [h, m] = (val || "").split(":").map(Number), h12 = (h % 12) || 12, pm = h >= 12;
@@ -502,27 +509,33 @@ function jamVal(id){
   return `${String(hh).padStart(2,"0")}:${String(m).padStart(2,"0")}`;
 }
 function openJadual(){
-  const j = JADUAL || {on: false, buka: "16:00", tutup: "23:00"};
+  const j = JADUAL || {on: false, buka: "16:00", tutup: "23:00", cuti: []};
   $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
   $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">⏰ Waktu buka & tutup automatik</h3>
     <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Kedai buka dan tutup sendiri ikut waktu ni setiap hari. Butang BUKA/TUTUP masih boleh ditekan bila-bila masa.</p>
     <label class="sw"><input type="checkbox" id="j-on"${j.on ? " checked" : ""}> Hidupkan automatik</label>
     <b>🟢 Buka pukul</b>${jamPick("j-buka", j.buka)}
     <b>🔴 Tutup pukul</b>${jamPick("j-tutup", j.tutup)}
+    <h3 style="margin:16px 0 2px">📅 Hari cuti</h3>
+    <p style="margin:0;font-size:.85rem;opacity:.9">Tekan hari kedai TUTUP setiap minggu (merah = cuti). Tekan lagi untuk buang.</p>
+    <div class="hari" id="j-cuti">${HARI_ORDER.map(d => `<button type="button" data-hari="${d}" class="${(j.cuti || []).includes(d) ? "on" : ""}">${HARI[d]}</button>`).join("")}</div>
     <button type="button" id="j-save" style="width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan</button>
     <button class="close" id="dclose">Tutup ✕</button>`;
   $("#detail").classList.remove("staff","hidden");
   $("#j-save").onclick = saveJadual;
+  $("#j-cuti").onclick = e => { const x = e.target.closest("[data-hari]"); if(x) x.classList.toggle("on"); };
 }
 async function saveJadual(){
   const buka = jamVal("j-buka"), tutup = jamVal("j-tutup"), on = $("#j-on").checked;
+  const cuti = [...$("#j-cuti").querySelectorAll("button.on")].map(x => x.dataset.hari);
+  if(cuti.length === 7){ alert("Tak boleh cuti semua 7 hari. Buang sekurang-kurangnya satu hari."); return; }
   if(on && buka === tutup && !confirm("Waktu buka & tutup sama = kedai buka 24 jam. Teruskan?")) return;
   busy("Menyimpan…");
   try{
-    const out = await api({action:"setjadual", on: on ? "1" : "0", buka, tutup});
+    const out = await api({action:"setjadual", on: on ? "1" : "0", buka, tutup, cuti: cuti.join(",")});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    JADUAL = out.jadual; SHOP = out.open; renderShop(); renderJadual(); closeDetail();
-    busy(on ? `✅ Disimpan. Buka ${fmtJam(buka)}, tutup ${fmtJam(tutup)}` : "✅ Automatik dimatikan"); setTimeout(() => busy(""), 2200);
+    JADUAL = out.jadual; CUTI = !!out.cuti; SHOP = out.open; renderShop(); renderJadual(); closeDetail();
+    busy("✅ Disimpan"); setTimeout(() => busy(""), 1800);
   }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
 }
 function renderShop(){
@@ -530,7 +543,7 @@ function renderShop(){
   if(SHOP === null){ b.classList.add("unk"); b.innerHTML = "⚙️ Butang Buka/Tutup kedai<small>Perlu kemas kini sistem dulu</small>"; return; }
   if(!SHOP) b.classList.add("off");
   b.innerHTML = (SHOP ? "🟢 Kedai BUKA" : "🔴 Kedai TUTUP") +
-    `<small>${SHOP ? "Customer boleh order" : "Customer tak boleh order"}${isOwner() ? " · tekan untuk " + (SHOP ? "TUTUP" : "BUKA") : ""}</small>`;
+    `<small>${!SHOP && CUTI ? "📅 Hari ini cuti · " : ""}${SHOP ? "Customer boleh order" : "Customer tak boleh order"}${isOwner() ? " · tekan untuk " + (SHOP ? "TUTUP" : "BUKA") : ""}</small>`;
   renderJadual();
 }
 let orders = [], filter = "aktif", timer, view = "orders";
@@ -565,7 +578,7 @@ async function load(){
     $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf"})`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
-    JADUAL = out.jadual || null;
+    JADUAL = out.jadual || null; CUTI = !!out.cuti;
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     if(pickDate) await loadDay();
     await loadAll(false);
@@ -1310,7 +1323,7 @@ $("#s-sales").onclick = () => { period = "day"; anchor = new Date(); $$(".seg bu
 $("#shopbtn").onclick = async () => {
   if(SHOP === null){ alert("Butang ini perlu kemas kini sistem Google (Apps Script) dulu."); return; }
   if(!isOwner()) return;
-  const auto = JADUAL && JADUAL.on ? "\n\n(Waktu automatik akan sambung semula pada waktu buka/tutup seterusnya.)" : "";
+  const auto = JADUAL && (JADUAL.on || (JADUAL.cuti || []).length) ? "\n\n(Waktu automatik akan sambung semula pada waktu buka/tutup seterusnya.)" : "";
   if(!confirm((SHOP ? "TUTUP kedai sekarang? Customer tak boleh order." : "BUKA kedai sekarang? Customer boleh order.") + auto)) return;
   try{
     const out = await api({action:"setopen", open: SHOP ? "0" : "1"});
