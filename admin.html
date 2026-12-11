@@ -96,6 +96,7 @@
   .modal .close{display:block;width:100%;margin-top:12px;padding:12px;border-radius:10px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:900}
   .neworder{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1e8e3e;color:#fff;font-weight:900;padding:14px 20px;border-radius:14px;z-index:45;box-shadow:0 6px 18px rgba(0,0,0,.5);text-align:center;animation:pop .4s ease}
   @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+  .search input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem;margin-bottom:10px}
   .busy{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:var(--red-deep);font-weight:900;padding:12px 18px;border-radius:12px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.4)}
   .hidden{display:none!important}
   /* Logo hidup: terapung 3D, bercahaya, kilauan */
@@ -147,6 +148,7 @@
         <button class="stat owner-only hidden" id="s-sales" aria-label="Lihat jualan hari ini"><b id="s-total">RM0</b><small>Jualan hari ini</small></button>
         <div class="stat"><b id="s-new">0</b><small>Belum siap (Baru)</small></div>
       </div>
+      <div class="search"><input id="cari" type="search" placeholder="🔍 Cari nama, no. telefon atau no. pesanan" autocomplete="off"></div>
       <div class="tabs" role="tablist">
         <button data-f="aktif" class="on">Aktif</button>
         <button data-f="Baru">Baru</button>
@@ -229,6 +231,7 @@ function checkNew(list){
   seen = new Set(nos);
 }
 let SHOP = null;
+document.addEventListener("input", e => { if(e.target && e.target.id === "cari") render(); });
 function renderShop(){
   const b = $("#shopbtn"); b.classList.remove("hidden","off","unk");
   if(SHOP === null){ b.classList.add("unk"); b.innerHTML = "⚙️ Butang Buka/Tutup kedai<small>Perlu kemas kini sistem dulu</small>"; return; }
@@ -285,8 +288,12 @@ function render(){
   $("#s-total").textContent = rm(today.reduce((s,o) => s + Number(o.jumlah||0), 0));
   $("#s-new").textContent = orders.filter(o => o.status === "Baru").length;
 
-  const list = orders.filter(o => filter === "semua" ? true : filter === "aktif" ? (o.status === "Baru" || o.status === "Siap") : o.status === filter);
-  if(!list.length){ $("#list").innerHTML = '<div class="empty">Tiada pesanan.</div>'; return; }
+  const q = ($("#cari").value || "").trim().toLowerCase(), qd = q.replace(/\D/g, "");
+  const list = q
+    ? orders.filter(o => String(o.nama||"").toLowerCase().includes(q) || String(o.no||"").toLowerCase().includes(q) ||
+        (qd.length >= 3 && String(o.telefon||"").replace(/\D/g, "").includes(qd)) || (qd.length >= 3 && String(o.no||"").replace(/\D/g, "").includes(qd)))
+    : orders.filter(o => filter === "semua" ? true : filter === "aktif" ? (o.status === "Baru" || o.status === "Siap") : o.status === filter);
+  if(!list.length){ $("#list").innerHTML = `<div class="empty">${q ? "Tiada order dijumpai untuk carian ini." : "Tiada pesanan."}</div>`; return; }
   $("#list").innerHTML = list.map(o => {
     const id = driveId(o);
     return `<div class="order" data-s="${esc(o.status)}" data-open="${esc(o.no)}">

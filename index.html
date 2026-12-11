@@ -93,6 +93,15 @@
   .send{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;border:0;border-radius:12px;padding:14px 10px;font:inherit;font-weight:900;font-size:1rem;cursor:pointer}
   .send.empty{background:#4f8f63}
   .send:active{background:var(--green-dark)}
+  .confirm{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .confirm .box{background:var(--red-deep,#6a0f0d);border:3px solid var(--gold);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:85vh;overflow:auto;padding:18px;color:var(--cream)}
+  .confirm h3{color:var(--gold);margin:0 0 10px;font-size:1.15rem}
+  .confirm .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(245,183,0,.35)}
+  .confirm .tot{font-size:1.3rem;font-weight:900;color:var(--gold)}
+  .confirm .btns{display:flex;gap:10px;margin-top:14px}
+  .confirm .btns button{flex:1;padding:14px;border-radius:12px;font:inherit;font-weight:900;font-size:1rem;cursor:pointer}
+  .confirm .back{background:none;border:2px solid var(--gold);color:var(--gold)}
+  .confirm .ok{background:var(--green);border:0;color:#fff}
   .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--gold);color:var(--red-deep);font-weight:900;padding:12px 18px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:10}
   .toast.show{opacity:1}
   .msg{color:var(--gold-soft);font-size:.85rem;margin-top:8px;min-height:1.2em}
@@ -275,6 +284,8 @@ $("#send").addEventListener("click", async () => {
   if(notaUser) msg += `Nota: ${notaUser}\n`;
   const nota = `⏰ Ambil: ${ambil} · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
 
+  if(!(await confirmOrder(all.filter(i => qty[i.id]), nama, telefon, ambil, cara, notaUser))) return;
+
   if(API_URL){
     // Simpan pesanan + bukti dalam Google Sheet/Drive, kemudian terus ke chat WhatsApp kedai
     const btn = $("#send"); btn.disabled = true; const old = btn.innerHTML;
@@ -368,6 +379,29 @@ document.querySelectorAll('input[name="ambil"]').forEach(r => r.addEventListener
     $("#am-h").value = String(h % 12 || 12); $("#am-m").value = String(m).padStart(2,"0"); $("#am-p").value = "PM";
   }
 }));
+// ===== Semak pesanan sebelum hantar =====
+function confirmOrder(items, nama, telefon, ambil, cara, nota){
+  return new Promise(done => {
+    const e = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const w = document.createElement("div"); w.className = "confirm"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
+    w.innerHTML = `<div class="box">
+      <h3>✅ Semak pesanan anda</h3>
+      ${items.map(i => `<div class="row"><span>${qty[i.id]} x ${e(i.name)}</span><b>${rm(qty[i.id]*i.price)}</b></div>`).join("")}
+      <div class="row"><span>Jumlah</span><span class="tot">${rm(total())}</span></div>
+      <div class="row"><span>Nama</span><b>${e(nama)}</b></div>
+      <div class="row"><span>Telefon</span><b>${e(telefon)}</b></div>
+      <div class="row"><span>⏰ Masa ambil</span><b>${e(ambil)}</b></div>
+      <div class="row"><span>💳 Bayaran</span><b>${e(cara)}</b></div>
+      ${nota ? `<div class="row"><span>📝 Nota</span><b>${e(nota)}</b></div>` : ""}
+      <div class="btns"><button class="back" type="button">✏️ Ubah</button><button class="ok" type="button">Betul, Hantar</button></div>
+    </div>`;
+    const close = v => { w.remove(); done(v); };
+    w.querySelector(".back").onclick = () => close(false);
+    w.querySelector(".ok").onclick = () => close(true);
+    w.addEventListener("click", ev => { if(ev.target === w) close(false); });
+    document.body.appendChild(w); w.querySelector(".ok").focus();
+  });
+}
 // ===== Cara bayaran =====
 const BANK = { bank: "CIMB Bank", nama: "SINGGOH BETOR SINI ENTERPRISE", akaun: "8603921286" };   // isi maklumat akaun bank di sini
 if(!BANK.akaun){ $("#opt-bank").classList.add("hidden"); $("#bayar-note").innerHTML = "💳 Bayar dengan <b>DuitNow QR</b>"; }
