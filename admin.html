@@ -129,6 +129,7 @@
     <h1>Rekod Pesanan<small id="who"></small></h1>
     <button class="install hidden" type="button" aria-label="Pasang app">📲</button>
     <button id="pinbtn" class="owner-only hidden" aria-label="Tetapan PIN">🔑</button>
+    <button id="wake" class="hidden" aria-label="Skrin sentiasa menyala">💡</button>
     <button id="refresh" aria-label="Muat semula">↻</button>
     <button id="logout">Keluar</button>
   </div></header>
@@ -669,8 +670,27 @@ $$(".install").forEach(b => b.addEventListener("click", async () => {
 }));
 window.addEventListener("appinstalled", () => $$(".install").forEach(x => x.classList.add("hidden")));
 
+// ===== Skrin sentiasa menyala =====
+let wakeLock = null, wakeOn = localStorage.getItem("gsb_wake") !== "0";
+async function applyWake(){
+  const b = $("#wake");
+  if(!("wakeLock" in navigator)) return;
+  b.classList.remove("hidden");
+  b.style.opacity = wakeOn ? "1" : ".45";
+  b.title = wakeOn ? "Skrin sentiasa menyala: HIDUP" : "Skrin sentiasa menyala: MATI";
+  try{
+    if(wakeOn && !document.hidden && !wakeLock){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+    if(!wakeOn && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch(e){}
+}
+$("#wake").onclick = () => {
+  wakeOn = !wakeOn; localStorage.setItem("gsb_wake", wakeOn ? "1" : "0"); applyWake();
+  const b = $("#busy"); b.textContent = wakeOn ? "💡 Skrin sentiasa menyala: HIDUP" : "💡 Skrin sentiasa menyala: MATI";
+  b.classList.remove("hidden"); setTimeout(() => b.classList.add("hidden"), 2000);
+};
+document.addEventListener("visibilitychange", () => { if(!document.hidden) applyWake(); });
 document.addEventListener("visibilitychange", () => { if(!document.hidden && PIN && API_URL) load(); });
-function start(){ load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 20000); }
+function start(){ applyWake(); load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 20000); }
 if(PIN || !API_URL) start(); else show("login");
 </script>
 </body>
