@@ -111,6 +111,7 @@
   <div class="logo3d"><img src="img/logo-clear.png" alt="Gerai Singgoh Betor"></div>
   <h2>Rekod Pesanan GSB</h2>
   <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN">
+  <small style="display:block;margin-top:8px;opacity:.8">Kali pertama? PIN yang anda masukkan (6 nombor) akan menjadi PIN Owner.</small>
   <button id="go">Masuk</button>
   <div class="err" id="lerr" role="alert"></div>
   <button class="install hidden" type="button">📲 Pasang App</button>
@@ -121,6 +122,7 @@
     <div class="logo3d"><img src="img/logo-clear.png" alt="Gerai Singgoh Betor"></div>
     <h1>Rekod Pesanan<small id="who"></small></h1>
     <button class="install hidden" type="button" aria-label="Pasang app">📲</button>
+    <button id="pinbtn" class="owner-only hidden" aria-label="Tetapan PIN">🔑</button>
     <button id="refresh" aria-label="Muat semula">↻</button>
     <button id="logout">Keluar</button>
   </div></header>
@@ -577,6 +579,17 @@ document.addEventListener("click", e => {
   const x = t.closest(".exports button"); if(x){ exportReport(x.dataset.x); return; }
 });
 $("#s-sales").onclick = () => { period = "day"; anchor = new Date(); $$(".seg button").forEach(x => x.classList.toggle("on", x.dataset.p === "day")); setView("sales"); };
+$("#pinbtn").onclick = async () => {
+  const target = confirm("Tekan OK untuk tetapkan PIN STAF.\nTekan Cancel untuk tukar PIN OWNER anda.") ? "staff" : "owner";
+  const np = prompt(target === "staff" ? "PIN Staf baru (6 nombor atau lebih):" : "PIN Owner baru (6 nombor atau lebih):");
+  if(!np) return;
+  try{
+    const out = await api({action:"setpin", target, newpin: np.trim()});
+    if(!out.ok) throw new Error(out.error);
+    if(target === "owner"){ PIN = np.trim(); localStorage.setItem("gsb_pin", PIN); }
+    alert("✅ PIN " + (target === "staff" ? "Staf" : "Owner") + " disimpan.");
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+};
 $("#prev").onclick = () => shift(-1);
 $("#next").onclick = () => shift(1);
 $("#detail").addEventListener("contextmenu", e => { if(!isOwner()) e.preventDefault(); });

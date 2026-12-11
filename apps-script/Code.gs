@@ -4,17 +4,12 @@
  * - Simpan gambar dalam Google Drive, rekod dalam Google Sheet ini
  * - Bekalkan data untuk app "Rekod Pesanan GSB" (perlu PIN)
  *
- * TUKAR PIN DI BAWAH sebelum Deploy. Guna sekurang-kurangnya 6 nombor.
- * Satu PIN untuk setiap orang yang dibenarkan buka app Rekod Pesanan.
- *   role "owner": lihat, muat turun bukti, tukar status pesanan
- *   role "staff": lihat sahaja
- * Untuk buang akses seseorang: padam barisnya, kemudian Deploy semula.
+ * PIN: tak perlu ubah kod. Login kali pertama dalam app Rekod Pesanan
+ * menjadikan PIN itu PIN Owner. Owner boleh tetapkan PIN Staf dalam app.
+ * (Pilihan) PIN tambahan boleh ditulis terus di bawah.
  */
 const PINS = {
-  "111111": { name: "Owner", role: "owner" },          // <-- tukar
-  // "222222": { name: "Owner kedua", role: "owner" }, // <-- buang tanda // di depan untuk aktifkan
-  // "333333": { name: "Staff Ali", role: "staff" },
-  // "444444": { name: "Staff Siti", role: "staff" },
+  // "222222": { name: "Owner kedua", role: "owner" },
 };
 const MAX_FAILS = 10;          // salah PIN berapa kali sebelum dikunci
 const LOCK_MINUTES = 10;
@@ -126,11 +121,28 @@ function doGet(e) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get("fails") || 0);
   if (fails >= MAX_FAILS) return json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." });
-  if (!Object.prototype.hasOwnProperty.call(PINS, String(p.pin))) {
+  const props = PropertiesService.getScriptProperties();
+  const pin = String(p.pin || "");
+  // Login kali pertama: PIN pertama (6+ nombor) menjadi PIN Owner
+  if (!props.getProperty("ownerPin") && !Object.keys(PINS).length && /^\d{6,}$/.test(pin)) props.setProperty("ownerPin", pin);
+  const all = Object.assign({}, PINS);
+  if (props.getProperty("ownerPin")) all[props.getProperty("ownerPin")] = { name: "Owner", role: "owner" };
+  if (props.getProperty("staffPin")) all[props.getProperty("staffPin")] = { name: "Staf", role: "staff" };
+  if (!Object.prototype.hasOwnProperty.call(all, pin)) {
     cache.put("fails", String(fails + 1), LOCK_MINUTES * 60);
     return json({ ok: false, error: "PIN salah" });
   }
-  const who = PINS[String(p.pin)];
+  const who = all[pin];
+
+  if (p.action === "setpin") {
+    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner" });
+    const np = String(p.newpin || "");
+    if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
+    if (p.target === "staff") { if (np === props.getProperty("ownerPin")) return json({ ok: false, error: "PIN staf mesti berbeza dari PIN owner" }); props.setProperty("staffPin", np); }
+    else if (p.target === "owner") { props.setProperty("ownerPin", np); }
+    else return json({ ok: false, error: "Sasaran tidak sah" });
+    return json({ ok: true });
+  }
   const sh = sheet_();
 
   if (p.action === "img") {
