@@ -163,6 +163,31 @@
   .kad .hadiah{flex:1;text-align:center;border-radius:10px;padding:5px 4px;font-weight:900;font-size:.58rem;letter-spacing:.5px}
   .kad .hadiah small{display:block;font-weight:700;letter-spacing:0;text-transform:none;font-size:.62rem;margin-top:2px}
   .kadnote{font-size:.85rem;font-weight:700;margin-bottom:6px}
+  .kad.pend{opacity:.75;filter:saturate(.6)}
+  .stampb.req{background:#3fa7ff;color:#04223d;border-color:#3fa7ff}
+  .acts .cop{background:linear-gradient(135deg,#fff1b0,#f5b700);color:#4d0a08}
+  .acts .gift{background:#ff8fd0;color:#3d0627}
+  .acts .undo{background:transparent;color:var(--cream);border:1px dashed rgba(255,255,255,.5)}
+  .nav button{font-size:.82rem;padding:10px 4px}
+  .club .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(245,183,0,.25);font-size:.9rem}
+  .club .row:last-child{border-bottom:0}
+  .club .row .w{flex:1;min-width:0}
+  .club .row small{opacity:.8}
+  .club .row button,.club .bigbtn,.mn button{border:0;border-radius:10px;padding:9px 12px;font-weight:900;background:var(--gold);color:var(--red-deep)}
+  .club .bigbtn{width:100%;padding:13px;font-size:1rem;margin-bottom:12px}
+  .club .row button.del,.mn button.del{background:#ff5a4e;color:#fff}
+  .club input,.mn input,.mn select{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;margin-top:6px}
+  .club .new{display:none;color:#1b0503;background:#ffd34d;border-radius:999px;padding:1px 7px;font-size:.7rem;font-weight:900;margin-left:4px}
+  .club .row.fresh .new{display:inline-block}
+  .mn{background:var(--red-dark);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:10px}
+  .mn.habis{border-style:dashed;opacity:.8}
+  .mn .top2{display:flex;gap:8px;align-items:center}
+  .mn .top2 b{flex:1;font-size:1rem}
+  .mn .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .mn .lb{font-size:.78rem;font-weight:800;color:#ffd34d}
+  .mn .acts2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .mn button.hb{background:#25d366;color:#05250f} .mn button.hb.on{background:#9a9a9a;color:#1b0503}
+  .navbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#ff5a4e;color:#fff;font-size:.72rem;margin-left:3px}
   .k2{background:repeating-linear-gradient(45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),repeating-linear-gradient(-45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),radial-gradient(circle at 80% 10%,#b3221e,transparent 60%),linear-gradient(150deg,#6a0f0d,#3a0705);color:#fff7ea;border:3px solid #f5b700;outline:1.5px solid #f5b700;outline-offset:-9px}
   .k2 .hd .t b{color:#f5b700} .k2 .tier{background:#f5b700;color:#4d0a08}
   .k2 .cop{background:rgba(0,0,0,.3);border:1.5px dashed rgba(245,183,0,.7)}
@@ -231,9 +256,11 @@
   </div></header>
   <div class="wrap">
     <button id="shopbtn" class="shop unk hidden" type="button"></button>
-    <div class="nav owner-only hidden">
+    <div class="nav">
       <button data-view="orders" class="on">📋 Pesanan</button>
-      <button data-view="sales">📊 Jualan</button>
+      <button data-view="sales" class="owner-only hidden">📊 Jualan</button>
+      <button data-view="club" class="owner-only hidden">👑 Club<span id="clubbadge" class="navbadge hidden"></span></button>
+      <button data-view="menu">🍗 Menu</button>
     </div>
 
     <!-- ===== Pesanan ===== -->
@@ -282,6 +309,12 @@
       </div>
       <div id="report"></div>
     </section>
+
+    <!-- ===== GSB Club (owner) ===== -->
+    <section id="v-club" class="hidden club" style="margin-top:14px"></section>
+
+    <!-- ===== Menu ===== -->
+    <section id="v-menu" class="hidden" style="margin-top:14px"></section>
   </div>
 </div>
 
@@ -333,11 +366,20 @@ function checkNew(list){
   }
   seen = new Set(nos);
 }
-// ===== Kad Setia: 1 order = 1 chop, 12 chop = 1 set PERCUMA =====
+// ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
-let allOrders = null, allAt = 0;
+let allOrders = null, allAt = 0, V2 = false, MENU = null, STAFF = [];
 const isOffline = o => String(o.nota || "").startsWith("🏪 CHOP OFFLINE");
-const counts = x => x.status !== "Batal" && (!isOffline(x) || x.status === "Diambil");   // chop offline dikira selepas disahkan
+const isManual = o => isOffline(o) && /cop terus/.test(o.nota || "");
+const MAIN_NAMES = new Set(["Set A Ayam Gepuk","Set B Ayam Gepuk","Set Nasi Ayam Penyet"]);
+const isMain = name => MAIN_NAMES.has(name) || !!(MENU || []).find(m => m.name === name && m.main);
+function copsOf(o){
+  if(o.copN !== undefined) return o.copN;
+  return itemsOf(o).reduce((s, i) => s + ((i.main === true || (i.main === undefined && isMain(i.name))) ? Number(i.qty) || 0 : 0), 0);
+}
+// Cop dikira bila disahkan (server hantar "kira"); app lama: ikut peraturan lama
+const counts = x => x.kira !== undefined ? x.kira : (x.status !== "Batal" && (!isOffline(x) || x.status === "Diambil"));
+const copReq = o => V2 && o.kira === false && o.status !== "Batal" && (!isOffline(o) || o.status === "Baru") && copsOf(o) > 0;
 const phoneKey = t => { let d = String(t||"").replace(/\D/g, ""); if(d.startsWith("60")) d = "0" + d.slice(2); return d.length >= 9 ? d : ""; };
 async function loadAll(force){
   if(!isOwner()) return;
@@ -348,33 +390,49 @@ async function loadAll(force){
 const TIERS = {ahli:{nama:"AHLI", c:"k2"}, silver:{nama:"SILVER", c:"k4"}, gold:{nama:"GOLD", c:"k3"}, black:{nama:"BLACK", c:"k1"}};
 const tierOf = kad => kad >= 6 ? "black" : kad >= 4 ? "gold" : kad >= 2 ? "silver" : "ahli";
 const TICK = '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>';
-// Nombor chop untuk setiap order (ikut urutan masa, tak kira Batal)
-function stampInfo(o){
-  const key = phoneKey(o.telefon); if(!key || !counts(o)) return null;
-  const pool = new Map();
+// Cop order ini: n = cop ditambah, end = jumlah cop customer selepas order ini
+function copPos(o){
+  if(o.copEnd !== undefined) return {n: o.copN, end: o.copEnd};
+  const key = phoneKey(o.telefon), pool = new Map();
   [allOrders || [], orders, dayOrders || []].forEach(list => list.forEach(x => pool.set(x.no, x)));
   pool.set(o.no, o);
-  const mine = [...pool.values()].filter(x => phoneKey(x.telefon) === key && counts(x))
-    .sort((a, b) => new Date(a.masa) - new Date(b.masa));
-  const k = mine.findIndex(x => x.no === o.no) + 1; if(!k) return null;
-  const n = ((k - 1) % CARD) + 1, kad = Math.floor((k - 1) / CARD) + 1;
-  return {k, n, full: n === CARD, total: mine.length, kad, tier: tierOf(kad), naik: n === 1 && [2,4,6].includes(kad)};
+  let end = 0;
+  for(const x of [...pool.values()].filter(x => phoneKey(x.telefon) === key).sort((a, b) => new Date(a.masa) - new Date(b.masa))){
+    if(x.no === o.no){ end += copsOf(x); break; }
+    if(counts(x)) end += copsOf(x);
+  }
+  return {n: copsOf(o), end};
+}
+function stampInfo(o, preview){
+  if(!phoneKey(o.telefon) || (!preview && !counts(o))) return null;
+  const {n, end} = copPos(o); if(!n || !end) return null;
+  const start = end - n, kad = Math.floor((end - 1) / CARD) + 1, cur = ((end - 1) % CARD) + 1;
+  const gifts = Math.floor(end / CARD) - Math.floor(start / CARD);
+  const tier = tierOf(kad), before = tierOf(start ? Math.floor((start - 1) / CARD) + 1 : 1);
+  return {n, end, cur, kad, gifts, full: gifts > 0, tier, naik: start > 0 && tier !== before};
 }
 const stampBadge = o => {
-  if(isOffline(o) && o.status === "Baru") return `<span class="stampb full">🏪 Cop di gerai · perlu sahkan</span>`;
+  if(isOffline(o) && o.status === "Baru") return `<span class="stampb full">🏪 Cop di gerai +${copsOf(o)} · perlu sahkan</span>`;
+  if(copReq(o)) return `<span class="stampb req">👑 +${copsOf(o)} cop · perlu terima</span>`;
   const st = stampInfo(o); if(!st) return "";
-  return `<span class="tierb t-${st.tier}">${TIERS[st.tier].nama}</span>` +
-    (st.full ? `<span class="stampb full">🎁 ${CARD}/${CARD} PERCUMA 1 SET</span>` : `<span class="stampb">✓ ${st.n}/${CARD}</span>`); };
+  return `<span class="tierb t-${st.tier}">${TIERS[st.tier].nama}</span><span class="stampb">✓ +${st.n} · ${st.cur}/${CARD}</span>` +
+    (st.full ? (o.hadiah ? `<span class="stampb">🎁 Hadiah diberi</span>` : `<span class="stampb full">🎁 PERCUMA ${st.gifts > 1 ? st.gifts + " SET" : "1 SET"}</span>`) : ""); };
 function stampCard(o){
-  const st = stampInfo(o); if(!st) return "";
+  const pending = copReq(o) || (isOffline(o) && o.status === "Baru");
+  const st = stampInfo(o, pending); if(!st) return "";
   const T = TIERS[st.tier];
-  let cops = ""; for(let i = 1; i <= CARD; i++) cops += i === CARD && !st.full ? `<div class="cop gift">🎁</div>` : `<div class="cop ${i <= st.n ? "on" : ""}">${i <= st.n ? TICK : ""}</div>`;
-  return `<div class="kad ${T.c}">
+  let cops = ""; for(let i = 1; i <= CARD; i++) cops += i === CARD && st.cur < CARD ? `<div class="cop gift">🎁</div>` : `<div class="cop ${i <= st.cur ? "on" : ""}">${i <= st.cur ? TICK : ""}</div>`;
+  const note = pending ? `⏳ Cop belum masuk. Bila disahkan: <b>+${st.n} cop</b> (jadi ${st.cur}/${CARD}).`
+    : st.full ? `🎉 Order ini penuhkan kad! Beri <b>${st.gifts > 1 ? st.gifts + " set" : "1 set"} PERCUMA</b>: customer pilih Set A, Set B atau Nasi Ayam Penyet.`
+    : `+${st.n} cop dari order ini. Lagi ${CARD - st.cur} cop untuk 1 set PERCUMA.`;
+  return `<div class="kad ${T.c}${pending ? " pend" : ""}">
     <div class="hd"><img src="img/logo-clear.png" alt=""><div class="t"><b>GSB CLUB</b><small>Kad ke-${st.kad}</small></div><span class="tier">${T.nama}</span></div>
     <div class="cops">${cops}</div>
-    <div class="ft"><div>Ahli<b>${esc(o.nama)}</b></div><div class="hadiah">🎁 12 COP = 1 SET PERCUMA<small>Set A · Set B · Nasi Ayam Penyet</small></div><div class="r">Cop<b>${st.n} / ${CARD}</b></div></div>
+    <div class="ft"><div>Ahli<b>${esc(o.nama)}</b></div><div class="hadiah">🎁 12 COP = 1 SET PERCUMA<small>1 set = 1 cop · add-on tak dikira</small></div><div class="r">Cop<b>${st.cur} / ${CARD}</b></div></div>
   </div>
-  <p class="kadnote">${st.full ? "🎉 Kad penuh! Beri <b>1 set PERCUMA</b>: customer pilih Set A, Set B atau Nasi Ayam Penyet." : `Lagi ${CARD - st.n} cop untuk 1 set PERCUMA.`}${st.naik ? ` 🎊 Baru naik ke tahap <b>${T.nama}</b>!` : ""}${!isOwner() ? " <small style='opacity:.75'>(ikut 200 order terkini)</small>" : ""}</p>`;
+  <p class="kadnote">${note}${st.naik && !pending ? ` 🎊 Baru naik ke tahap <b>${T.nama}</b>!` : ""}</p>
+  ${o.sah ? `<p class="kadnote">✅ Cop disahkan oleh <b>${esc(o.sah)}</b>${o.sahAt ? " · " + esc(fmt(o.sahAt)) : ""}</p>` : ""}
+  ${o.hadiah ? `<p class="kadnote">🎁 Hadiah diberi oleh <b>${esc(o.hadiah)}</b></p>` : ""}`;
 }
 // ===== Order ikut tarikh =====
 let pickDate = "", dayOrders = null;
@@ -449,13 +507,16 @@ async function load(){
     checkNew(out.orders || []);
     orders = out.orders; PRICES = out.prices || {}; USER = out.user || "";
     ROLE = out.role === "owner" ? "owner" : "staff";
-    $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf · lihat sahaja"})`;
+    V2 = out.v >= 2; if(out.menu && !menuDirty) MENU = out.menu; STAFF = out.staff || [];
+    $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf"})`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     if(pickDate) await loadDay();
     await loadAll(false);
+    checkCopLog();
     show("app"); render();
+    if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
 }
@@ -493,7 +554,7 @@ function render(){
         <div class="items">${esc(o.pesanan)}</div>
         ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
         <div class="total">${rm(o.jumlah)}</div>
-        ${isOwner() ? `<div class="acts">${statusButtons(o)}</div>` : ""}
+        ${statusButtons(o) ? `<div class="acts">${statusButtons(o)}</div>` : ""}
       </div>
       ${isOffline(o) ? "" : `<div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}">` : ""}<small>Bukti bayaran</small></div>`}
     </div>`;
@@ -501,15 +562,23 @@ function render(){
   $$("#list .proof img[data-id]").forEach(loadImg);
 }
 
-function statusButtons(o){
+function statusButtons(o, detail){
   const n = esc(o.no);
   if(isOffline(o) && o.status === "Baru")
-    return `<button class="siap" data-no="${n}" data-s="Diambil" data-chop="1">✔ Sahkan chop</button><button class="batal" data-no="${n}" data-s="Batal">✖ Tolak</button>`;
+    return `<button class="siap" data-no="${n}" data-s="Diambil" data-chop="1">✔ Sahkan cop (+${copsOf(o)})</button><button class="batal" data-no="${n}" data-s="Batal" data-chop="0">✖ Tolak</button>`;
+  const st = V2 ? stampInfo(o) : null;
+  const gift = st && st.full && !o.hadiah ? `<button class="gift" data-hadiah="${n}">🎁 Hadiah dah diberi</button>` : "";
+  const undoGift = isOwner() && detail && o.hadiah ? `<button class="undo" data-hadiah="${n}" data-undo="1">↺ Batal tanda hadiah</button>` : "";
+  if(!isOwner()) return gift;
+  if(isManual(o)) return gift + undoGift;
+  const terima = copReq(o) && !isOffline(o) ? `<button class="cop" data-terima="${n}">👑 Terima cop (+${copsOf(o)})</button>` : "";
+  const undoCop = detail && V2 && !isOffline(o) && o.sah && o.status !== "Batal" ? `<button class="undo" data-terima="${n}" data-undo="1">↺ Batal cop</button>` : "";
+  if(isOffline(o)) return gift + undoGift;
   const next = o.status === "Baru" ? `<button class="siap" data-no="${n}" data-s="Siap">✔ Siap</button>`
              : o.status === "Siap" ? `<button class="diambil" data-no="${n}" data-s="Diambil">✔ Dah diambil</button>`
              : `<button class="baru" data-no="${n}" data-s="Baru">↺ Tanda baru</button>`;
   const batal = (o.status === "Baru" || o.status === "Siap") ? `<button class="batal" data-no="${n}" data-s="Batal">Batal</button>` : "";
-  return next + batal;
+  return terima + next + batal + gift + undoCop + undoGift;
 }
 
 // Gambar bukti diambil melalui app (perlu PIN) kerana fail Drive adalah peribadi
@@ -525,14 +594,18 @@ const findOrder = no => orders.find(x => x.no === no) || (dayOrders||[]).find(x 
 async function setStatus(no, status){
   if(status === "Batal"){
     const o = findOrder(no);
-    if(o && isOffline(o) && o.status === "Baru"){ if(!confirm("Tolak permintaan chop " + no + "?")) return; }
-    else if(!(await ownerCheck(`⚠️ AMARAN: Batalkan pesanan ${no}?\n\n• Order ini tidak dikira dalam jualan.\n• 1 chop GSB Club customer ini akan HILANG.`))) return;
+    if(o && isOffline(o) && o.status === "Baru"){ if(!confirm("Tolak permintaan cop " + no + "?")) return; }
+    else if(!(await ownerCheck(`⚠️ AMARAN: Batalkan pesanan ${no}?\n\n• Order ini tidak dikira dalam jualan.\n• Cop GSB Club dari order ini akan HILANG.`))) return;
   }
   const targets = [orders.find(x => x.no === no), (dayOrders||[]).find(x => x.no === no), (report.orders||[]).find(x => x.no === no)].filter(Boolean);
   const prev = targets[0] && targets[0].status;
-  targets.forEach(o => o.status = status); refreshViews(no);
-  try{ const out = await api({action:"status", no, status}); if(!out.ok) throw 0; }
-  catch(_){ targets.forEach(o => o.status = prev); refreshViews(no); alert("Gagal kemas kini. Cuba lagi."); }
+  const prevKira = targets[0] && targets[0].kira, prevSah = targets[0] && targets[0].sah;
+  targets.forEach(o => { o.status = status;
+    if(o.kira !== undefined){ if(status === "Batal") o.kira = false; else if(isOffline(o)) o.kira = status === "Diambil"; }
+    if(isOffline(o) && status === "Diambil" && !o.sah){ o.sah = USER; o.sahAt = new Date().toISOString(); } });
+  refreshViews(no);
+  try{ const out = await api({action:"status", no, status}); if(!out.ok) throw new Error(out.error); }
+  catch(e){ targets.forEach(o => { o.status = prev; o.kira = prevKira; o.sah = prevSah; }); refreshViews(no); alert("Gagal kemas kini: " + (e.message || "cuba lagi")); }
 }
 
 // Pengesahan amaran + PIN owner untuk tindakan yang menjejaskan Kad Setia
@@ -545,7 +618,7 @@ async function ownerCheck(warning){
   return true;
 }
 async function deleteOrder(no){
-  if(!(await ownerCheck(`⚠️ AMARAN: Padam pesanan ${no}?\n\n• Rekod order akan dibuang dari senarai dan jualan.\n• 1 chop GSB Club customer ini akan HILANG.\n• Gambar bukti dipindah ke Trash Google Drive.\n\nTindakan ini tak boleh dibatalkan dalam app.`))) return;
+  if(!(await ownerCheck(`⚠️ AMARAN: Padam pesanan ${no}?\n\n• Rekod order akan dibuang dari senarai dan jualan.\n• Cop GSB Club dari order ini akan HILANG.\n• Gambar bukti dipindah ke Trash Google Drive.\n\nTindakan ini tak boleh dibatalkan dalam app.`))) return;
   busy("Memadam…");
   try{
     const out = await api({action:"delete", no});
@@ -575,15 +648,14 @@ function notifyCustomer(no, kind){
   const n = waNumber(o.telefon);
   if(!n){ if(kind === "siap") alert("Pesanan ini tiada nombor telefon pelanggan, jadi WhatsApp tidak dibuka."); return; }
   const st = stampInfo(o);
-  const tnm = st ? TIERS[st.tier].nama : "", naik = st && st.naik ? `\n🎊 Tahniah! Anda naik ke tahap *${tnm}*!` : "";
-  const kad = !st ? "" : naik + (st.full
-    ? `\n\n🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} cop). Anda dapat *1 SET PERCUMA* bersama pesanan ini (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
-    : `\n\n👑 GSB Club (${tnm}): *${st.n}/${CARD} cop*. Lagi ${CARD - st.n} order untuk 1 set PERCUMA!`);
+  const tnm = st ? TIERS[st.tier].nama : "";
+  const percuma = st && st.full ? `🎉 *TAHNIAH!* Kad GSB Club anda dah penuh. Anda dapat *${st.gifts > 1 ? st.gifts + " SET" : "1 SET"} PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁` : "";
+  const status = st ? `👑 GSB Club (${tnm}): *+${st.n} cop* → sekarang *${st.cur}/${CARD}*.` + (st.full ? "" : ` Lagi ${CARD - st.cur} set untuk 1 set PERCUMA!`) : "";
+  const naik = st && st.naik ? `🎊 Tahniah! Anda naik ke tahap *${tnm}*!` : "";
+  const kad = !st ? "" : "\n\n" + [naik, status, percuma].filter(Boolean).join("\n");
   if(kind === "chop"){
     if(!st) return;
-    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.\n\n` + (st.naik ? `🎊 Tahniah! Anda naik ke tahap *${tnm}*!\n\n` : "") + (st.full
-      ? `🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} cop). Anda dapat *1 SET PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
-      : `👑 GSB Club (${tnm}): *${st.n}/${CARD} cop*. Lagi ${CARD - st.n} pembelian untuk 1 set PERCUMA!`);
+    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.` + kad;
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
   }
   const msg = kind === "siap"
@@ -606,7 +678,8 @@ async function openDetail(no){
     ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
     <div class="total">${rm(o.jumlah)}</div>
     ${stampCard(o)}
-    ${isOwner() ? `<div class="acts">${statusButtons(o)}${o.telefon ? `<button class="dl" data-wa="${esc(o.no)}">💬 WhatsApp pelanggan</button>` : ""}</div>
+    ${!isOwner() && statusButtons(o, true) ? `<div class="acts">${statusButtons(o, true)}</div>` : ""}
+    ${isOwner() ? `<div class="acts">${statusButtons(o, true)}${o.telefon ? `<button class="dl" data-wa="${esc(o.no)}">💬 WhatsApp pelanggan</button>` : ""}</div>
       <div class="acts">
         ${isOffline(o) ? "" : `<button class="dl" data-dl="img">⬇ Gambar</button>
         <button class="dl" data-dl="pdf">⬇ PDF</button>`}
@@ -691,7 +764,7 @@ function itemsOf(o){
     .map(m => ({name: m[2].trim(), qty: Number(m[1]), price: PRICES[m[2].trim()] || 0}));
 }
 function summarize(list){
-  const valid = list.filter(o => o.status !== "Batal");
+  const valid = list.filter(o => o.status !== "Batal" && !isManual(o));
   const cat = {};
   valid.forEach(o => itemsOf(o).forEach(i => {
     const c = cat[i.name] || (cat[i.name] = {name: i.name, qty: 0, amount: 0, price: i.price});
@@ -699,7 +772,7 @@ function summarize(list){
   }));
   const cats = Object.values(cat).filter(c => c.qty > 0).sort((a,b) => b.amount - a.amount);
   const total = valid.reduce((s,o) => s + Number(o.jumlah||0), 0);
-  return {valid, cats, total, count: valid.length, batal: list.length - valid.length, avg: valid.length ? total / valid.length : 0};
+  return {valid, cats, total, count: valid.length, batal: list.filter(o => o.status === "Batal").length, avg: valid.length ? total / valid.length : 0};
 }
 
 function renderReport(){
@@ -827,24 +900,251 @@ async function exportReport(kind){
   busy("");
 }
 
+// ====================== GSB CLUB: terima cop, hadiah, log, staf ======================
+function patchOrder(no, f){ [orders, dayOrders || [], report.orders || [], allOrders || []].forEach(l => l.forEach(o => { if(o.no === no) f(o); })); }
+async function terimaCop(no, undo){
+  const o = findOrder(no); if(!o) return;
+  if(undo){ if(!(await ownerCheck(`⚠️ Batalkan cop untuk ${no}?\n\n• ${copsOf(o)} cop customer ini akan HILANG.`))) return; }
+  else if(!confirm(`Terima ${copsOf(o)} cop untuk ${o.nama} (${no})?\n\nPastikan bayaran dah disemak.`)) return;
+  busy(undo ? "Membatalkan cop…" : "Menerima cop…");
+  try{
+    const out = await api({action:"terimacop", no, undo: undo ? "1" : "0"});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    patchOrder(no, x => { x.kira = !undo; x.sah = undo ? "" : USER; x.sahAt = undo ? "" : new Date().toISOString(); });
+    refreshViews(no); if(view === "club") renderClub();
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+  busy("");
+}
+async function giveGift(no, undo){
+  const o = findOrder(no); if(!o) return;
+  if(undo){ if(!(await ownerCheck(`Batalkan tanda "hadiah dah diberi" untuk ${no}?`))) return; }
+  else if(!confirm(`Tanda hadiah 1 set PERCUMA dah diberi kepada ${o.nama}?`)) return;
+  busy("Menyimpan…");
+  try{
+    const out = await api({action:"hadiah", no, undo: undo ? "1" : "0"});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    patchOrder(no, x => x.hadiah = out.hadiah || "");
+    refreshViews(no); if(view === "club") renderClub();
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+  busy("");
+}
+// Owner dapat notif bila staf sahkan cop
+let sahSeen = null;
+function checkCopLog(){
+  if(!isOwner() || !V2) return;
+  const list = [...(allOrders || []), ...orders];
+  const keys = new Set(list.filter(o => o.sah).map(o => o.no + "|" + o.sah));
+  if(sahSeen){
+    const fresh = [...new Map(list.filter(o => o.sah && o.sah !== "Owner" && !sahSeen.has(o.no + "|" + o.sah)).map(o => [o.no, o])).values()];
+    if(fresh.length){
+      ding();
+      const b = $("#neworder");
+      b.innerHTML = `👑 Staf sahkan cop<br><small>${fresh.map(o => esc(o.sah) + " → " + esc(o.nama) + " (+" + copsOf(o) + ")").join("<br>")}</small>`;
+      b.classList.remove("hidden"); clearTimeout(b._t); b._t = setTimeout(() => b.classList.add("hidden"), 8000);
+      b.onclick = () => { b.classList.add("hidden"); setView("club"); };
+    }
+  }
+  sahSeen = keys;
+  const last = Number(localStorage.getItem("gsb_logseen") || 0);
+  const unread = list.filter(o => o.sah && o.sah !== "Owner" && new Date(o.sahAt).getTime() > last).map(o => o.no);
+  const pending = [...new Map([...(allOrders || []), ...orders].map(o => [o.no, o])).values()].filter(o => copReq(o) || (isOffline(o) && o.status === "Baru")).length;
+  const n = new Set(unread).size + pending;
+  $("#clubbadge").textContent = n; $("#clubbadge").classList.toggle("hidden", !n);
+}
+function renderClub(){
+  const el = $("#v-club");
+  if(!V2){ el.innerHTML = `<div class="card"><h3>👑 GSB Club</h3><p>Ciri ini perlu <b>kemas kini Apps Script</b> dulu.</p><a href="kemaskini.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:12px 16px;border-radius:10px;font-weight:900;text-decoration:none">🔄 Kemas kini sistem</a></div>`; return; }
+  const all = [...new Map([...(allOrders || []), ...orders].map(o => [o.no, o])).values()].sort((a, b) => new Date(b.masa) - new Date(a.masa));
+  const last = Number(localStorage.getItem("gsb_logseen") || 0);
+  const pend = all.filter(o => copReq(o) || (isOffline(o) && o.status === "Baru"));
+  const log = [];
+  all.forEach(o => {
+    if(o.sah && o.kira) log.push({t: new Date(o.sahAt || o.masa), who: o.sah, o, txt: isManual(o) ? "➕ Tambah cop terus" : isOffline(o) ? "🏪 Sahkan cop di gerai" : "👑 Terima cop order online"});
+    if(o.hadiah){ const m = o.hadiah.match(/^(.*) · (\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/);
+      log.push({t: m ? new Date(+m[4], m[3]-1, +m[2], +m[5], +m[6]) : new Date(o.masa), who: m ? m[1] : o.hadiah, o, txt: "🎁 Beri hadiah 1 set percuma", gift: 1}); }
+  });
+  log.sort((a, b) => b.t - a.t);
+  const mStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const byWho = {};
+  log.filter(l => !l.gift && l.t >= mStart).forEach(l => { const w = byWho[l.who] || (byWho[l.who] = {cop: 0, n: 0}); w.cop += copsOf(l.o); w.n++; });
+  el.innerHTML = `
+    <button class="bigbtn" data-addcop="1">➕ Tambah cop terus (owner)</button>
+    <div class="card"><h3>⏳ Perlu tindakan (${pend.length})</h3>
+      ${pend.length ? pend.map(o => `<div class="row" data-open="${esc(o.no)}"><div class="w"><b>${esc(o.nama)}</b> <small>· ${esc(o.telefon)}</small><br>
+        <small>${isOffline(o) ? "🏪 Cop di gerai" : "🛒 Order online"} · +${copsOf(o)} cop · ${esc(fmt(o.masa))}</small></div>
+        ${isOffline(o) ? `<button data-no="${esc(o.no)}" data-s="Diambil" data-chop="1">✔ Sahkan</button>` : `<button data-terima="${esc(o.no)}">👑 Terima</button>`}</div>`).join("")
+        : `<p style="opacity:.8">Tiada permintaan cop.</p>`}
+    </div>
+    <div class="card"><h3>📊 Cop bulan ini ikut siapa sahkan</h3>
+      ${Object.keys(byWho).length ? `<table><thead><tr><th>Nama</th><th class="r">Kali</th><th class="r">Cop</th></tr></thead><tbody>
+        ${Object.entries(byWho).sort((a, b) => b[1].cop - a[1].cop).map(([w, v]) => `<tr><td>${esc(w)}</td><td class="r">${v.n}</td><td class="r">${v.cop}</td></tr>`).join("")}</tbody></table>`
+        : `<p style="opacity:.8">Belum ada cop disahkan bulan ini.</p>`}
+    </div>
+    <div class="card"><h3>📜 Log Cop (siapa chop siapa)</h3>
+      ${log.length ? log.slice(0, 150).map(l => `<div class="row ${l.t.getTime() > last && l.who !== "Owner" ? "fresh" : ""}" data-open="${esc(l.o.no)}"><div class="w">
+        <b>${esc(l.who)}</b><span class="new">BARU</span> · ${l.txt}<br><small>${esc(l.o.nama)} · ${esc(l.o.telefon)}${l.gift ? "" : " · +" + copsOf(l.o) + " cop"} · ${esc(fmt(l.t))} · ${esc(l.o.no)}</small></div></div>`).join("")
+        : `<p style="opacity:.8">Belum ada rekod.</p>`}
+      ${allOrders ? "" : `<p style="opacity:.7;font-size:.8rem">Memuatkan semua rekod…</p>`}
+    </div>
+    <div class="card" id="staffbox"><h3>👥 Staf</h3>
+      <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap staf ada nama & PIN sendiri. Nama staf tercatat dalam Log Cop. Staf hanya boleh sahkan cop yang customer minta di gerai, tanda hadiah dan tanda menu habis.</p>
+      ${STAFF.length ? STAFF.map(n => `<div class="row"><div class="w">👤 <b>${esc(n)}</b></div><button class="del" data-delstaff="${esc(n)}">🗑 Buang</button></div>`).join("") : `<p style="opacity:.8">Belum ada staf.</p>`}
+      <input id="st-name" placeholder="Nama staf baru" maxlength="20" autocomplete="off">
+      <input id="st-pin" placeholder="PIN staf (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
+      <button class="bigbtn" style="margin-top:8px" data-addstaff="1">➕ Tambah staf</button>
+      <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ownerpin="1">🔑 Tukar PIN owner</button>
+    </div>`;
+  localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
+}
+function clubClick(t){
+  const b = t.closest("button"); if(!b) return false;
+  if(b.dataset.addcop){ addCop(); return true; }
+  if(b.dataset.addstaff){ addStaff(); return true; }
+  if(b.dataset.delstaff){ delStaff(b.dataset.delstaff); return true; }
+  if(b.dataset.ownerpin){ ownerPin(); return true; }
+  return false;
+}
+async function addCop(){
+  const nama = (prompt("Nama customer:") || "").trim(); if(!nama) return;
+  const telefon = (prompt("No. telefon customer (WhatsApp):") || "").trim(); if(!telefon) return;
+  if(phoneKey(telefon).length < 9){ alert("No. telefon tidak sah"); return; }
+  const bil = Number(prompt("Berapa cop? (1 set = 1 cop)", "1")); if(!(bil >= 1 && bil <= 24)){ alert("Bilangan cop 1 hingga 24"); return; }
+  if(!confirm(`Tambah ${bil} cop untuk ${nama} (${telefon})?`)) return;
+  busy("Menambah cop…");
+  try{
+    const out = await api({action:"addcop", nama, telefon, bil});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    await load(); await loadAll(true); renderClub();
+    const o = findOrder(out.no) || (allOrders || []).find(x => x.no === out.no);
+    if(o && confirm("✅ Cop ditambah. Hantar WhatsApp kepada customer?")) notifyCustomerObj(o);
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+  busy("");
+}
+function notifyCustomerObj(o){ if(!orders.find(x => x.no === o.no)) orders.push(o); notifyCustomer(o.no, "chop"); }
+async function addStaff(){
+  const name = $("#st-name").value.trim(), np = $("#st-pin").value.trim();
+  if(!name){ alert("Isi nama staf"); return; }
+  if(!/^\d{6,}$/.test(np)){ alert("PIN mesti 6 nombor atau lebih"); return; }
+  busy("Menyimpan…");
+  try{
+    const out = await api({action:"addstaff", name, newpin: np});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    STAFF = out.staff; renderClub(); alert(`✅ Staf "${name}" ditambah. Beri PIN kepada dia secara peribadi.`);
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+  busy("");
+}
+async function delStaff(name){
+  if(!(await ownerCheck(`Buang staf "${name}"?\n\nPIN dia tak boleh digunakan lagi.`))) return;
+  try{
+    const out = await api({action:"delstaff", name});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    STAFF = out.staff; renderClub();
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+}
+async function ownerPin(){
+  const np = prompt("PIN Owner baru (6 nombor atau lebih):"); if(!np) return;
+  try{
+    const out = await api({action:"setpin", target: "owner", newpin: np.trim()});
+    if(!out.ok) throw new Error(out.error);
+    PIN = np.trim(); localStorage.setItem("gsb_pin", PIN); alert("✅ PIN Owner disimpan.");
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+}
+
+// ====================== MENU & HARGA ======================
+let menuDirty = false, menuEdit = null;
+function renderMenu(){
+  const el = $("#v-menu");
+  if(!V2 || !MENU){ el.innerHTML = `<div class="card"><h3>🍗 Menu</h3><p>Ciri ini perlu <b>kemas kini Apps Script</b> dulu.</p><a href="kemaskini.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:12px 16px;border-radius:10px;font-weight:900;text-decoration:none">🔄 Kemas kini sistem</a></div>`; return; }
+  if(!menuDirty) menuEdit = MENU.map(m => ({...m}));
+  const hb = (m, i) => `<button class="hb ${m.habis ? "on" : ""}" data-habis="${i}">${m.habis ? "🚫 HABIS · tekan bila ada" : "✅ Ada · tekan bila habis"}</button>`;
+  if(!isOwner()){
+    el.innerHTML = `<p style="margin-bottom:10px;font-weight:700">Tekan bila menu habis. Customer tak boleh order menu yang habis.</p>` +
+      menuEdit.map((m, i) => `<div class="mn ${m.habis ? "habis" : ""}"><div class="top2"><b>${esc(m.name)}</b><span>${rm2(m.price)}</span></div><div class="acts2">${hb(m, i)}</div></div>`).join("");
+    return;
+  }
+  el.innerHTML = `<p style="margin-bottom:10px;font-weight:700">Ubah menu & harga di sini. Tekan <b>💾 Simpan</b> bila siap. Menu terus berubah di laman order, laman cop dan jualan.</p>` +
+    menuEdit.map((m, i) => `<div class="mn ${m.habis ? "habis" : ""}">
+      <div class="top2"><b>${esc(m.name || "Menu baru")}</b>${hb(m, i)}</div>
+      <input data-f="name" data-i="${i}" value="${esc(m.name)}" placeholder="Nama menu (contoh: Teh O Ais)" maxlength="40">
+      <input data-f="desc" data-i="${i}" value="${esc(m.desc)}" placeholder="Penerangan (pilihan)" maxlength="120">
+      <div class="grid">
+        <label class="lb">Harga (RM)<input data-f="price" data-i="${i}" value="${m.price ?? ""}" placeholder="Contoh: 10" inputmode="decimal"></label>
+        <label class="lb">Jenis<select data-f="main" data-i="${i}"><option value="1" ${m.main ? "selected" : ""}>Set · dapat cop</option><option value="0" ${m.main ? "" : "selected"}>Add-on</option></select></label>
+      </div>
+      <div class="acts2"><button class="del" data-delmenu="${i}">🗑 Buang menu</button></div>
+    </div>`).join("") +
+    `<button class="bigbtn" style="width:100%;margin-bottom:10px;border:0;border-radius:12px;padding:13px;font-weight:900;background:var(--cream);color:var(--red-deep)" data-addmenu="1">➕ Tambah menu baru</button>
+     <button class="bigbtn" style="width:100%;border:0;border-radius:12px;padding:15px;font-weight:900;font-size:1.05rem;background:var(--gold);color:var(--red-deep)" data-savemenu="1">💾 Simpan menu</button>
+     ${menuDirty ? `<p style="text-align:center;margin-top:8px;color:#ffd34d;font-weight:900">⚠️ Ada perubahan belum disimpan</p>` : ""}`;
+}
+document.addEventListener("input", e => {
+  const f = e.target.dataset && e.target.dataset.f; if(!f || !menuEdit || !e.target.closest("#v-menu")) return;
+  const m = menuEdit[+e.target.dataset.i]; m[f] = f === "main" ? e.target.value === "1" : e.target.value;
+  if(!menuDirty){ menuDirty = true; const w = document.createElement("p"); w.style.cssText = "text-align:center;margin-top:8px;color:#ffd34d;font-weight:900"; w.textContent = "⚠️ Ada perubahan belum disimpan"; $("#v-menu").appendChild(w); }
+});
+document.addEventListener("change", e => { if(e.target.matches && e.target.matches("#v-menu select[data-f]")) e.target.dispatchEvent(new Event("input", {bubbles: true})); });
+function menuClick(t){
+  const b = t.closest("button"); if(!b) return false;
+  if(b.dataset.habis !== undefined){ toggleHabis(+b.dataset.habis); return true; }
+  if(b.dataset.addmenu){ menuEdit.push({name: "", desc: "", price: "", main: true, habis: false}); menuDirty = true; renderMenu();
+    const ins = $$("#v-menu input[data-f=name]"); ins[ins.length - 1].focus(); return true; }
+  if(b.dataset.delmenu !== undefined){ const m = menuEdit[+b.dataset.delmenu];
+    if(!confirm(`Buang menu "${m.name || "baru"}"?\n\nCustomer tak boleh order menu ini lagi. Rekod jualan lama kekal.`)) return true;
+    menuEdit.splice(+b.dataset.delmenu, 1); menuDirty = true; renderMenu(); return true; }
+  if(b.dataset.savemenu){ saveMenu(); return true; }
+  return false;
+}
+async function toggleHabis(i){
+  const m = menuEdit[i]; if(!m.id){ m.habis = !m.habis; menuDirty = true; renderMenu(); return; }
+  busy(m.habis ? "Tanda ada…" : "Tanda habis…");
+  try{
+    const out = await api({action:"sethabis", id: m.id, habis: m.habis ? "0" : "1"});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    MENU = out.menu; menuEdit.forEach(x => { const s = MENU.find(y => y.id === x.id); if(s) x.habis = s.habis; }); renderMenu();
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+  busy("");
+}
+async function saveMenu(){
+  const list = menuEdit.map(m => ({...m, name: String(m.name || "").trim(), desc: String(m.desc || "").trim(), price: Number(String(m.price).replace(",", "."))}));
+  const bad = list.find(m => !m.name) ? "Ada menu tanpa nama" : list.find(m => !(m.price > 0 && m.price <= 999)) ? `Harga tidak sah untuk "${list.find(m => !(m.price > 0 && m.price <= 999)).name}"`
+    : !list.some(m => m.main) ? "Mesti ada sekurang-kurangnya 1 set utama" : new Set(list.map(m => m.name.toLowerCase())).size !== list.length ? "Ada nama menu yang sama" : "";
+  if(bad){ alert(bad); return; }
+  if(!confirm("Simpan menu? Laman order akan terus berubah.")) return;
+  busy("Menyimpan menu…");
+  try{
+    const out = await api({action:"setmenu", menu: JSON.stringify(list)});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    MENU = out.menu; menuDirty = false; renderMenu(); alert("✅ Menu disimpan.");
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+  busy("");
+}
+
 // ====================== PERISTIWA ======================
 function setView(v){
   view = v;
   $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   $("#v-orders").classList.toggle("hidden", v !== "orders");
   $("#v-sales").classList.toggle("hidden", v !== "sales");
+  $("#v-club").classList.toggle("hidden", v !== "club");
+  $("#v-menu").classList.toggle("hidden", v !== "menu");
   if(v === "sales") loadReport();
+  if(v === "club"){ renderClub(); loadAll(true).then(() => { if(view === "club") renderClub(); }); }
+  if(v === "menu"){ menuDirty = false; renderMenu(); }
   window.scrollTo(0, 0);
 }
 
 document.addEventListener("click", e => {
   const t = e.target;
   const sb = t.closest("button[data-no][data-s]");
-  if(sb){ e.stopPropagation(); if(!isOwner()) return;
-    if(sb.dataset.chop){ setStatus(sb.dataset.no, sb.dataset.s); notifyCustomer(sb.dataset.no, "chop"); return; }
+  if(sb){ e.stopPropagation(); if(!isOwner() && sb.dataset.chop === undefined) return;
+    if(sb.dataset.chop === "1"){ setStatus(sb.dataset.no, sb.dataset.s); notifyCustomer(sb.dataset.no, "chop"); return; }
     if(sb.dataset.s === "Siap") notifyCustomer(sb.dataset.no, "siap");
     setStatus(sb.dataset.no, sb.dataset.s); return; }
   const wa = t.closest("button[data-wa]"); if(wa){ notifyCustomer(wa.dataset.wa, "chat"); return; }
+  const tr = t.closest("button[data-terima]"); if(tr){ e.stopPropagation(); terimaCop(tr.dataset.terima, tr.dataset.undo === "1"); return; }
+  const hd = t.closest("button[data-hadiah]"); if(hd){ e.stopPropagation(); giveGift(hd.dataset.hadiah, hd.dataset.undo === "1"); return; }
+  if(t.closest("#v-club") && clubClick(t)) return;
+  if(t.closest("#v-menu") && menuClick(t)) return;
   const del = t.closest("button[data-del]"); if(del){ deleteOrder(del.dataset.del); return; }
   const dl = t.closest("button[data-dl]"); if(dl){ downloadProof(dl.dataset.dl); return; }
   if(t.closest("#dclose") || t === $("#detail")){ closeDetail(); return; }
@@ -868,17 +1168,7 @@ $("#shopbtn").onclick = async () => {
     SHOP = out.open; renderShop();
   }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
 };
-$("#pinbtn").onclick = async () => {
-  const target = confirm("Tekan OK untuk tetapkan PIN STAF.\nTekan Cancel untuk tukar PIN OWNER anda.") ? "staff" : "owner";
-  const np = prompt(target === "staff" ? "PIN Staf baru (6 nombor atau lebih):" : "PIN Owner baru (6 nombor atau lebih):");
-  if(!np) return;
-  try{
-    const out = await api({action:"setpin", target, newpin: np.trim()});
-    if(!out.ok) throw new Error(out.error);
-    if(target === "owner"){ PIN = np.trim(); localStorage.setItem("gsb_pin", PIN); }
-    alert("✅ PIN " + (target === "staff" ? "Staf" : "Owner") + " disimpan.");
-  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
-};
+$("#pinbtn").onclick = () => { setView("club"); setTimeout(() => { const el = $("#staffbox"); if(el) el.scrollIntoView({behavior:"smooth"}); }, 50); };
 $("#prev").onclick = () => shift(-1);
 $("#next").onclick = () => shift(1);
 $("#detail").addEventListener("contextmenu", e => { if(!isOwner()) e.preventDefault(); });

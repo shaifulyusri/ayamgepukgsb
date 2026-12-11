@@ -3,10 +3,10 @@
  * - Terima pesanan + bukti pembayaran dari laman order
  * - Simpan gambar dalam Google Drive, rekod dalam Google Sheet ini
  * - Bekalkan data untuk app "Rekod Pesanan GSB" (perlu PIN)
+ * - Menu & harga, butang Habis, staf (nama + PIN), GSB Club (cop, hadiah, log)
  *
  * PIN: tak perlu ubah kod. Login kali pertama dalam app Rekod Pesanan
- * menjadikan PIN itu PIN Owner. Owner boleh tetapkan PIN Staf dalam app.
- * (Pilihan) PIN tambahan boleh ditulis terus di bawah.
+ * menjadikan PIN itu PIN Owner. Owner tambah staf (nama + PIN) dalam app.
  */
 const PINS = {
   // "222222": { name: "Owner kedua", role: "owner" },
@@ -16,17 +16,18 @@ const LOCK_MINUTES = 10;
 const FOLDER_NAME = "Bukti Pembayaran GSB";
 const SHEET_NAME = "Pesanan";
 const MAX_IMAGE_CHARS = 3000000;          // ~2 MB gambar
+const OFFLINE = "🏪 CHOP OFFLINE";        // tanda permintaan cop di gerai
 
-// Harga disemak semula di sini supaya jumlah tak boleh diubah oleh pelanggan
-const PRICES = {
-  "Set A Ayam Gepuk": 10,
-  "Set B Ayam Gepuk": 12,
-  "Set Nasi Ayam Penyet": 10,
-  "Sambal": 2,
-  "Nasi": 2,
-};
-const MAIN_SETS = ["Set A Ayam Gepuk", "Set B Ayam Gepuk", "Set Nasi Ayam Penyet"];
-const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar", "Item", "Telefon"];
+// Menu asal. Selepas ini owner ubah menu & harga terus dari app.
+const DEFAULT_MENU = [
+  { id: "setA", name: "Set A Ayam Gepuk", desc: "Nasi + Ayam Gepuk + Kobis + Timun", price: 10, main: true, habis: false },
+  { id: "setB", name: "Set B Ayam Gepuk", desc: "Nasi + Ayam Gepuk + Kobis Goreng + Timun + Tempe + Tauhu", price: 12, main: true, habis: false },
+  { id: "penyet", name: "Set Nasi Ayam Penyet", desc: "Nasi + Ayam + Sambal + Sup + Tauhu + Kobis", price: 10, main: true, habis: false },
+  { id: "sambal", name: "Sambal", desc: "", price: 2, main: false, habis: false },
+  { id: "nasi", name: "Nasi", desc: "", price: 2, main: false, habis: false },
+];
+const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar", "Item", "Telefon",
+                 "Cop Disahkan Oleh", "Masa Cop Disahkan", "Hadiah Diberi"];
 
 function json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -54,6 +55,11 @@ function sheet_() {
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
   }
+  // Sheet lama: tambah tajuk lajur baru
+  if (sh.getLastColumn() < HEADERS.length) {
+    sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+  }
   return sh;
 }
 
@@ -66,50 +72,152 @@ function clean_(s, max) {
   return String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 }
 
-/** Pelanggan hantar pesanan */
+// ===== Menu =====
+function menu_() {
+  try {
+    const m = JSON.parse(PropertiesService.getScriptProperties().getProperty("menu") || "null");
+    if (Array.isArray(m) && m.length) return m;
+  } catch (err) {}
+  return JSON.parse(JSON.stringify(DEFAULT_MENU));
+}
+function prices_() {
+  const p = {};
+  menu_().forEach(function (m) { p[m.name] = m.price; });
+  return p;
+}
+// Semak menu baru dari app owner
+function checkMenu_(list) {
+  if (!Array.isArray(list) || !list.length || list.length > 40) return "Menu tidak sah";
+  const names = {}, ids = {}, out = [];
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i] || {};
+    const name = clean_(m.name, 40), desc = clean_(m.desc, 120);
+    const price = Math.round(Number(m.price) * 100) / 100;
+    let id = String(m.id || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 20);
+    if (!name) return "Nama menu kosong";
+    if (names[name.toLowerCase()]) return "Nama menu berulang: " + name;
+    if (!(price > 0 && price <= 999)) return "Harga tidak sah untuk " + name;
+    if (!id || ids[id]) id = "m" + Utilities.getUuid().replace(/-/g, "").slice(0, 10);
+    names[name.toLowerCase()] = 1; ids[id] = 1;
+    out.push({ id: id, name: name, desc: desc, price: price, main: !!m.main, habis: !!m.habis });
+  }
+  if (!out.some(function (m) { return m.main; })) return "Mesti ada sekurang-kurangnya 1 set utama";
+  return out;
+}
+
+// ===== GSB Club =====
+// 1 set utama (Set A, Set B, Nasi Ayam Penyet dll) = 1 cop. Add-on tak dikira. 12 cop = 1 set percuma.
+// Cop dikira hanya selepas disahkan:
+//  - cop di gerai: bila staf/owner tekan "Sahkan cop" (status Diambil)
+//  - order online: bila owner tekan "Terima cop" selepas semak bayaran
+// Order online sebelum sistem ini dipasang dikira automatik (seperti dulu).
+function phoneKey_(t) {
+  let d = String(t || "").replace(/\D/g, "");
+  if (d.indexOf("60") === 0) d = "0" + d.slice(2);
+  return d.length >= 9 ? d : "";
+}
+function isOffline_(nota) { return String(nota || "").indexOf(OFFLINE) === 0; }
+function copSince_(props) {
+  let s = Number(props.getProperty("copSince") || 0);
+  if (!s) { s = Date.now(); props.setProperty("copSince", String(s)); }
+  return s;
+}
+function time_(v) { return v instanceof Date ? v.getTime() : new Date(v).getTime(); }
+// Bilangan cop dalam satu order: 1 set utama = 1 cop (add-on tak dikira)
+function mains_() {
+  const m = {};
+  DEFAULT_MENU.concat(menu_()).forEach(function (x) { if (x.main) m[x.name] = 1; });
+  return m;
+}
+function copsOf_(r, mains) {
+  let items = [], n = 0;
+  try { items = JSON.parse(r[9] || "[]"); } catch (err) {}
+  if (!items.length) String(r[3] || "").split("\n").forEach(function (l) {    // rekod lama tanpa lajur Item
+    const m = l.match(/^(\d+)\s*x\s*(.+)$/);
+    if (m) items.push({ name: m[2].trim(), qty: Number(m[1]) });
+  });
+  items.forEach(function (i) {
+    if (i.main === true || (i.main === undefined && mains[i.name])) n += Math.max(0, Math.floor(Number(i.qty) || 0));
+  });
+  return n;
+}
+function counts_(r, since) {
+  if (r[7] === "Batal") return false;
+  if (isOffline_(r[5])) return r[7] === "Diambil";
+  return !!r[11] || time_(r[0]) < since;
+}
+
+/** Laman order / laman cop */
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const d = JSON.parse(e.postData.contents);
-    const closed = PropertiesService.getScriptProperties().getProperty("closed") === "1";
-    if (d.action === "shop") return json({ ok: true, open: !closed });
+    const props = PropertiesService.getScriptProperties();
+    const since = copSince_(props);
+    const closed = props.getProperty("closed") === "1";
+    const menu = menu_();
+    if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu });
+
+    // Customer semak kad GSB Club sendiri (hanya bilangan cop, tiada maklumat lain)
+    if (d.action === "kad") {
+      const key = phoneKey_(d.telefon);
+      if (!key) return json({ ok: false, error: "No. telefon tidak sah" });
+      const sh = sheet_(), n = sh.getLastRow() - 1;
+      const mains = mains_();
+      let cop = 0, hadiah = false, tunggu = 0;
+      if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
+        if (phoneKey_(r[10]) !== key) return;
+        const c = copsOf_(r, mains);
+        if (counts_(r, since)) {
+          if (Math.floor((cop + c) / 12) > Math.floor(cop / 12)) hadiah = !!r[13];   // order ini penuhkan kad
+          cop += c;
+        } else if (r[7] !== "Batal" && (!isOffline_(r[5]) || r[7] === "Baru")) tunggu += c;
+      });
+      return json({ ok: true, cop: cop, hadiah: hadiah, tunggu: tunggu });
+    }
+
     if (closed) return json({ ok: false, closed: true, error: "Kedai tutup" });
     const nama = clean_(d.nama, 60);
     const nota = clean_(d.nota, 300);
+    const offline = isOffline_(nota);
     const telefon = String(d.telefon || "").replace(/[^\d+]/g, "").slice(0, 15);
     if (!nama) return json({ ok: false, error: "Nama kosong" });
     if (!/^\+?\d{9,13}$/.test(telefon)) return json({ ok: false, error: "No. telefon tidak sah" });
 
-    // Semak item & kira semula jumlah
-    let total = 0, lines = [], items = [], hasMain = false;
+    // Semak item & kira semula jumlah ikut menu semasa
+    const byName = {};
+    menu.forEach(function (m) { byName[m.name] = m; });
+    let total = 0, lines = [], items = [], hasMain = false, habis = [];
     (d.items || []).forEach(function (it) {
-      const name = String(it.name), q = Math.floor(Number(it.qty));
-      if (!(name in PRICES) || !(q > 0 && q <= 99)) return;
-      if (MAIN_SETS.indexOf(name) >= 0) hasMain = true;
-      total += PRICES[name] * q;
-      lines.push(q + " x " + name);
-      items.push({ name: name, qty: q, price: PRICES[name] });
+      const m = byName[String(it.name)], q = Math.floor(Number(it.qty));
+      if (!m || !(q > 0 && q <= 99)) return;
+      if (m.habis && !offline) { habis.push(m.name); return; }
+      if (m.main) hasMain = true;
+      total += m.price * q;
+      lines.push(q + " x " + m.name);
+      items.push({ name: m.name, qty: q, price: m.price, main: !!m.main });
     });
+    if (habis.length) return json({ ok: false, habis: habis, menu: menu, error: "Menu habis: " + habis.join(", ") });
     if (!lines.length) return json({ ok: false, error: "Tiada menu" });
     if (!hasMain) return json({ ok: false, error: "Add-on mesti bersama set utama" });
 
-    // Simpan gambar bukti
+    // Gambar bukti (tidak perlu untuk cop di gerai)
     const img = String(d.image || "");
     const m = img.match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
-    if (!m || img.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Gambar bukti tidak sah" });
+    if (!offline && (!m || img.length > MAX_IMAGE_CHARS)) return json({ ok: false, error: "Gambar bukti tidak sah" });
 
     const sh = sheet_();
-    const props = PropertiesService.getScriptProperties();
-    const seq = Number(props.getProperty("seq") || 0) + 1;   // nombor tak berulang walaupun ada pesanan dipadam
-    props.setProperty("seq", String(seq));
-    const no = "GSB-" + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "ddMM") + "-" + String(seq).padStart(4, "0");
-    const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), "image/" + m[1], no + "." + (m[1] === "jpeg" ? "jpg" : m[1]));
-    const file = folder_().createFile(blob);
-    // Fail kekal PERIBADI: hanya pemilik akaun Google dan app (dengan PIN) boleh lihat
-    const url = "https://drive.google.com/file/d/" + file.getId() + "/view";
-
-    sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", file.getId(), JSON.stringify(items), "'" + telefon]);
+    const no = nextNo_(props);
+    let url = "", fileId = "";
+    if (!offline) {
+      const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), "image/" + m[1], no + "." + (m[1] === "jpeg" ? "jpg" : m[1]));
+      const file = folder_().createFile(blob);
+      // Fail kekal PERIBADI: hanya pemilik akaun Google dan app (dengan PIN) boleh lihat
+      url = "https://drive.google.com/file/d/" + file.getId() + "/view";
+      fileId = file.getId();
+    }
+    sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", fileId, JSON.stringify(items), "'" + telefon, "", "", ""]);
     return json({ ok: true, no: no, total: total, url: url });
   } catch (err) {
     return json({ ok: false, error: String(err) });
@@ -118,7 +226,35 @@ function doPost(e) {
   }
 }
 
-/** App Rekod Pesanan: senarai & kemas kini status (perlu PIN) */
+// Nombor pesanan tak berulang walaupun ada pesanan dipadam
+function nextNo_(props) {
+  const seq = Number(props.getProperty("seq") || 0) + 1;
+  props.setProperty("seq", String(seq));
+  return "GSB-" + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "ddMM") + "-" + String(seq).padStart(4, "0");
+}
+
+// Senarai staf: [{name, pin}] (PIN staf lama dikekalkan dengan nama "Staf")
+function staff_(props) {
+  let list = [];
+  try { list = JSON.parse(props.getProperty("staffList") || "[]"); } catch (err) {}
+  if (props.getProperty("staffPin")) list.unshift({ name: "Staf", pin: props.getProperty("staffPin") });
+  return list;
+}
+function saveStaff_(props, list) {
+  const legacy = props.getProperty("staffPin");
+  props.setProperty("staffList", JSON.stringify(list.filter(function (s) { return !(legacy && s.pin === legacy); })));
+}
+const names_ = function (props) { return staff_(props).map(function (s) { return s.name; }); };
+
+function findRow_(sh, no) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  const ids = sh.getRange(2, 2, n, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (ids[i][0] === no) return i + 2;
+  return 0;
+}
+
+/** App Rekod Pesanan (perlu PIN) */
 function doGet(e) {
   const p = e.parameter || {};
   const cache = CacheService.getScriptCache();
@@ -129,27 +265,70 @@ function doGet(e) {
   // Login kali pertama: PIN pertama (6+ nombor) menjadi PIN Owner
   if (!props.getProperty("ownerPin") && !Object.keys(PINS).length && /^\d{6,}$/.test(pin)) props.setProperty("ownerPin", pin);
   const all = Object.assign({}, PINS);
+  staff_(props).forEach(function (s) { all[s.pin] = { name: s.name, role: "staff" }; });
   if (props.getProperty("ownerPin")) all[props.getProperty("ownerPin")] = { name: "Owner", role: "owner" };
-  if (props.getProperty("staffPin")) all[props.getProperty("staffPin")] = { name: "Staf", role: "staff" };
-  if (!Object.prototype.hasOwnProperty.call(all, pin)) {
+  if (!pin || !Object.prototype.hasOwnProperty.call(all, pin)) {
     cache.put("fails", String(fails + 1), LOCK_MINUTES * 60);
     return json({ ok: false, error: "PIN salah" });
   }
-  const who = all[pin];
+  const who = all[pin], owner = who.role === "owner";
+  const since = copSince_(props);
+  const lock = LockService.getScriptLock();
 
+  // ----- PIN & staf (owner) -----
   if (p.action === "setpin") {
-    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner" });
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
     const np = String(p.newpin || "");
     if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
-    if (p.target === "staff") { if (np === props.getProperty("ownerPin")) return json({ ok: false, error: "PIN staf mesti berbeza dari PIN owner" }); props.setProperty("staffPin", np); }
-    else if (p.target === "owner") { props.setProperty("ownerPin", np); }
-    else return json({ ok: false, error: "Sasaran tidak sah" });
+    if (p.target !== "owner") return json({ ok: false, error: "Sasaran tidak sah" });
+    if (staff_(props).some(function (s) { return s.pin === np; })) return json({ ok: false, error: "PIN ini sudah digunakan staf" });
+    props.setProperty("ownerPin", np);
     return json({ ok: true });
   }
+  if (p.action === "addstaff") {
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    const name = clean_(p.name, 20), np = String(p.newpin || "");
+    if (!name) return json({ ok: false, error: "Nama staf kosong" });
+    if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
+    const list = staff_(props);
+    if (np === props.getProperty("ownerPin") || list.some(function (s) { return s.pin === np; })) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
+    if (name.toLowerCase() === "owner" || list.some(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })) return json({ ok: false, error: "Nama ini sudah ada. Guna nama lain." });
+    list.push({ name: name, pin: np });
+    saveStaff_(props, list);
+    return json({ ok: true, staff: names_(props) });
+  }
+  if (p.action === "delstaff") {
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    if (p.name === "Staf" && props.getProperty("staffPin")) props.deleteProperty("staffPin");
+    else saveStaff_(props, staff_(props).filter(function (s) { return s.name !== p.name; }));
+    return json({ ok: true, staff: names_(props) });
+  }
+
+  // ----- Kedai & menu -----
   if (p.action === "setopen") {
-    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner" });
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
     props.setProperty("closed", p.open === "1" ? "0" : "1");
     return json({ ok: true, open: p.open === "1" });
+  }
+  if (p.action === "setmenu") {
+    if (!owner) return json({ ok: false, error: "Hanya owner boleh ubah menu" });
+    let list;
+    try { list = JSON.parse(String(p.menu || "")); } catch (err) { return json({ ok: false, error: "Menu tidak sah" }); }
+    const out = checkMenu_(list);
+    if (typeof out === "string") return json({ ok: false, error: out });
+    props.setProperty("menu", JSON.stringify(out));
+    return json({ ok: true, menu: out });
+  }
+  if (p.action === "sethabis") {     // owner & staf boleh tanda menu habis
+    lock.waitLock(20000);
+    try {
+      const menu = menu_();
+      const m = menu.filter(function (x) { return x.id === p.id; })[0];
+      if (!m) return json({ ok: false, error: "Menu tak dijumpai" });
+      m.habis = p.habis === "1";
+      props.setProperty("menu", JSON.stringify(menu));
+      return json({ ok: true, menu: menu });
+    } finally { lock.releaseLock(); }
   }
   const sh = sheet_();
 
@@ -169,56 +348,129 @@ function doGet(e) {
   }
 
   if (p.action === "delete") {
-    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner boleh padam" });
-    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    if (!owner) return json({ ok: false, error: "Hanya owner boleh padam" });
+    lock.waitLock(20000);
     try {
-      const ids = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues();
-      for (let i = 0; i < ids.length; i++) {
-        if (ids[i][0] === p.no) {
-          const fileId = sh.getRange(i + 2, 9).getValue();
-          if (fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch (err) {} }  // ke Trash Drive (boleh dipulihkan 30 hari)
-          sh.deleteRow(i + 2);
-          return json({ ok: true });
-        }
-      }
-      return json({ ok: false, error: "Pesanan tak dijumpai" });
+      const row = findRow_(sh, p.no);
+      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      const fileId = sh.getRange(row, 9).getValue();
+      if (fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch (err) {} }  // ke Trash Drive (boleh dipulihkan 30 hari)
+      sh.deleteRow(row);
+      return json({ ok: true });
     } finally { lock.releaseLock(); }
   }
 
   if (p.action === "status") {
-    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner boleh tukar status" });
     const allowed = ["Baru", "Siap", "Diambil", "Batal"];
     if (allowed.indexOf(p.status) < 0) return json({ ok: false, error: "Status tidak sah" });
-    const ids = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues();
-    for (let i = 0; i < ids.length; i++) {
-      if (ids[i][0] === p.no) { sh.getRange(i + 2, 8).setValue(p.status); return json({ ok: true }); }
-    }
-    return json({ ok: false, error: "Pesanan tak dijumpai" });
+    lock.waitLock(20000);
+    try {
+      const row = findRow_(sh, p.no);
+      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+      const offline = isOffline_(r[5]);
+      // Staf hanya boleh sahkan / tolak permintaan cop yang customer hantar sendiri di gerai
+      if (!owner && !(offline && r[7] === "Baru" && (p.status === "Diambil" || p.status === "Batal")))
+        return json({ ok: false, error: "Staf hanya boleh sahkan cop yang customer minta" });
+      sh.getRange(row, 8).setValue(p.status);
+      if (offline && p.status === "Diambil" && r[7] !== "Diambil") sh.getRange(row, 12, 1, 2).setValues([[who.name, new Date()]]);
+      return json({ ok: true });
+    } finally { lock.releaseLock(); }
   }
 
-  const base = { ok: true, user: who.name, role: who.role, prices: PRICES, open: props.getProperty("closed") !== "1" };
+  // Owner terima / batalkan cop order online (selepas semak bayaran)
+  if (p.action === "terimacop") {
+    if (!owner) return json({ ok: false, error: "Hanya owner boleh terima cop order online" });
+    lock.waitLock(20000);
+    try {
+      const row = findRow_(sh, p.no);
+      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+      if (isOffline_(r[5])) return json({ ok: false, error: "Ini cop di gerai: guna butang Sahkan cop" });
+      if (p.undo === "1") { sh.getRange(row, 12, 1, 2).setValues([["", ""]]); return json({ ok: true, sah: "" }); }
+      if (r[7] === "Batal") return json({ ok: false, error: "Pesanan ini dibatalkan" });
+      if (!r[11]) sh.getRange(row, 12, 1, 2).setValues([[who.name, new Date()]]);
+      return json({ ok: true, sah: who.name });
+    } finally { lock.releaseLock(); }
+  }
+
+  // Owner tambah cop terus (tanpa permintaan customer)
+  if (p.action === "addcop") {
+    if (!owner) return json({ ok: false, error: "Hanya owner boleh tambah cop terus" });
+    const nama = clean_(p.nama, 60);
+    const telefon = String(p.telefon || "").replace(/[^\d+]/g, "").slice(0, 15);
+    if (!nama) return json({ ok: false, error: "Nama kosong" });
+    if (!/^\+?\d{9,13}$/.test(telefon)) return json({ ok: false, error: "No. telefon tidak sah" });
+    const bil = Math.floor(Number(p.bil || 1));
+    if (!(bil >= 1 && bil <= 24)) return json({ ok: false, error: "Bilangan cop 1 hingga 24" });
+    lock.waitLock(20000);
+    try {
+      const no = nextNo_(props), now = new Date();
+      sh.appendRow([now, no, nama, bil + " cop terus oleh owner", 0, OFFLINE + " · cop terus oleh owner", "", "Diambil", "",
+                    JSON.stringify([{ name: "Cop terus", qty: bil, price: 0, main: true }]), "'" + telefon, who.name, now, ""]);
+      return json({ ok: true, no: no });
+    } finally { lock.releaseLock(); }
+  }
+
+  // Tanda hadiah 12 cop dah diberi (owner & staf). Owner boleh batalkan.
+  if (p.action === "hadiah") {
+    lock.waitLock(20000);
+    try {
+      const row = findRow_(sh, p.no);
+      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      if (p.undo === "1") {
+        if (!owner) return json({ ok: false, error: "Hanya owner" });
+        sh.getRange(row, 14).setValue("");
+        return json({ ok: true, hadiah: "" });
+      }
+      const cur = sh.getRange(row, 14).getValue();
+      if (cur) return json({ ok: true, hadiah: String(cur) });
+      const val = who.name + " · " + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "dd/MM/yyyy HH:mm");
+      sh.getRange(row, 14).setValue(val);
+      return json({ ok: true, hadiah: val });
+    } finally { lock.releaseLock(); }
+  }
+
+  const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menu_(),
+                 open: props.getProperty("closed") !== "1", v: 2 };
+  if (owner) base.staff = names_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));
-  const toObj = function (r) {
+
+  // Cop setiap order (ikut urutan masa, ikut no. telefon): copN = cop order ini, copEnd = jumlah cop selepas order ini
+  const rows = sh.getRange(2, 1, n, HEADERS.length).getValues();
+  const mains = mains_(), seen = {}, copEnd = [], copN = [], kira = [];
+  rows.forEach(function (r, i) {
+    const key = phoneKey_(r[10]);
+    copN[i] = key ? copsOf_(r, mains) : 0;
+    kira[i] = !!key && counts_(r, since);
+    const c = key ? (seen[key] || 0) : 0;
+    copEnd[i] = c + copN[i];                // jumlah cop jika order ini dikira
+    if (kira[i]) seen[key] = copEnd[i];
+  });
+  const t = function (v) { return v instanceof Date ? v.toISOString() : String(v || ""); };
+  const toObj = function (r, i) {
     let items = [];
     try { items = r[9] ? JSON.parse(r[9]) : []; } catch (err) {}
-    return { masa: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), no: r[1], nama: r[2],
-             pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8], items: items, telefon: String(r[10] || "") };
+    return { masa: t(r[0]), no: r[1], nama: r[2], pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8],
+             items: items, telefon: String(r[10] || ""), sah: String(r[11] || ""), sahAt: t(r[12]), hadiah: String(r[13] || ""),
+             copN: copN[i], copEnd: copEnd[i], kira: kira[i] };
   };
 
   // Laporan jualan (owner sahaja): semua pesanan antara from..to (milisaat)
   if (p.action === "report") {
-    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner boleh lihat jualan" });
+    if (!owner) return json({ ok: false, error: "Hanya owner boleh lihat jualan" });
     const from = Number(p.from), to = Number(p.to);
-    const rows = sh.getRange(2, 1, n, HEADERS.length).getValues();
-    const orders = rows.filter(function (r) {
-      const t = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime();
-      return t >= from && t < to;
-    }).map(toObj).reverse();
-    return json(Object.assign(base, { orders: orders }));
+    const out = [];
+    rows.forEach(function (r, i) {
+      const tm = time_(r[0]);
+      if (tm >= from && tm < to) out.push(toObj(r, i));
+    });
+    return json(Object.assign(base, { orders: out.reverse() }));
   }
 
-  const start = Math.max(2, sh.getLastRow() - 199);   // 200 pesanan terkini
-  const rows = sh.getRange(start, 1, sh.getLastRow() - start + 1, HEADERS.length).getValues();
-  return json(Object.assign(base, { orders: rows.map(toObj).reverse() }));
+  const start = Math.max(0, n - 200);   // 200 pesanan terkini
+  const recent = [];
+  for (let i = n - 1; i >= start; i--) recent.push(toObj(rows[i], i));
+  return json(Object.assign(base, { orders: recent }));
 }

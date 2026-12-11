@@ -1,0 +1,51 @@
+/* Kad GSB Club ikut tahap (laman order & laman cop) */
+  .kad{position:relative;overflow:hidden;border-radius:20px;padding:16px 16px 14px;margin:12px 0 6px;display:flex;flex-direction:column;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+  .kad::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%) no-repeat;background-size:260% 100%;animation:kilau 4s ease-in-out infinite}
+  @keyframes kilau{0%,45%{background-position:160% 0}100%{background-position:-70% 0}}
+  .kad .hd{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .kad .hd img{width:48px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .kad .hd .t{flex:1;line-height:1.05;min-width:0}
+  .kad .hd .t b{display:block;font-size:1.2rem;font-weight:900;letter-spacing:3px}
+  .kad .hd .t small{font-size:.6rem;letter-spacing:1.5px;text-transform:uppercase;opacity:.85}
+  .kad .tier{font-size:.62rem;font-weight:900;letter-spacing:2px;padding:4px 9px;border-radius:999px}
+  .kad .cops{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}
+  .kad .cop{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .kad .cop.gift{font-size:1.1rem}
+  .kad .cop svg{width:60%;height:60%;overflow:visible}
+  .kad .cop svg path{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+  .kad .ft{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:6px;font-size:.66rem;letter-spacing:1.5px;text-transform:uppercase}
+  .kad .ft b{display:block;font-size:.9rem;letter-spacing:1px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kad .ft .r{text-align:right}
+  .kad .hadiah{flex:1;text-align:center;border-radius:10px;padding:5px 4px;font-weight:900;font-size:.58rem;letter-spacing:.5px}
+  .kad .hadiah small{display:block;font-weight:700;letter-spacing:0;text-transform:none;font-size:.62rem;margin-top:2px}
+  .k2{background:repeating-linear-gradient(45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),repeating-linear-gradient(-45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),radial-gradient(circle at 80% 10%,#b3221e,transparent 60%),linear-gradient(150deg,#6a0f0d,#3a0705);color:#fff7ea;border:3px solid #f5b700;outline:1.5px solid #f5b700;outline-offset:-9px}
+  .k2 .hd .t b{color:#f5b700} .k2 .tier{background:#f5b700;color:#4d0a08}
+  .k2 .cop{background:rgba(0,0,0,.3);border:1.5px dashed rgba(245,183,0,.7)}
+  .k2 .cop.on{background:radial-gradient(circle at 35% 30%,#fff6c8,#f5c330 45%,#b07a00);border:2px solid #fff0b5;box-shadow:0 0 10px rgba(245,183,0,.8),inset 0 -3px 5px rgba(0,0,0,.25)}
+  .k2 .cop.on path{stroke:#5a0b09}
+  .k2 .hadiah{background:rgba(245,183,0,.16);border:1px solid rgba(245,183,0,.6);color:#f5b700} .k2 .hadiah small{color:#fff7ea}
+  .k4{background:repeating-radial-gradient(circle at 30% 120%,rgba(255,255,255,.08) 0 2px,transparent 2px 9px),linear-gradient(135deg,#f4f6f8,#b9c0c8 40%,#8a939c 70%,#dfe4e8);color:#1d2228;border:1.5px solid #fff}
+  .k4 .tier{background:#1d2228;color:#e8ecef}
+  .k4 .cop{border:2px solid rgba(29,34,40,.3);background:rgba(255,255,255,.3)}
+  .k4 .cop.on{background:radial-gradient(circle at 35% 30%,#fff,#d9dee3 45%,#7d868f);border:2px solid #fff;box-shadow:0 0 8px rgba(255,255,255,.9),inset 0 -3px 5px rgba(0,0,0,.25)}
+  .k4 .cop.on path{stroke:#1d2228}
+  .k4 .cop.gift{border:2px dashed #1d2228}
+  .k4 .hadiah{background:rgba(29,34,40,.1);border:1px solid rgba(29,34,40,.4);color:#1d2228}
+  .k3{background:radial-gradient(circle at 15% 0,rgba(255,255,255,.7),transparent 45%),linear-gradient(135deg,#fff1b0,#f5c330 35%,#c98a00 70%,#f7d56a);color:#4d0a08;border:1.5px solid #fff6cf}
+  .k3::before{content:"♛";position:absolute;right:-14px;bottom:-40px;font-size:11rem;color:rgba(77,10,8,.08);line-height:1}
+  .k3 .tier{background:#4d0a08;color:#f5b700}
+  .k3 .cop{border:2px solid rgba(77,10,8,.35);background:rgba(255,255,255,.25)}
+  .k3 .cop.on{background:radial-gradient(circle at 35% 30%,#c4302b,#7a100d 60%,#4d0a08);border:2px solid #fff3c2;box-shadow:0 0 10px rgba(122,16,13,.5)}
+  .k3 .cop.on path{stroke:#ffd34d}
+  .k3 .cop.gift{border:2px dashed #4d0a08}
+  .k3 .hadiah{background:rgba(77,10,8,.12);border:1px solid rgba(77,10,8,.45);color:#4d0a08}
+  .k1{background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 4px),linear-gradient(140deg,#2b2b2b,#0b0b0b 55%,#1d1d1d);color:#e9d08a;border:1.5px solid #8a7334}
+  .k1 .hd .t b{background:linear-gradient(180deg,#fff0b5,#c9a23a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .k1 .tier{background:linear-gradient(90deg,#c9a23a,#fff0b5,#c9a23a);color:#111}
+  .k1 .cop{border:1.5px solid rgba(233,208,138,.45)}
+  .k1 .cop.on{background:radial-gradient(circle,#2a2a2a,#0b0b0b);border:2px solid #e9d08a;box-shadow:0 0 10px rgba(255,214,90,.55)}
+  .k1 .cop.on path{stroke:#ffd34d;filter:drop-shadow(0 0 4px rgba(255,214,90,1))}
+  .k1 .cop.gift{border:1.5px dashed #e9d08a}
+  .k1 .hadiah{background:rgba(233,208,138,.1);border:1px solid rgba(233,208,138,.5);color:#e9d08a} .k1 .hadiah small{color:#f3ead0}
+  .kad .hd .t small{text-transform:none}
+  @media (prefers-reduced-motion:reduce){.kad::after{animation:none}}

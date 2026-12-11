@@ -114,7 +114,16 @@
   .msg{color:var(--gold-soft);font-size:.85rem;margin-top:8px;min-height:1.2em}
   footer{text-align:center;font-size:.85rem;opacity:.85;margin:26px 0 10px}
   footer a{color:var(--gold);font-weight:700;text-decoration:none}
+  .kadmsg{text-align:center;font-weight:700;font-size:.9rem;margin:8px 0 0}
+  .kadmsg small{font-weight:600;opacity:.9}
+  .ks-look{display:flex;gap:8px;margin-top:12px}
+  .ks-look input{flex:1;min-width:0;padding:11px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit}
+  .ks-look button{border:0;border-radius:10px;padding:0 14px;font-weight:900;background:var(--gold);color:var(--red-deep);font:inherit;font-weight:900}
+  #ks-out .err{text-align:center;margin-top:8px;font-weight:700;color:var(--gold-soft)}
+  .item.habis{opacity:.55}
+  .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
 </style>
+<link rel="stylesheet" href="kad.css">
 </head>
 <body>
 <div class="gold-line" aria-hidden="true"></div>
@@ -137,10 +146,11 @@
   <h2>Add On <small style="font-size:.75rem;letter-spacing:0;text-transform:none;opacity:.85;font-weight:600">(bersama set utama)</small></h2>
   <div class="card" id="menu-addons"></div>
 
-  <div class="kad-setia">
-    <div class="ks-top"><span>👑 GSB CLUB</span><span>12 chop = 🎁</span></div>
-    <div class="ks-dots" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i class="g">🎁</i></div>
-    <p>Setiap order = <b>1 chop</b>. Kumpul <b>12 chop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Pilih sendiri: Set A, Set B atau Nasi Ayam Penyet.</small><br><small>Order online: chop automatik ikut no. telefon. Beli di gerai: imbas QR GSB Club.</small></p>
+  <div class="kad-setia" id="club">
+    <div class="ks-top"><span>👑 GSB CLUB</span><span>12 cop = 🎁</span></div>
+    <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.</small></p>
+    <div class="ks-look"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak kad"><button type="button" id="ks-go">Semak kad saya</button></div>
+    <div id="ks-out"></div>
   </div>
 
   <h2>Maklumat Pesanan</h2>
@@ -218,6 +228,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="kad.js"></script>
 <script>
 // ===== Tukar menu & harga di sini =====
 const WHATSAPP = "601135199411"; // 011-3519 9411
@@ -235,24 +246,35 @@ const MENU = {
 // ======================================
 
 const qty = {};
-const all = [...MENU.sets, ...MENU.addons];
+let all = [...MENU.sets, ...MENU.addons];
 const $ = s => document.querySelector(s);
 const rm = n => "RM" + (Number.isInteger(n) ? n : n.toFixed(2));
 
 function render(list, el){
   el.innerHTML = list.map(i => `
-    <div class="item">
+    <div class="item ${i.habis ? "habis" : ""}">
       <div class="info">
-        <div class="name">${i.name}</div>
-        ${i.desc ? `<div class="desc">${i.desc}</div>` : ""}
+        <div class="name">${gsbEsc(i.name)}${i.habis ? '<span class="habis-tag">HABIS</span>' : ""}</div>
+        ${i.desc ? `<div class="desc">${gsbEsc(i.desc)}</div>` : ""}
         <div class="price">${rm(i.price)}</div>
       </div>
       <div class="qty">
-        <button type="button" aria-label="Kurang ${i.name}" data-id="${i.id}" data-d="-1">−</button>
+        <button type="button" aria-label="Kurang ${gsbEsc(i.name)}" data-id="${i.id}" data-d="-1">−</button>
         <span id="q-${i.id}" aria-live="polite">0</span>
-        <button type="button" class="plus" aria-label="Tambah ${i.name}" data-id="${i.id}" data-d="1">+</button>
+        <button type="button" class="plus" aria-label="Tambah ${gsbEsc(i.name)}" data-id="${i.id}" data-d="1" ${i.habis ? "disabled" : ""}>+</button>
       </div>
     </div>`).join("");
+}
+// Menu dari sistem (owner ubah dalam app)
+function setMenu(list){
+  if(!Array.isArray(list) || !list.length) return;
+  MENU.sets = list.filter(m => m.main); MENU.addons = list.filter(m => !m.main);
+  all = [...MENU.sets, ...MENU.addons];
+  Object.keys(qty).forEach(id => { const m = all.find(x => x.id === id); if(!m || m.habis) delete qty[id]; });
+  render(MENU.sets, $("#menu-sets")); render(MENU.addons, $("#menu-addons"));
+  $("#menu-addons").previousElementSibling.classList.toggle("hidden", !MENU.addons.length);
+  $("#menu-addons").classList.toggle("hidden", !MENU.addons.length);
+  update();
 }
 render(MENU.sets, $("#menu-sets"));
 render(MENU.addons, $("#menu-addons"));
@@ -267,7 +289,8 @@ function update(){
 document.addEventListener("click", e => {
   const b = e.target.closest("button[data-id]");
   if(!b) return;
-  const id = b.dataset.id;
+  const id = b.dataset.id, it = all.find(x => x.id === id);
+  if(it && it.habis && Number(b.dataset.d) > 0){ toast(it.name + " dah habis"); return; }
   qty[id] = Math.max(0, Math.min(99, (qty[id]||0) + Number(b.dataset.d)));
   update();
 });
@@ -310,6 +333,7 @@ $("#send").addEventListener("click", async () => {
         body: JSON.stringify({nama, telefon, nota, items, image})});
       const out = await res.json();
       if(out.closed){ shopClosed(); return; }
+      if(out.habis){ setMenu(out.menu); toast("Maaf, dah habis: " + out.habis.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok) throw new Error(out.error || "Gagal");
       msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}`;
       window.location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
@@ -445,12 +469,27 @@ function shopClosed(){
 }
 // Semak kedai buka atau tutup
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
-  .then(r => r.json()).then(o => { if(o && o.open === false){ $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup"; } }).catch(()=>{});
+  .then(r => r.json()).then(o => { if(o && o.menu) setMenu(o.menu); if(o && o.open === false){ $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup"; } }).catch(()=>{});
 function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2500); }
 if(API_URL) document.querySelector(".qrbox p.first").remove();
 // Sementara sistem belum disambungkan: pautan untuk owner memasang sistem
 if(!API_URL){ const f = document.querySelector("footer"); f.insertAdjacentHTML("beforeend", '<br><a href="salin-kod.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:10px 16px;border-radius:10px">⚙️ Pasang sistem (owner)</a>'); }
 update();
+// ===== Semak kad GSB Club =====
+try{ const c = JSON.parse(localStorage.getItem("gsb_cust") || "null"); if(c && c.telefon) $("#ks-tel").value = c.telefon; }catch(e){}
+$("#ks-go").addEventListener("click", async () => {
+  const tel = $("#ks-tel").value.trim(), out = $("#ks-out");
+  if(tel.replace(/\D/g, "").length < 9){ out.innerHTML = '<p class="err">Sila isi No. Telefon yang betul</p>'; return; }
+  out.innerHTML = '<p class="err">Menyemak…</p>';
+  try{
+    const k = await gsbSemak(tel);
+    if(!k){ out.innerHTML = '<p class="err">Semakan kad belum tersedia. Cuba lagi nanti.</p>'; return; }
+    if(k.bad){ out.innerHTML = '<p class="err">Sila isi No. Telefon yang betul</p>'; return; }
+    let nama = ""; try{ const c = JSON.parse(localStorage.getItem("gsb_cust") || "null"); if(c && String(c.telefon).replace(/\D/g, "").endsWith(tel.replace(/\D/g, "").slice(-9))) nama = c.nama; }catch(e){}
+    out.innerHTML = gsbKad(k.cop, nama, k.hadiah) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop sedang menunggu pengesahan.</p>` : "");
+  }catch(e){ out.innerHTML = '<p class="err">Tak dapat semak. Semak internet dan cuba lagi.</p>'; }
+});
+$("#ks-tel").addEventListener("keydown", e => { if(e.key === "Enter") $("#ks-go").click(); });
 </script>
 </body>
 </html>

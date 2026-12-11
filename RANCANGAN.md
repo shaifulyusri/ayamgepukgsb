@@ -1,18 +1,14 @@
 # Rancangan (simpan untuk lain kali)
 
-Semua di bawah perlu update kod Apps Script (paste + New version).
-
-## Kawalan chop GSB Club
-- Owner boleh tambah chop terus (tanpa request customer).
-- Staf hanya boleh sahkan chop bila customer sendiri scan QR (chop.html).
-- Staf lebih dari 1 orang: setiap staf ada nama + PIN sendiri (owner tetapkan dalam app).
-- Setiap chop rekod: siapa sahkan + masa (lajur baru dalam Sheet).
-- Owner dapat notif bila staf sahkan chop.
-- Senarai khas "Log Chop" dalam app (siapa chop siapa).
-- Owner boleh batalkan chop staf (perlu PIN owner).
-- Had chop sehari: TIDAK perlu (pilihan owner).
+## Siap (perlu update Apps Script sekali)
+- 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set percuma.
+- Cop order online masuk sebagai permintaan; owner tekan "Terima cop" selepas semak bayaran.
+- Cop di gerai: staf/owner tekan "Sahkan cop". Laman cop tunjuk set utama sahaja.
+- Owner tambah cop terus (Club → Tambah cop terus).
+- Staf ada nama + PIN sendiri. Log Cop rekod siapa sahkan + masa. Owner dapat notif.
+- Butang "Hadiah dah diberi".
+- Customer semak kad sendiri di laman order (no. telefon).
+- Menu: tambah / buang / tukar harga, butang Habis (owner & staf).
 
 ## Lain-lain
-- Butang "Habis" untuk setiap menu.
-- Tukar harga dari app.
 - Butang 📍 Maps: tunggu link Google Maps (MAPS_URL dalam index.html).
