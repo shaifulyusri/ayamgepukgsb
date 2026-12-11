@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayam Gepuk GSB — Gerai Singgoh Betor | Order Online</title>
+<meta name="description" content="Ayam goreng rangup, empuk, digepuk bersama sambal pedas. Order terus melalui WhatsApp.">
+<meta name="theme-color" content="#7a1210">
+<link rel="icon" href="img/icon.png">
+<meta property="og:title" content="Ayam Gepuk GSB — Order Online">
+<meta property="og:description" content="Ayam goreng rangup, empuk, digepuk bersama sambal pedas. Dari RM10.">
+<meta property="og:image" content="img/banner.jpg">
+<style>
+  :root{
+    --red:#8c1714; --red-dark:#6a0f0d; --red-deep:#4d0a08;
+    --gold:#f5b700; --gold-soft:#ffd24d; --cream:#fff7ea; --brown:#5a2e12;
+    --green:#25d366; --green-dark:#1da851;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--red); color:var(--cream); line-height:1.4;
+    padding-bottom:110px;
+  }
+  .gold-line{height:5px;background:var(--gold)}
+  .awning{height:26px;
+    background:repeating-linear-gradient(90deg,var(--brown) 0 30px,#fff 30px 60px);
+    -webkit-mask:linear-gradient(#000,#000) top/100% 11px no-repeat, radial-gradient(circle 15px at 15px 11px,#000 97%,transparent) 0 0/30px 26px repeat-x;
+            mask:linear-gradient(#000,#000) top/100% 11px no-repeat, radial-gradient(circle 15px at 15px 11px,#000 97%,transparent) 0 0/30px 26px repeat-x;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px}
+  header{display:flex;align-items:center;gap:14px;padding:14px 0 10px}
+  header img{width:78px;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+  header h1{font-size:1.5rem;font-weight:900;letter-spacing:.5px;line-height:1.1;text-transform:uppercase}
+  header p{font-size:.9rem;opacity:.85}
+  .banner{width:100%;border-radius:14px;display:block;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  h2{font-size:1.05rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);margin:22px 0 10px;font-weight:900}
+  .card{background:var(--red-dark);border:2px solid var(--gold);border-radius:16px;padding:6px 14px}
+  .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(245,183,0,.25)}
+  .item:last-child{border-bottom:0}
+  .info{flex:1;min-width:0}
+  .name{font-weight:900;text-transform:uppercase;font-size:1rem;letter-spacing:.3px}
+  .desc{font-size:.82rem;opacity:.85;margin-top:2px}
+  .price{color:var(--gold);font-weight:900;font-size:1.05rem;margin-top:4px}
+  .qty{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .qty button{width:38px;height:38px;border-radius:50%;border:2px solid var(--gold);background:transparent;color:var(--gold);font-size:1.3rem;font-weight:900;cursor:pointer;line-height:1}
+  .qty button.plus{background:var(--gold);color:var(--red-deep)}
+  .qty button:active{transform:scale(.92)}
+  .qty span{min-width:22px;text-align:center;font-weight:900;font-size:1.1rem}
+  label{display:block;font-size:.85rem;font-weight:700;margin:12px 0 5px;color:var(--gold-soft)}
+  input,textarea{width:100%;padding:12px;border-radius:10px;border:2px solid transparent;background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem}
+  input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+  textarea{resize:vertical;min-height:60px}
+  .seg{display:flex;gap:8px}
+  .seg label{flex:1;margin:0;cursor:pointer}
+  .seg input{position:absolute;opacity:0;width:1px;height:1px}
+  .seg span{display:block;text-align:center;padding:11px 6px;border-radius:10px;border:2px solid var(--gold);color:var(--cream);font-weight:700;font-size:.92rem}
+  .seg input:checked + span{background:var(--gold);color:var(--red-deep)}
+  .seg input:focus-visible + span{outline:3px solid var(--cream)}
+  .hidden{display:none!important}
+  .card.form{padding:4px 14px 16px}
+  .qrbox{text-align:center;padding:16px 14px}
+  .qrbox img{width:100%;max-width:300px;border-radius:12px;display:block;margin:0 auto}
+  .qrbox p{font-size:.88rem;margin-top:10px;opacity:.9}
+  .qrbox a{display:inline-block;margin-top:10px;color:var(--gold);font-weight:700}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--red-deep);border-top:3px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.35)}
+  .bar .wrap{display:flex;align-items:center;gap:12px;padding:0}
+  .total small{display:block;font-size:.75rem;opacity:.8}
+  .total b{font-size:1.45rem;color:var(--gold);font-weight:900}
+  .send{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;border:0;border-radius:12px;padding:14px 10px;font:inherit;font-weight:900;font-size:1rem;cursor:pointer}
+  .send:disabled{background:#6b6b6b;cursor:not-allowed}
+  .send:not(:disabled):active{background:var(--green-dark)}
+  .msg{color:var(--gold-soft);font-size:.85rem;margin-top:8px;min-height:1.2em}
+  footer{text-align:center;font-size:.85rem;opacity:.85;margin:26px 0 10px}
+  footer a{color:var(--gold);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="gold-line" aria-hidden="true"></div>
+<div class="awning" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <img src="img/logo.png" alt="Logo Gerai Singgoh Betor">
+    <div>
+      <h1>Ayam Gepuk GSB</h1>
+      <p>Ayam goreng rangup, empuk, digepuk bersama sambal pedas</p>
+    </div>
+  </header>
+
+  <img class="banner" src="img/banner.jpg" alt="Ayam Gepuk GSB, RM10 — set nasi, ayam dan sambal">
+
+  <h2>Menu</h2>
+  <div class="card" id="menu-sets"></div>
+
+  <h2>Add On</h2>
+  <div class="card" id="menu-addons"></div>
+
+  <h2>Maklumat Pesanan</h2>
+  <div class="card form">
+    <label for="nama">Nama</label>
+    <input id="nama" autocomplete="name" placeholder="Nama anda">
+
+    <label>Cara ambil</label>
+    <div class="seg">
+      <label><input type="radio" name="cara" value="Ambil sendiri" checked><span>Ambil sendiri</span></label>
+      <label><input type="radio" name="cara" value="Penghantaran"><span>Penghantaran</span></label>
+    </div>
+
+    <div id="alamat-wrap" class="hidden">
+      <label for="alamat">Alamat penghantaran</label>
+      <textarea id="alamat" autocomplete="street-address" placeholder="Alamat penuh"></textarea>
+    </div>
+
+    <label>Cara bayar</label>
+    <div class="seg">
+      <label><input type="radio" name="bayar" value="DuitNow QR" checked><span>DuitNow QR</span></label>
+      <label><input type="radio" name="bayar" value="Tunai"><span>Tunai</span></label>
+    </div>
+
+    <label for="nota">Nota (pilihan)</label>
+    <textarea id="nota" placeholder="Contoh: kurang pedas, tak nak timun"></textarea>
+  </div>
+
+  <div id="qr-section">
+    <h2>Bayar dengan DuitNow QR</h2>
+    <div class="card qrbox">
+      <img src="img/duitnow-qr.jpg" alt="DuitNow QR Singgoh Betor Sini Enterprise">
+      <p>Imbas dengan apa-apa app bank atau e-wallet.<br>Selepas bayar, hantar resit dalam chat WhatsApp yang sama.</p>
+      <a href="img/duitnow-qr.jpg" download="DuitNow-QR-GSB.jpg">Muat turun QR</a>
+    </div>
+  </div>
+
+  <footer>
+    Tanya apa-apa? <a href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
+    © Gerai Singgoh Betor
+  </footer>
+</div>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="total"><small>Jumlah</small><b id="total">RM0</b></div>
+    <button class="send" id="send" disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>
+      Order melalui WhatsApp
+    </button>
+  </div>
+</div>
+
+<script>
+// ===== Tukar menu & harga di sini =====
+const WHATSAPP = "601135199411"; // 011-3519 9411
+const MENU = {
+  sets: [
+    {id:"setA", name:"Set A Ayam Gepuk", desc:"Nasi + Ayam Gepuk + Kobis + Timun", price:10},
+    {id:"setB", name:"Set B Ayam Gepuk", desc:"Nasi + Ayam Gepuk + Kobis Goreng + Timun + Tempe + Tauhu", price:12},
+    {id:"penyet", name:"Set Nasi Ayam Penyet", desc:"Nasi + Ayam + Sambal + Sup + Tauhu + Kobis", price:10},
+  ],
+  addons: [
+    {id:"sambal", name:"Sambal", desc:"", price:2},
+    {id:"nasi", name:"Nasi", desc:"", price:2},
+  ],
+};
+// ======================================
+
+const qty = {};
+const all = [...MENU.sets, ...MENU.addons];
+const $ = s => document.querySelector(s);
+const rm = n => "RM" + (Number.isInteger(n) ? n : n.toFixed(2));
+
+function render(list, el){
+  el.innerHTML = list.map(i => `
+    <div class="item">
+      <div class="info">
+        <div class="name">${i.name}</div>
+        ${i.desc ? `<div class="desc">${i.desc}</div>` : ""}
+        <div class="price">${rm(i.price)}</div>
+      </div>
+      <div class="qty">
+        <button type="button" aria-label="Kurang ${i.name}" data-id="${i.id}" data-d="-1">−</button>
+        <span id="q-${i.id}" aria-live="polite">0</span>
+        <button type="button" class="plus" aria-label="Tambah ${i.name}" data-id="${i.id}" data-d="1">+</button>
+      </div>
+    </div>`).join("");
+}
+render(MENU.sets, $("#menu-sets"));
+render(MENU.addons, $("#menu-addons"));
+
+function total(){ return all.reduce((s,i) => s + (qty[i.id]||0) * i.price, 0); }
+function update(){
+  all.forEach(i => $("#q-"+i.id).textContent = qty[i.id]||0);
+  const t = total();
+  $("#total").textContent = rm(t);
+  $("#send").disabled = t === 0;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-id]");
+  if(!b) return;
+  const id = b.dataset.id;
+  qty[id] = Math.max(0, Math.min(99, (qty[id]||0) + Number(b.dataset.d)));
+  update();
+});
+
+const val = n => document.querySelector(`input[name="${n}"]:checked`).value;
+document.querySelectorAll('input[name="cara"]').forEach(r => r.addEventListener("change", () =>
+  $("#alamat-wrap").classList.toggle("hidden", val("cara") !== "Penghantaran")));
+document.querySelectorAll('input[name="bayar"]').forEach(r => r.addEventListener("change", () =>
+  $("#qr-section").classList.toggle("hidden", val("bayar") !== "DuitNow QR")));
+
+$("#send").addEventListener("click", () => {
+  const nama = $("#nama").value.trim();
+  const cara = val("cara");
+  const alamat = $("#alamat").value.trim();
+  if(!nama){ $("#nama").focus(); $("#nama").placeholder = "Sila isi nama anda"; return; }
+  if(cara === "Penghantaran" && !alamat){ $("#alamat").focus(); $("#alamat").placeholder = "Sila isi alamat"; return; }
+
+  const lines = all.filter(i => qty[i.id]).map(i =>
+    `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
+  let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
+          + `Nama: ${nama}\nCara: ${cara}\n`;
+  if(cara === "Penghantaran") msg += `Alamat: ${alamat}\n`;
+  msg += `Bayaran: ${val("bayar")}\n`;
+  const nota = $("#nota").value.trim();
+  if(nota) msg += `Nota: ${nota}\n`;
+
+  window.location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+});
+update();
+</script>
+</body>
+</html>
