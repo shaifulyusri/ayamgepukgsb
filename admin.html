@@ -505,7 +505,7 @@ function renderNotis(){
 function openNotis(){
   $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
   $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">📢 Pengumuman di laman order</h3>
-    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Mesej ini keluar di atas laman order. Kosongkan untuk buang.</p>
+    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Mesej ini keluar di atas laman order, dengan ikon 📢 🔥 di depan. Kosongkan untuk buang.</p>
     <textarea id="n-teks" maxlength="200" rows="3" placeholder="Contoh: Hari ini ada sambal hijau!" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem">${esc(NOTIS)}</textarea>
     <p style="margin:4px 0 12px;font-size:.8rem;opacity:.8">Maksimum 200 huruf.</p>
     <button type="button" id="n-save" style="width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan</button>
