@@ -1,6 +1,6 @@
 # Rancangan (simpan untuk lain kali)
 
-## Siap (perlu update Apps Script sekali)
+## Siap (Apps Script dah deploy: Version 3, 11 Dis 2026)
 - 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set percuma.
 - Cop order online masuk sebagai permintaan; owner tekan "Terima cop" selepas semak bayaran.
 - Cop di gerai: staf/owner tekan "Sahkan cop". Laman cop tunjuk set utama sahaja.
@@ -20,7 +20,13 @@
 - Pengumuman di laman order (owner tulis dalam app, kosongkan untuk buang).
 - Banner laman order: owner tukar dari app (gambar landscape, saiz disesuaikan), boleh guna banner asal semula.
 - Nombor WhatsApp order: owner tukar dari app (order online + nombor bawah laman order).
+- Lokasi gerai: owner tampal link Google Maps dalam app (staf tak nampak). Link lokasi masuk dalam mesej WhatsApp order (selepas bukti pembayaran).
+- Logo atas laman order dikemaskan.
+- Ruang yang belum diisi menyala merah bila customer tekan Hantar.
+- GSB Club & semak order: butang buka/tutup di bawah banner (warna hitam emas berkilau).
+- App Rekod Pesanan reka bentuk baru (lembut): atas merah, kad krim, suis buka/tutup kedai,
+  "Tetapan kedai" kumpul 5 butang owner, kotak Ayam tinggal, kad pesanan kemas, menu di bawah skrin.
 
-## Lain-lain
-- Anggaran masa tunggu: owner kata tak perlu.
-- Lokasi gerai: owner tampal link Google Maps dalam app (staf tak nampak).
+## Owner tak mahu
+- Anggaran masa tunggu.
+- Pre-order (dibatalkan).

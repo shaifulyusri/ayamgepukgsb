@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Rekod Pesanan GSB</title>
-<meta name="theme-color" content="#4d0a08">
+<meta name="theme-color" content="#7a2420">
 <link rel="icon" href="img/icon.png">
 <link rel="apple-touch-icon" href="img/app-any-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -235,6 +235,127 @@
   .k1 .cop.gift{border:1.5px dashed #e9d08a}
   .k1 .hadiah{background:rgba(233,208,138,.1);border:1px solid rgba(233,208,138,.5);color:#e9d08a} .k1 .hadiah small{color:#f3ead0}
   @media (prefers-reduced-motion:reduce){.kad::after{animation:none}}
+
+  /* ===== Reka bentuk baru: lembut, kemas (atas merah, kad krim) ===== */
+  :root{--hero:#7a2420;--hero2:#65201c;--bg:#efe4d4;--paper:#fdf9f2;--ink:#3b2a22;--muted:#8f8177;--line:#e6dccd;
+        --baru:#e9a400;--siap:#4a95d6;--diambil:#3aa865;--batal:#a39a92}
+  html{background:var(--bg)}
+  body{background:var(--bg);color:var(--ink);overflow-x:hidden}
+  #app{padding-bottom:84px}
+  header{background:var(--hero);border-bottom:0;color:var(--cream)}
+  header button{background:rgba(255,255,255,.12);border:0;color:var(--cream);border-radius:12px;min-width:38px;min-height:38px}
+  .hero{background:linear-gradient(180deg,var(--hero),var(--hero2));color:var(--cream);
+        margin:0 calc(50% - 50vw);padding:2px calc(50vw - 50%) 12px}
+  .hero.ohero{background:var(--hero2);padding-bottom:16px;border-radius:0 0 22px 22px;margin-bottom:14px}
+  .hero.top1{padding-bottom:6px}
+  #app:not(.v-orders) .hero.top1{border-radius:0 0 22px 22px;padding-bottom:14px;margin-bottom:14px}
+  /* Suis kedai */
+  .shop{display:flex;align-items:center;gap:12px;text-align:left;margin:10px 0 0;padding:12px 14px;border-radius:18px;
+        background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:var(--cream)}
+  .shop.off,.shop.unk{background:rgba(255,255,255,.08)}
+  .shop .dt{width:12px;height:12px;border-radius:50%;flex-shrink:0;background:#4cc882;box-shadow:0 0 0 5px rgba(76,200,130,.2)}
+  .shop.off .dt{background:#e5735f;box-shadow:0 0 0 5px rgba(229,115,95,.2)}
+  .shop.unk .dt{background:#999;box-shadow:none}
+  .shop .tx{flex:1;min-width:0}
+  .shop .tx b{display:block;font-size:1.05rem}
+  .shop small{opacity:.78}
+  .shop .tg{width:50px;height:29px;border-radius:20px;background:#4cc882;position:relative;flex-shrink:0;transition:background .2s}
+  .shop .tg::after{content:"";position:absolute;top:3px;left:24px;width:23px;height:23px;border-radius:50%;background:#fff;transition:left .2s}
+  .shop.off .tg{background:rgba(255,255,255,.25)} .shop.off .tg::after{left:3px}
+  /* Tetapan kedai */
+  .setbtn{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:11px 14px;border:0;border-radius:14px;
+          background:rgba(255,255,255,.07);color:var(--gold-soft,#f2cd63);font-weight:900;font-size:.92rem;text-align:left;white-space:nowrap}
+  .setbtn small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:rgba(255,247,234,.6);font-weight:600;font-size:.8rem}
+  .setbtn i{font-style:normal;transition:transform .2s}
+  .setbtn.on i{transform:rotate(90deg)}
+  #tetapan{display:grid;gap:6px;margin-top:6px}
+  #tetapan .jadualbtn{margin:0;border:0;border-radius:12px;padding:11px 14px;text-align:left;background:rgba(255,255,255,.1);color:var(--cream);font-weight:700}
+  /* Ringkasan */
+  .stats{gap:10px;margin:12px 0}
+  .stat,button.stat{background:var(--paper);border:0;border-radius:18px;padding:12px 10px;text-align:left;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+  .stat i{font-style:normal;font-size:1.05rem;display:block}
+  .stat b{color:var(--hero);font-size:1.35rem;margin-top:2px}
+  .stat b span{font-size:.8rem;color:var(--muted)}
+  .stat small{color:var(--muted);font-weight:700;opacity:1}
+  button.stat#s-sales{background:linear-gradient(135deg,#e8bc45,#f1d27a)}
+  button.stat#s-sales b{color:#3d0b09} button.stat#s-sales small{color:#5a3d00}
+  button.stat::after{color:#5a3d00;top:8px;right:10px}
+  .search input{border:0;background:var(--paper);border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.06);color:var(--ink)}
+  .datebar button{border:0;background:var(--paper);color:var(--hero);border-radius:14px}
+  .datebar #d-clear{background:var(--gold);color:#3d0b09}
+  .dpick{border:0;background:var(--paper);color:var(--hero);border-radius:14px}
+  .dsum{background:rgba(255,255,255,.1);border:0;color:var(--cream)}
+  .tabs{margin-bottom:0}
+  .tabs button{border:0;background:var(--paper);color:var(--ink);font-weight:800;padding:7px 14px}
+  .tabs button.on{background:#4d0f0c;color:#fff}
+  .tabs em{font-style:normal;background:var(--baru);color:#fff;border-radius:10px;padding:0 6px;margin-left:5px;font-size:.72rem}
+  .tabs em:empty{display:none}
+  /* Kad pesanan */
+  .order{display:block;background:var(--paper);color:var(--ink);border-radius:20px;padding:14px 14px 12px 16px;margin-bottom:12px;
+         border-left:5px solid var(--baru);box-shadow:0 4px 14px rgba(0,0,0,.07)}
+  .order[data-s="Diambil"]{opacity:.85} .order[data-s="Batal"]{opacity:.6}
+  .order .top{align-items:center;justify-content:flex-start}
+  .order .no{color:var(--hero);font-size:.98rem}
+  .order .time{margin-left:auto;color:var(--muted);opacity:1;font-size:.75rem}
+  .badge{color:#fff;margin-left:0;padding:3px 9px;font-size:.66rem;letter-spacing:.5px;text-transform:uppercase}
+  .who{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+  .av{width:38px;height:38px;border-radius:50%;background:#f3e3c4;color:var(--hero);display:grid;place-items:center;font-weight:900;flex-shrink:0}
+  .who .wn{min-width:0}
+  .who b{display:block;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who small{display:block;color:var(--muted);font-size:.78rem}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+  .tags:empty{display:none}
+  .order .tierb,.order .stampb{margin-left:0}
+  .order .stampb{background:#fff3cf;border:0;color:#7a5200}
+  .order .stampb.full{background:var(--gold);color:#3d0b09}
+  .order .stampb.req{background:#dcecfb;color:#1d5a91}
+  .order .body{display:flex;gap:12px}
+  .order .main{flex:1;min-width:0}
+  .it{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:.92rem}
+  .q{min-width:30px;text-align:center;font-weight:900;background:#f6eee2;border-radius:8px;padding:2px 0;color:var(--hero);font-size:.85rem}
+  .order .items{margin-top:0}
+  .nota{background:#fff6dc;color:#6b4e00;border-radius:10px;padding:6px 10px;margin-top:6px;font-size:.82rem}
+  .proof{width:76px}
+  .proof img{width:76px;height:96px;border:0;border-radius:12px;background:linear-gradient(160deg,#e9e3da,#d6cdc0)}
+  .proof small{color:var(--muted);opacity:1}
+  .proof img{font-size:.65rem;color:var(--muted);overflow:hidden}
+  .mn button.hb{background:var(--diambil);color:#fff}
+  .foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .tot{margin-right:auto;font-size:1.2rem;font-weight:900;color:var(--ink);line-height:1.1}
+  .tot small{display:block;font-size:.62rem;color:var(--muted);font-weight:800;letter-spacing:.5px}
+  .acts{margin-top:0;justify-content:flex-end}
+  .acts button{border-radius:12px;padding:10px 14px;color:#fff}
+  .acts .batal{background:#f1ece5;color:#6a5e55;border:0}
+  .acts .baru{color:#3d0b09} .acts .dl{background:#f1ece5;color:var(--ink)}
+  .acts .undo{color:var(--muted);border:1px dashed #c9bdb0}
+  /* Menu bawah */
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;gap:0;background:var(--paper);padding:7px 6px calc(10px + env(safe-area-inset-bottom));
+       border-radius:20px 20px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.09)}
+  .nav button{border:0;background:transparent;color:var(--muted);border-radius:12px;padding:4px 2px;font-size:.72rem;font-weight:800;position:relative}
+  .nav button i{display:block;font-style:normal;font-size:1.3rem;line-height:1.3;filter:grayscale(1);opacity:.6}
+  .nav button.on{background:transparent;color:var(--hero)}
+  .nav button.on i{filter:none;opacity:1}
+  .nav button.on::after{content:"";display:block;width:22px;height:4px;border-radius:4px;background:var(--hero);margin:3px auto 0}
+  .navbadge{position:absolute;top:0;left:55%}
+  .busy{bottom:96px}
+  /* Jualan, Club, Menu: kad krim */
+  .card,.mn,.stk{background:var(--paper);border:0;color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.06)}
+  .card h3{color:var(--hero)} th{color:var(--hero)} tr.sum td{color:var(--hero)}
+  th,td{border-bottom-color:var(--line)} .club .row{border-bottom-color:var(--line)}
+  .bar{background:var(--gold)}
+  .mn .lb{color:#9a6a00}
+  .stk small.low{color:#b77900} .stk small.zero{color:#c0392b}
+  .club input,.mn input,.mn select,.stk input{border:1.5px solid #e2d5c2;background:#fff}
+  .period button{border:0;background:var(--paper);color:var(--hero)}
+  .seg button{border:0;background:var(--paper);color:var(--ink)}
+  .seg button.on{background:#4d0f0c;color:#fff}
+  .exports button{background:var(--paper);color:var(--hero);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .empty,.msg{color:var(--muted);opacity:1}
+  .sizebar{color:var(--muted)} .sizebar button{border:1.5px solid #d9c9b3;color:var(--hero);background:var(--paper)}
+  .card [style*="color:#ffd34d"],.card [style*="color:var(--gold)"],.club>[style*="color:#ffd34d"]{color:#9a6a00!important}
+  .modal .box,.login{color:var(--cream)}
+  .modal .box .card{color:var(--ink)}
+  .login .sizebar{color:var(--cream)}
 </style>
 <script>
 // Saiz paparan pilihan sendiri (A− / A+), disimpan dalam telefon ini
@@ -261,7 +382,7 @@
   <div class="sizebar">Saiz paparan: <button type="button" data-sz="-1">A−</button><button type="button" data-sz="0">Asal</button><button type="button" data-sz="1">A+</button></div>
 </div>
 
-<div id="app" class="hidden">
+<div id="app" class="hidden v-orders">
   <header><div class="row">
     <div class="logo3d"><img src="img/logo-clear.png" alt="Gerai Singgoh Betor"></div>
     <h1>Rekod Pesanan<small id="who"></small></h1>
@@ -272,25 +393,31 @@
     <button id="logout">Keluar</button>
   </div></header>
   <div class="wrap">
+    <div class="hero top1">
     <button id="shopbtn" class="shop unk hidden" type="button"></button>
+    <button id="tetapanbtn" class="setbtn hidden" type="button" aria-expanded="false">⚙️ Tetapan kedai <small>waktu · pengumuman · banner · WhatsApp · lokasi</small><i>›</i></button>
+    <div id="tetapan" class="hidden">
     <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
     <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
     <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
     <button id="wabtn" class="jadualbtn hidden" type="button"></button>
     <button id="mapsbtn" class="jadualbtn hidden" type="button"></button>
+    </div>
+    </div>
     <div class="nav">
-      <button data-view="orders" class="on">📋 Pesanan</button>
-      <button data-view="sales" class="owner-only hidden">📊 Jualan</button>
-      <button data-view="club" class="owner-only hidden">👑 Club<span id="clubbadge" class="navbadge hidden"></span></button>
-      <button data-view="menu">🍗 Menu</button>
+      <button data-view="orders" class="on"><i>🧾</i>Pesanan</button>
+      <button data-view="sales" class="owner-only hidden"><i>📊</i>Jualan</button>
+      <button data-view="club" class="owner-only hidden"><i>👑</i>Club<span id="clubbadge" class="navbadge hidden"></span></button>
+      <button data-view="menu"><i>🍗</i>Menu</button>
     </div>
 
     <!-- ===== Pesanan ===== -->
     <section id="v-orders">
+      <div class="hero ohero">
       <div class="stats" id="stats">
-        <div class="stat"><b id="s-count">0</b><small>Pesanan hari ini</small></div>
-        <button class="stat owner-only hidden" id="s-sales" aria-label="Lihat jualan hari ini"><b id="s-total">RM0</b><small>Jualan hari ini</small></button>
-        <div class="stat"><b id="s-new">0</b><small>Belum siap (Baru)</small></div>
+        <div class="stat"><i>🧾</i><b id="s-count">0</b><small>Pesanan hari ini</small></div>
+        <button class="stat owner-only hidden" id="s-sales" aria-label="Lihat jualan hari ini"><i>💰</i><b id="s-total">RM0</b><small>Jualan hari ini</small></button>
+        <div class="stat" id="s-third"><i>⏳</i><b id="s-new">0</b><small>Belum siap (Baru)</small></div>
       </div>
       <div class="search"><input id="cari" type="search" placeholder="🔍 Cari nama / telefon / no. order" autocomplete="off"></div>
       <div class="datebar">
@@ -302,10 +429,11 @@
       <div id="d-sum" class="dsum hidden"></div>
       <div class="tabs" role="tablist">
         <button data-f="aktif" class="on">Aktif</button>
-        <button data-f="Baru">Baru</button>
+        <button data-f="Baru">Baru<em id="n-baru"></em></button>
         <button data-f="Siap">Siap</button>
         <button data-f="Diambil">Diambil</button>
         <button data-f="semua">Semua</button>
+      </div>
       </div>
       <div id="list"></div>
       <div class="msg" id="upd"></div>
@@ -619,6 +747,8 @@ async function saveMaps(u){
 }
 function renderNotis(){
   renderWa(); renderMaps();
+  $("#tetapanbtn").classList.toggle("hidden", !isOwner() || !V2);
+  if(!isOwner() || !V2) $("#tetapan").classList.add("hidden");
   $("#bannerbtn").classList.toggle("hidden", !isOwner() || !V2);
   const b = $("#notisbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
   b.textContent = NOTIS ? `📢 Pengumuman: "${NOTIS.length > 40 ? NOTIS.slice(0, 40) + "…" : NOTIS}" (ubah)` : "📢 Tulis pengumuman di laman order";
@@ -695,10 +825,12 @@ async function saveJadual(){
 }
 function renderShop(){
   const b = $("#shopbtn"); b.classList.remove("hidden","off","unk");
-  if(SHOP === null){ b.classList.add("unk"); b.innerHTML = "⚙️ Butang Buka/Tutup kedai<small>Perlu kemas kini sistem dulu</small>"; return; }
+  if(SHOP === null){ b.classList.add("unk"); b.innerHTML = '<span class="dt"></span><span class="tx"><b>Butang Buka/Tutup kedai</b><small>Perlu kemas kini sistem dulu</small></span>'; return; }
   if(!SHOP) b.classList.add("off");
-  b.innerHTML = (SHOP ? "🟢 Kedai BUKA" : "🔴 Kedai TUTUP") +
-    `<small>${!SHOP && CUTI ? "📅 Hari ini cuti · " : ""}${SHOP ? "Customer boleh order" : "Customer tak boleh order"}${isOwner() ? " · tekan untuk " + (SHOP ? "TUTUP" : "BUKA") : ""}</small>`;
+  const auto = JADUAL && JADUAL.on && !(!SHOP && CUTI) ? (SHOP ? "Auto tutup " + fmtJam(JADUAL.tutup) : "Auto buka " + fmtJam(JADUAL.buka)) + " · " : "";
+  b.innerHTML = `<span class="dt"></span><span class="tx"><b>${SHOP ? "Kedai BUKA" : "Kedai TUTUP"}</b>` +
+    `<small>${!SHOP && CUTI ? "📅 Hari ini cuti · " : ""}${auto}${isOwner() ? "tekan untuk " + (SHOP ? "tutup" : "buka") : SHOP ? "Customer boleh order" : "Customer tak boleh order"}</small></span>` +
+    (isOwner() ? '<span class="tg"></span>' : "");
   renderJadual(); renderNotis();
 }
 let orders = [], filter = "aktif", timer, view = "orders";
@@ -730,7 +862,7 @@ async function load(){
     orders = out.orders; PRICES = out.prices || {}; USER = out.user || "";
     ROLE = out.role === "owner" ? "owner" : "staff";
     V2 = out.v >= 2; if(out.menu && !menuDirty) MENU = out.menu; STAFF = out.staff || []; LUPUT = out.luputHari || 90;
-    $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf"})`;
+    $("#who").textContent = `👤 ${USER}${isOwner() || USER === "Owner" ? "" : " · Staf"}`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
     JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || ""; WA_NO = out.wa || ""; MAPS = out.maps || "";
@@ -748,13 +880,32 @@ const sameDay = (d, ref = new Date()) => new Date(d).toDateString() === ref.toDa
 const fmt = d => new Date(d).toLocaleString("ms-MY",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
 const fmtDate = d => new Date(d).toLocaleDateString("ms-MY",{day:"2-digit",month:"2-digit",year:"numeric"});
 const fmtTime = d => new Date(d).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"});
+const noPendek = no => { const m = String(no || "").match(/-(\d+)$/); return m ? m[1] : String(no || ""); };
+const telTayang = t => { let d = String(t || "").replace(/\D/g, ""); if(d.startsWith("60")) d = "0" + d.slice(2);
+  return d.length === 10 ? d.slice(0,3) + "-" + d.slice(3,6) + " " + d.slice(6) : d.length === 11 ? d.slice(0,3) + "-" + d.slice(3,7) + " " + d.slice(7) : String(t || "").replace(/^'/, ""); };
+function bila(d){
+  const t = new Date(d), m = Math.floor((Date.now() - t) / 60000), jam = fmtTime(t);
+  if(!sameDay(t)) return fmt(t);
+  if(m < 1) return "Baru tadi · " + jam;
+  if(m < 60) return m + " min lalu · " + jam;
+  return Math.floor(m / 60) + " jam lalu · " + jam;
+}
+const notaOf = o => String(o.nota || "").replace(/^🏪 CHOP OFFLINE\s*·?\s*/, "").trim();
+function itemRows(o){
+  const it = itemsOf(o);
+  if(!it.length) return esc(o.pesanan);
+  return it.map(i => `<div class="it"><span class="q">${esc(i.qty)}×</span><span>${esc(i.name)}</span></div>`).join("");
+}
 const driveId = o => o.imgId || ((o.bukti||"").match(/\/d\/([^/]+)/)||[])[1];
 
 function render(){
   const today = orders.filter(o => sameDay(o.masa) && o.status !== "Batal");
   $("#s-count").textContent = today.length;
   $("#s-total").textContent = rm(today.reduce((s,o) => s + Number(o.jumlah||0), 0));
-  $("#s-new").textContent = orders.filter(o => o.status === "Baru").length;
+  const nBaru = orders.filter(o => o.status === "Baru").length;
+  $("#n-baru").textContent = nBaru || "";
+  const th = $("#s-third");
+  th.innerHTML = AYAM ? `<i>🍗</i><b>${AYAM.baki}<span>/${AYAM.stok}</span></b><small>Ayam tinggal</small>` : `<i>⏳</i><b id="s-new">${nBaru}</b><small>Belum siap (Baru)</small>`;
 
   const q = ($("#cari").value || "").trim().toLowerCase(), qd = q.replace(/\D/g, "");
   const base = pickDate && dayOrders ? dayOrders : orders;
@@ -770,16 +921,17 @@ function render(){
   if(!list.length){ $("#list").innerHTML = `<div class="empty">${q ? "Tiada order dijumpai untuk carian ini." : pickDate ? "Tiada order pada tarikh ini." : "Tiada pesanan."}</div>`; return; }
   $("#list").innerHTML = list.map(o => {
     const id = driveId(o);
+    const btns = statusButtons(o), tags = stampBadge(o);
     return `<div class="order" data-s="${esc(o.status)}" data-open="${esc(o.no)}">
-      <div class="main">
-        <div class="top"><span class="no">${esc(o.no)}<span class="badge ${esc(o.status)}">${esc(o.status)}</span></span><span class="time">${esc(fmt(o.masa))}</span></div>
-        <div class="nama">${esc(o.nama)}${o.telefon ? ` <small style="opacity:.8;font-weight:600">· ${esc(o.telefon)}</small>` : ""}${stampBadge(o)}</div>
-        <div class="items">${esc(o.pesanan)}</div>
-        ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
-        <div class="total">${rm(o.jumlah)}</div>
-        ${statusButtons(o) ? `<div class="acts">${statusButtons(o)}</div>` : ""}
+      <div class="top"><span class="no">#${esc(noPendek(o.no))}</span><span class="badge ${esc(o.status)}">${esc(o.status)}</span><span class="time">${esc(bila(o.masa))}</span></div>
+      <div class="who"><div class="av">${isOffline(o) ? "🏪" : esc((String(o.nama || "?").trim()[0] || "?").toUpperCase())}</div><div class="wn"><b>${esc(o.nama)}</b>${o.telefon ? `<small>📞 ${esc(telTayang(o.telefon))}</small>` : ""}</div></div>
+      ${tags ? `<div class="tags">${tags}</div>` : ""}
+      <div class="body">
+        <div class="main"><div class="items">${itemRows(o)}</div>
+          ${notaOf(o) ? `<div class="nota">📝 ${esc(notaOf(o))}</div>` : ""}</div>
+        ${isOffline(o) ? "" : `<div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}">` : ""}<small>Bukti bayaran</small></div>`}
       </div>
-      ${isOffline(o) ? "" : `<div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}">` : ""}<small>Bukti bayaran</small></div>`}
+      <div class="foot">${isOffline(o) ? '<div class="tot"></div>' : `<div class="tot"><small>JUMLAH</small>${rm2(o.jumlah)}</div>`}${btns ? `<div class="acts">${btns}</div>` : ""}</div>
     </div>`;
   }).join("");
   $$("#list .proof img[data-id]").forEach(loadImg);
@@ -1451,7 +1603,7 @@ async function saveMenu(){
 
 // ====================== PERISTIWA ======================
 function setView(v){
-  view = v;
+  view = v; $("#app").classList.toggle("v-orders", v === "orders");
   $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   $("#v-orders").classList.toggle("hidden", v !== "orders");
   $("#v-sales").classList.toggle("hidden", v !== "sales");
@@ -1500,6 +1652,10 @@ $("#shopbtn").onclick = async () => {
     if(typeof out.open !== "boolean"){ SHOP = null; renderShop(); alert("Perlu kemas kini sistem Google (Apps Script) dulu."); return; }
     SHOP = out.open; renderShop();
   }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
+};
+$("#tetapanbtn").onclick = () => {
+  const t = $("#tetapan"), open = t.classList.toggle("hidden") === false;
+  $("#tetapanbtn").classList.toggle("on", open); $("#tetapanbtn").setAttribute("aria-expanded", String(open));
 };
 $("#mapsbtn").onclick = () => { if(isOwner()) openMaps(); };
 $("#wabtn").onclick = () => { if(isOwner()) openWa(); };
