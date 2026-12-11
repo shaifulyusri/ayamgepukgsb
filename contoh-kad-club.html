@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Contoh Kad GSB Club</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#8c1714;color:#fff7ea;padding:16px 14px 40px}
+  .wrap{max-width:420px;margin:0 auto}
+  .lbl{color:#f5b700;font-weight:900;font-size:1.15rem;margin:22px 0 10px;letter-spacing:.5px}
+  .lbl small{display:block;color:#fff7ea;font-weight:600;font-size:.8rem;opacity:.85;letter-spacing:0}
+
+  .kad{position:relative;overflow:hidden;border-radius:20px;padding:16px 16px 14px;aspect-ratio:1.586;display:flex;flex-direction:column;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+  .kad::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%) no-repeat;background-size:260% 100%;animation:kilau 4s ease-in-out infinite}
+  @keyframes kilau{0%,45%{background-position:160% 0}100%{background-position:-70% 0}}
+  .hd{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .hd img{width:52px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .hd .t{flex:1;line-height:1.05}
+  .hd .t b{display:block;font-size:1.3rem;font-weight:900;letter-spacing:3px}
+  .hd .t small{font-size:.62rem;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+  .tier{font-size:.62rem;font-weight:900;letter-spacing:2px;padding:4px 9px;border-radius:999px;text-transform:uppercase}
+  .cops{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:auto 0}
+  .cop{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .cop img{width:78%}
+  .cop.gift{font-size:1.15rem}
+  .ft{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;font-size:.7rem;letter-spacing:1.5px;text-transform:uppercase}
+  .ft b{display:block;font-size:.95rem;letter-spacing:1px}
+  .ft .r{text-align:right}
+
+  /* 1. Hitam Logam */
+  .k1{background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 4px),linear-gradient(140deg,#2b2b2b,#0b0b0b 55%,#1d1d1d);color:#e9d08a;border:1.5px solid #8a7334}
+  .k1 .hd .t b{background:linear-gradient(180deg,#fff0b5,#c9a23a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .k1 .tier{background:linear-gradient(90deg,#c9a23a,#fff0b5,#c9a23a);color:#111}
+  .k1 .cop{border:1.5px solid rgba(233,208,138,.45)}
+  .k1 .cop.on{background:radial-gradient(circle,#fff3c2,#c9a23a);border-color:#fff0b5;box-shadow:0 0 10px rgba(255,214,90,.6)}
+  .k1 .cop.gift{border:1.5px dashed #e9d08a}
+
+  /* 2. Merah Songket */
+  .k2{background:
+      repeating-linear-gradient(45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),
+      repeating-linear-gradient(-45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),
+      radial-gradient(circle at 80% 10%,#b3221e,transparent 60%),linear-gradient(150deg,#6a0f0d,#3a0705);
+      color:#fff7ea;border:3px solid #f5b700;outline:1.5px solid #f5b700;outline-offset:-9px}
+  .k2 .hd .t b{color:#f5b700}
+  .k2 .tier{background:#f5b700;color:#4d0a08}
+  .k2 .cop{background:rgba(0,0,0,.3);border:1.5px dashed rgba(245,183,0,.7)}
+  .k2 .cop.on{background:#fff7ea;border:2px solid #f5b700;box-shadow:0 0 9px rgba(245,183,0,.8)}
+  .k2 .cop.gift{border-style:solid}
+
+  /* 3. Emas Diraja */
+  .k3{background:radial-gradient(circle at 15% 0,rgba(255,255,255,.7),transparent 45%),linear-gradient(135deg,#fff1b0,#f5c330 35%,#c98a00 70%,#f7d56a);color:#4d0a08;border:1.5px solid #fff6cf}
+  .k3::before{content:"♛";position:absolute;right:-14px;bottom:-40px;font-size:11rem;color:rgba(77,10,8,.08);line-height:1}
+  .k3 .tier{background:#4d0a08;color:#f5b700}
+  .k3 .cop{border:2px solid rgba(77,10,8,.35);background:rgba(255,255,255,.25)}
+  .k3 .cop.on{background:#4d0a08;border-color:#4d0a08;box-shadow:inset 0 0 0 2px #f5b700}
+  .k3 .cop.gift{border:2px dashed #4d0a08}
+
+  /* 4. Platinum (tahap ahli) */
+  .k4{background:repeating-radial-gradient(circle at 30% 120%,rgba(255,255,255,.08) 0 2px,transparent 2px 9px),linear-gradient(135deg,#f4f6f8,#b9c0c8 40%,#8a939c 70%,#dfe4e8);color:#1d2228;border:1.5px solid #fff}
+  .k4 .tier{background:#1d2228;color:#e8ecef}
+  .k4 .cop{border:2px solid rgba(29,34,40,.3);background:rgba(255,255,255,.3)}
+  .k4 .cop.on{background:radial-gradient(circle,#fff,#c8ced4);border-color:#1d2228}
+  .k4 .cop.gift{border:2px dashed #1d2228}
+  .tiers{display:flex;gap:6px;margin-top:8px;font-size:.72rem;font-weight:800}
+  .tiers span{flex:1;text-align:center;padding:6px 2px;border-radius:8px}
+  @media (prefers-reduced-motion:reduce){.kad::after{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="w"></div>
+<script>
+const logo = '<img src="img/logo-clear.png" alt="">';
+function cops(n){ let h=""; for(let i=0;i<12;i++) h += i===11 ? `<div class="cop gift">🎁</div>` : `<div class="cop ${i<n?"on":""}">${i<n?logo:""}</div>`; return h; }
+const K = [
+  ["1. Hitam Logam", "Macam kad kredit premium. Hitam, tulisan emas.", "k1", "Black"],
+  ["2. Merah Songket", "Warna tema GSB, corak songket emas, bingkai berganda.", "k2", "Ahli"],
+  ["3. Emas Diraja", "Emas penuh, mahkota besar samar di belakang.", "k3", "Gold"],
+  ["4. Platinum + Tahap Ahli", "Warna kad naik tahap ikut berapa kali kad penuh.", "k4", "Platinum"],
+];
+document.getElementById("w").innerHTML = K.map(([t, d, c, tier]) => `
+  <div class="lbl">${t}<small>${d}</small></div>
+  <div class="kad ${c}">
+    <div class="hd">${logo}<div class="t"><b>GSB CLUB</b><small>Ayam Gepuk GSB · Kad Ahli</small></div><span class="tier">${tier}</span></div>
+    <div class="cops">${cops(8)}</div>
+    <div class="ft"><div>Ahli<b>Aisyah</b></div><div class="r">Cop<b>8 / 12</b></div></div>
+  </div>
+  ${c==="k4" ? `<div class="tiers"><span style="background:#b87333;color:#fff">Bronze<br>Kad 1</span><span style="background:#c0c6cc;color:#1d2228">Silver<br>Kad 2–3</span><span style="background:#f5b700;color:#4d0a08">Gold<br>Kad 4–5</span><span style="background:#1d2228;color:#e8ecef">Platinum<br>Kad 6+</span></div>` : ""}`).join("");
+</script>
+</body>
+</html>
