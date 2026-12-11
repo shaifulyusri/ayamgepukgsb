@@ -28,6 +28,7 @@
 - GSB Club & semak order: butang buka/tutup di bawah banner (warna hitam emas berkilau).
 - App Rekod Pesanan reka bentuk baru (lembut): atas merah, kad krim, suis buka/tutup kedai,
   "Tetapan kedai" kumpul 5 butang owner, kotak Ayam tinggal, kad pesanan kemas, menu di bawah skrin.
+- Logo atas app Rekod Pesanan tenang: tak berpusing, bayang lembut, kilauan halus setiap 7 saat.
 - App sentiasa muat skrin telefon: A−/A+ besarkan huruf sahaja (bukan zoom), had 85%–140%.
 
 ## Owner tak mahu
