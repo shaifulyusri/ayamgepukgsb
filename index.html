@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ayam Gepuk GSB — Gerai Singgoh Betor | Order Online</title>
 <meta name="description" content="Ayam goreng rangup, empuk, digepuk bersama sambal pedas. Order terus melalui WhatsApp.">
-<meta name="theme-color" content="#7a1210">
+<meta name="theme-color" content="#6e1411">
 <link rel="icon" href="img/icon.png">
 <meta property="og:title" content="Ayam Gepuk GSB — Order Online">
 <meta property="og:description" content="Ayam goreng rangup, empuk, digepuk bersama sambal pedas. Dari RM10.">
 <meta property="og:image" content="img/banner.jpg">
 <style>
   :root{
-    --red:#8c1714; --red-dark:#6a0f0d; --red-deep:#4d0a08;
-    --gold:#f5b700; --gold-soft:#ffd24d; --cream:#fff7ea; --brown:#5a2e12;
+    --red:#6e1411; --red-dark:#561010; --red-deep:#4d0a08;
+    --gold:#e9b21a; --gold-soft:#f2cd63; --cream:#f7eee0; --brown:#5a2e12;
     --green:#25d366; --green-dark:#1da851;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -126,6 +126,7 @@
   .ks-ord b{text-align:right}
   .ks-ord.siap{background:#1e8e3e;border-color:#7dff9a;animation:pulseS 1.6s ease-in-out infinite}
   @keyframes pulseS{50%{box-shadow:0 0 14px rgba(125,255,154,.8)}}
+  .baki-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--red-deep);font-size:.72rem;font-weight:900;vertical-align:middle}
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
 </style>
 <link rel="stylesheet" href="kad.css">
@@ -146,6 +147,7 @@
   <img class="banner" src="img/banner.jpg" alt="Ayam Gepuk GSB, RM10 — set nasi, ayam dan sambal">
 
   <h2>Menu</h2>
+  <div id="ayam-tag" class="baki-tag hidden" style="display:block;width:max-content;margin:0 0 8px;font-size:.85rem;padding:4px 12px"></div>
   <div class="card" id="menu-sets"></div>
 
   <h2>Add On <small style="font-size:.75rem;letter-spacing:0;text-transform:none;opacity:.85;font-weight:600">(bersama set utama)</small></h2>
@@ -256,18 +258,21 @@ let all = [...MENU.sets, ...MENU.addons];
 const $ = s => document.querySelector(s);
 const rm = n => "RM" + (Number.isInteger(n) ? n : n.toFixed(2));
 
+const habisNow = i => i.habis || i.baki === 0;
+const ayamBaki = () => { const m = (MENU.sets || []).find(x => x.baki != null); return m ? m.baki : Infinity; };   // stok ayam dikongsi semua set
+const setQty = () => (MENU.sets || []).reduce((s, m) => s + (qty[m.id] || 0), 0);
 function render(list, el){
   el.innerHTML = list.map(i => `
-    <div class="item ${i.habis ? "habis" : ""}">
+    <div class="item ${habisNow(i) ? "habis" : ""}">
       <div class="info">
-        <div class="name">${gsbEsc(i.name)}${i.habis ? '<span class="habis-tag">HABIS</span>' : ""}</div>
+        <div class="name">${gsbEsc(i.name)}${habisNow(i) ? '<span class="habis-tag">HABIS</span>' : ""}</div>
         ${i.desc ? `<div class="desc">${gsbEsc(i.desc)}</div>` : ""}
         <div class="price">${rm(i.price)}</div>
       </div>
       <div class="qty">
         <button type="button" aria-label="Kurang ${gsbEsc(i.name)}" data-id="${i.id}" data-d="-1">−</button>
         <span id="q-${i.id}" aria-live="polite">0</span>
-        <button type="button" class="plus" aria-label="Tambah ${gsbEsc(i.name)}" data-id="${i.id}" data-d="1" ${i.habis ? "disabled" : ""}>+</button>
+        <button type="button" class="plus" aria-label="Tambah ${gsbEsc(i.name)}" data-id="${i.id}" data-d="1" ${habisNow(i) ? "disabled" : ""}>+</button>
       </div>
     </div>`).join("");
 }
@@ -276,8 +281,13 @@ function setMenu(list){
   if(!Array.isArray(list) || !list.length) return;
   MENU.sets = list.filter(m => m.main); MENU.addons = list.filter(m => !m.main);
   all = [...MENU.sets, ...MENU.addons];
-  Object.keys(qty).forEach(id => { const m = all.find(x => x.id === id); if(!m || m.habis) delete qty[id]; });
-  render(MENU.sets, $("#menu-sets")); render(MENU.addons, $("#menu-addons"));
+  Object.keys(qty).forEach(id => { const m = all.find(x => x.id === id); if(!m || habisNow(m)) delete qty[id]; });
+  let lebih = setQty() - ayamBaki();
+  for(const m of [...MENU.sets].reverse()){ if(lebih <= 0) break; const k = Math.min(qty[m.id] || 0, lebih); if(k){ qty[m.id] -= k; lebih -= k; if(!qty[m.id]) delete qty[m.id]; } }
+  render(MENU.sets, $("#menu-sets"));
+  const b = ayamBaki(), tag = $("#ayam-tag");
+  tag.classList.toggle("hidden", b === Infinity || b === 0);
+  if(b !== Infinity) tag.textContent = `🍗 Tinggal ${b} set lagi hari ini`; render(MENU.addons, $("#menu-addons"));
   $("#menu-addons").previousElementSibling.classList.toggle("hidden", !MENU.addons.length);
   $("#menu-addons").classList.toggle("hidden", !MENU.addons.length);
   update();
@@ -296,7 +306,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button[data-id]");
   if(!b) return;
   const id = b.dataset.id, it = all.find(x => x.id === id);
-  if(it && it.habis && Number(b.dataset.d) > 0){ toast(it.name + " dah habis"); return; }
+  if(it && habisNow(it) && Number(b.dataset.d) > 0){ toast(it.name + " dah habis"); return; }
+  if(it && it.main && Number(b.dataset.d) > 0 && setQty() >= ayamBaki()){ toast(`Ayam tinggal ${ayamBaki()} sahaja hari ini`); return; }
   qty[id] = Math.max(0, Math.min(99, (qty[id]||0) + Number(b.dataset.d)));
   update();
 });
@@ -339,6 +350,7 @@ $("#send").addEventListener("click", async () => {
         body: JSON.stringify({nama, telefon, nota, items, image})});
       const out = await res.json();
       if(out.closed){ shopClosed(); return; }
+      if(out.kurang){ setMenu(out.menu); toast("Maaf, stok tak cukup: " + out.kurang.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.habis){ setMenu(out.menu); toast("Maaf, dah habis: " + out.habis.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok) throw new Error(out.error || "Gagal");
       msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}`;

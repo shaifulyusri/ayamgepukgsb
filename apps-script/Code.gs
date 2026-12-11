@@ -130,6 +130,38 @@ function menu_() {
   } catch (err) {}
   return JSON.parse(JSON.stringify(DEFAULT_MENU));
 }
+// ----- Stok ayam harian (owner & staf isi; 1 set utama = 1 ayam; tukar hari pukul 6 pagi waktu Malaysia) -----
+function hariStok_(now) { return new Date(now + 2 * 3600000).toISOString().slice(0, 10); }   // +8j -6j
+function mulaHari_(now) { return Date.parse(hariStok_(now) + "T00:00:00Z") - 2 * 3600000; }
+function stok_(props) {                    // null = tiada had
+  try {
+    const s = JSON.parse(props.getProperty("stok") || "null");
+    if (s && s.hari === hariStok_(Date.now()) && typeof s.n === "number") return s.n;
+  } catch (err) {}
+  return null;
+}
+function terjual_() {                       // bilangan set utama (ayam) terjual hari ini (order online, bukan Batal)
+  const sh = sheet_(), last = sh.getLastRow(), dari = mulaHari_(Date.now()), mains = mains_();
+  let out = 0;
+  if (last < 2) return out;
+  const n = Math.min(last - 1, 500);
+  sh.getRange(last - n + 1, 1, n, 10).getValues().forEach(function (r) {
+    if (r[7] === "Batal" || isOffline_(r[5]) || time_(r[0]) < dari) return;
+    let items = [];
+    try { items = JSON.parse(r[9] || "[]"); } catch (err) {}
+    items.forEach(function (it) { if (it.main || mains[it.name]) out += Number(it.qty) || 0; });
+  });
+  return out;
+}
+function ayam_(props) {                     // { stok, baki } atau null jika tiada had
+  const s = stok_(props);
+  return s == null ? null : { stok: s, baki: Math.max(0, s - terjual_()) };
+}
+function menuStok_(props) {                 // menu + baki ayam pada setiap set utama
+  const menu = menu_(), a = ayam_(props);
+  if (a) menu.forEach(function (m) { if (m.main) { m.stok = a.stok; m.baki = a.baki; } });
+  return menu;
+}
 function prices_() {
   const p = {};
   menu_().forEach(function (m) { p[m.name] = m.price; });
@@ -208,7 +240,7 @@ function doPost(e) {
     const props = PropertiesService.getScriptProperties();
     const since = copSince_(props);
     const closed = !open_(props);
-    const menu = menu_();
+    const menu = menuStok_(props);
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()) });
 
     // Customer semak kad GSB Club sendiri (hanya bilangan cop, tiada maklumat lain)
@@ -247,17 +279,20 @@ function doPost(e) {
     // Semak item & kira semula jumlah ikut menu semasa
     const byName = {};
     menu.forEach(function (m) { byName[m.name] = m; });
-    let total = 0, lines = [], items = [], hasMain = false, habis = [];
+    let total = 0, lines = [], items = [], hasMain = false, habis = [], kurang = [], ayam = 0, baki = null;
     (d.items || []).forEach(function (it) {
       const m = byName[String(it.name)], q = Math.floor(Number(it.qty));
       if (!m || !(q > 0 && q <= 99)) return;
-      if (m.habis && !offline) { habis.push(m.name); return; }
+      if ((m.habis || m.baki === 0) && !offline) { habis.push(m.name); return; }
+      if (m.main && m.baki != null && !offline) { ayam += q; baki = m.baki; }
       if (m.main) hasMain = true;
       total += m.price * q;
       lines.push(q + " x " + m.name);
       items.push({ name: m.name, qty: q, price: m.price, main: !!m.main });
     });
     if (habis.length) return json({ ok: false, habis: habis, menu: menu, error: "Menu habis: " + habis.join(", ") });
+    if (baki != null && ayam > baki) kurang.push("Ayam tinggal " + baki + " sahaja");
+    if (kurang.length) return json({ ok: false, kurang: kurang, menu: menu, error: "Stok tak cukup: " + kurang.join(", ") });
     if (!lines.length) return json({ ok: false, error: "Tiada menu" });
     if (!hasMain) return json({ ok: false, error: "Add-on mesti bersama set utama" });
 
@@ -385,7 +420,7 @@ function doGet(e) {
     const out = checkMenu_(list);
     if (typeof out === "string") return json({ ok: false, error: out });
     props.setProperty("menu", JSON.stringify(out));
-    return json({ ok: true, menu: out });
+    return json({ ok: true, menu: menuStok_(props) });
   }
   if (p.action === "sethabis") {     // owner & staf boleh tanda menu habis
     lock.waitLock(20000);
@@ -395,7 +430,17 @@ function doGet(e) {
       if (!m) return json({ ok: false, error: "Menu tak dijumpai" });
       m.habis = p.habis === "1";
       props.setProperty("menu", JSON.stringify(menu));
-      return json({ ok: true, menu: menu });
+      return json({ ok: true, menu: menuStok_(props) });
+    } finally { lock.releaseLock(); }
+  }
+  if (p.action === "setstok") {      // owner & staf isi stok ayam hari ini ("" = tiada had)
+    lock.waitLock(20000);
+    try {
+      const v = String(p.n == null ? "" : p.n).trim(), n = Number(v);
+      if (v !== "" && !(n >= 0 && n <= 9999 && n % 1 === 0)) return json({ ok: false, error: "Stok mesti nombor 0 hingga 9999" });
+      if (v === "") props.deleteProperty("stok");
+      else props.setProperty("stok", JSON.stringify({ hari: hariStok_(Date.now()), n: n }));
+      return json({ ok: true, menu: menuStok_(props), ayam: ayam_(props) });
     } finally { lock.releaseLock(); }
   }
   const sh = sheet_();
@@ -499,7 +544,7 @@ function doGet(e) {
     } finally { lock.releaseLock(); }
   }
 
-  const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menu_(),
+  const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
   const n = sh.getLastRow() - 1;

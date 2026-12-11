@@ -188,6 +188,14 @@
   .club input,.mn input,.mn select{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;margin-top:6px}
   .club .new{display:none;color:#1b0503;background:#ffd34d;border-radius:999px;padding:1px 7px;font-size:.7rem;font-weight:900;margin-left:4px}
   .club .row.fresh .new{display:inline-block}
+  .stk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;padding:12px;border-radius:14px;background:var(--red-dark);border:2px solid var(--gold)}
+  .stk span{flex:1;font-weight:900;font-size:1rem}
+  .stk p{width:100%;margin:0;font-size:.8rem;opacity:.9}
+  .stk input{flex:1;min-width:0;padding:10px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1.1rem;text-align:center;font-weight:900}
+  .stk button{border:0;border-radius:10px;padding:9px 16px;font-weight:900;background:var(--gold);color:var(--red-deep)}
+  .stk small{font-weight:900;font-size:1rem;white-space:nowrap}
+  .stk .r2{display:flex;gap:6px;width:100%}
+  .stk small.low{color:#ffd34d}.stk small.zero{color:#ff8a80}
   .mn{background:var(--red-dark);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:10px}
   .mn.habis{border-style:dashed;opacity:.8}
   .mn .top2{display:flex;gap:8px;align-items:center}
@@ -378,7 +386,7 @@ function checkNew(list){
 }
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
-let allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, MENU = null, STAFF = [], LUPUT = 90;
+let allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, MENU = null, STAFF = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
 const fmtD = t => new Date(t).toLocaleDateString("ms-MY", {day:"numeric", month:"short", year:"numeric"});
@@ -577,7 +585,7 @@ async function load(){
     $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf"})`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
-    JADUAL = out.jadual || null; CUTI = !!out.cuti;
+    JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null;
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     if(pickDate) await loadDay();
     await loadAll(false);
@@ -1217,12 +1225,15 @@ function renderMenu(){
   if(!V2 || !MENU){ el.innerHTML = `<div class="card"><h3>🍗 Menu</h3><p>Ciri ini perlu <b>kemas kini Apps Script</b> dulu.</p><a href="kemaskini.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:12px 16px;border-radius:10px;font-weight:900;text-decoration:none">🔄 Kemas kini sistem</a></div>`; return; }
   if(!menuDirty) menuEdit = MENU.map(m => ({...m}));
   const hb = (m, i) => `<button class="hb ${m.habis ? "on" : ""}" data-habis="${i}">${m.habis ? "🚫 HABIS · tekan bila ada" : "✅ Ada · tekan bila habis"}</button>`;
+  const a = AYAM, stk = `<div class="stk"><span>🍗 Stok ayam hari ini</span><small class="${a && a.baki === 0 ? "zero" : a && a.baki <= 5 ? "low" : ""}">${!a ? "Tiada had" : a.baki === 0 ? "HABIS" : `Tinggal ${a.baki} / ${a.stok}`}</small>
+      <p>Set A, Set B & Nasi Ayam Penyet guna ayam yang sama: 1 set = 1 ayam. Bila tinggal 0, semua set jadi HABIS sendiri. Kosongkan = tiada had.</p>
+      <div class="r2"><input type="number" inputmode="numeric" min="0" max="9999" placeholder="Contoh: 50" id="stok-ayam" value="${a ? a.stok : ""}" aria-label="Stok ayam hari ini"><button data-setstok="1">Simpan</button></div></div>`;
   if(!isOwner()){
-    el.innerHTML = `<p style="margin-bottom:10px;font-weight:700">Tekan bila menu habis. Customer tak boleh order menu yang habis.</p>` +
+    el.innerHTML = stk + `<p style="margin-bottom:10px;font-weight:700">Tekan bila menu habis. Customer tak boleh order menu yang habis.</p>` +
       menuEdit.map((m, i) => `<div class="mn ${m.habis ? "habis" : ""}"><div class="top2"><b>${esc(m.name)}</b><span>${rm2(m.price)}</span></div><div class="acts2">${hb(m, i)}</div></div>`).join("");
     return;
   }
-  el.innerHTML = `<p style="margin-bottom:10px;font-weight:700">Ubah menu & harga di sini. Tekan <b>💾 Simpan</b> bila siap. Menu terus berubah di laman order, laman cop dan jualan.</p>` +
+  el.innerHTML = stk + `<p style="margin-bottom:10px;font-weight:700">Ubah menu & harga di sini. Tekan <b>💾 Simpan</b> bila siap. Menu terus berubah di laman order, laman cop dan jualan.</p>` +
     menuEdit.map((m, i) => `<div class="mn ${m.habis ? "habis" : ""}">
       <div class="top2"><b>${esc(m.name || "Menu baru")}</b>${hb(m, i)}</div>
       <input data-f="name" data-i="${i}" value="${esc(m.name)}" placeholder="Nama menu (contoh: Teh O Ais)" maxlength="40">
@@ -1252,7 +1263,18 @@ function menuClick(t){
     if(!confirm(`Buang menu "${m.name || "baru"}"?\n\nCustomer tak boleh order menu ini lagi. Rekod jualan lama kekal.`)) return true;
     menuEdit.splice(+b.dataset.delmenu, 1); menuDirty = true; renderMenu(); return true; }
   if(b.dataset.savemenu){ saveMenu(); return true; }
+  if(b.dataset.setstok){ setStok(); return true; }
   return false;
+}
+async function setStok(){
+  const v = $("#stok-ayam").value.trim();
+  if(v !== "" && !(/^\d+$/.test(v) && +v <= 9999)){ alert("Stok mesti nombor 0 hingga 9999 (kosongkan untuk tiada had)"); return; }
+  busy("Simpan stok…");
+  try{
+    const out = await api({action:"setstok", n: v});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    MENU = out.menu; AYAM = out.ayam || null; renderMenu(); busy(v === "" ? "✅ Stok ayam: tiada had" : `✅ Stok ayam disimpan: ${v}`); setTimeout(() => busy(""), 1500);
+  }catch(e){ busy(""); alert("Gagal: " + (e.message || "cuba lagi")); }
 }
 async function toggleHabis(i){
   const m = menuEdit[i]; if(!m.id){ m.habis = !m.habis; menuDirty = true; renderMenu(); return; }

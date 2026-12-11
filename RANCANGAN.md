@@ -14,6 +14,8 @@
 - Customer semak status order hari ini (sekali dengan kad).
 - Waktu buka & tutup automatik (owner pilih jam, AM/PM). Butang manual tetap boleh.
 - Hari cuti mingguan: owner tekan hari (Isnin–Ahad), tak perlu taip.
+- Stok ayam harian (owner & staf isi): 1 set utama = 1 ayam, kongsi semua set. Tinggal 0 = semua set HABIS. Tukar hari pukul 6 pagi.
+- Warna laman order & laman cop: pilihan 2 (lembut).
 
 ## Lain-lain
 - Anggaran masa tunggu: owner kata tak perlu.
