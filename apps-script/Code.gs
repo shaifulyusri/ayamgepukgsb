@@ -1,0 +1,148 @@
+/**
+ * Backend pesanan Ayam Gepuk GSB (Google Apps Script)
+ * - Terima pesanan + bukti pembayaran dari laman order
+ * - Simpan gambar dalam Google Drive, rekod dalam Google Sheet ini
+ * - Bekalkan data untuk app "Rekod Pesanan GSB" (perlu PIN)
+ *
+ * TUKAR PIN DI BAWAH sebelum Deploy. Guna sekurang-kurangnya 6 nombor.
+ * Satu PIN untuk setiap orang yang dibenarkan buka app Rekod Pesanan.
+ * Untuk buang akses seseorang: padam barisnya, kemudian Deploy semula.
+ */
+const PINS = {
+  "111111": "Owner",           // <-- tukar
+  // "222222": "Owner kedua",  // <-- buang tanda // di depan untuk aktifkan
+  // "333333": "Staff Ali",    // setiap staf ada PIN sendiri
+  // "444444": "Staff Siti",
+};
+const MAX_FAILS = 10;          // salah PIN berapa kali sebelum dikunci
+const LOCK_MINUTES = 10;
+const FOLDER_NAME = "Bukti Pembayaran GSB";
+const SHEET_NAME = "Pesanan";
+const MAX_IMAGE_CHARS = 3000000;          // ~2 MB gambar
+
+// Harga disemak semula di sini supaya jumlah tak boleh diubah oleh pelanggan
+const PRICES = {
+  "Set A Ayam Gepuk": 10,
+  "Set B Ayam Gepuk": 12,
+  "Set Nasi Ayam Penyet": 10,
+  "Sambal": 2,
+  "Nasi": 2,
+};
+const MAIN_SETS = ["Set A Ayam Gepuk", "Set B Ayam Gepuk", "Set Nasi Ayam Penyet"];
+const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar"];
+
+function json(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.appendRow(HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+  }
+  return sh;
+}
+
+function folder_() {
+  const it = DriveApp.getFoldersByName(FOLDER_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function clean_(s, max) {
+  return String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+}
+
+/** Pelanggan hantar pesanan */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    const nama = clean_(d.nama, 60);
+    const nota = clean_(d.nota, 300);
+    if (!nama) return json({ ok: false, error: "Nama kosong" });
+
+    // Semak item & kira semula jumlah
+    let total = 0, lines = [], hasMain = false;
+    (d.items || []).forEach(function (it) {
+      const name = String(it.name), q = Math.floor(Number(it.qty));
+      if (!(name in PRICES) || !(q > 0 && q <= 99)) return;
+      if (MAIN_SETS.indexOf(name) >= 0) hasMain = true;
+      total += PRICES[name] * q;
+      lines.push(q + " x " + name);
+    });
+    if (!lines.length) return json({ ok: false, error: "Tiada menu" });
+    if (!hasMain) return json({ ok: false, error: "Add-on mesti bersama set utama" });
+
+    // Simpan gambar bukti
+    const img = String(d.image || "");
+    const m = img.match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
+    if (!m || img.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Gambar bukti tidak sah" });
+
+    const sh = sheet_();
+    const no = "GSB-" + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "ddMM") + "-" + String(sh.getLastRow()).padStart(3, "0");
+    const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), "image/" + m[1], no + "." + (m[1] === "jpeg" ? "jpg" : m[1]));
+    const file = folder_().createFile(blob);
+    // Fail kekal PERIBADI: hanya pemilik akaun Google dan app (dengan PIN) boleh lihat
+    const url = "https://drive.google.com/file/d/" + file.getId() + "/view";
+
+    sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", file.getId()]);
+    return json({ ok: true, no: no, total: total, url: url });
+  } catch (err) {
+    return json({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** App Rekod Pesanan: senarai & kemas kini status (perlu PIN) */
+function doGet(e) {
+  const p = e.parameter || {};
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get("fails") || 0);
+  if (fails >= MAX_FAILS) return json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." });
+  if (!Object.prototype.hasOwnProperty.call(PINS, String(p.pin))) {
+    cache.put("fails", String(fails + 1), LOCK_MINUTES * 60);
+    return json({ ok: false, error: "PIN salah" });
+  }
+  const sh = sheet_();
+
+  if (p.action === "img") {
+    // Hantar gambar bukti (hanya fail dalam folder bukti)
+    try {
+      const f = DriveApp.getFileById(String(p.id));
+      const parents = f.getParents();
+      let inFolder = false;
+      while (parents.hasNext()) if (parents.next().getName() === FOLDER_NAME) inFolder = true;
+      if (!inFolder) return json({ ok: false, error: "Tiada akses" });
+      const b = f.getBlob();
+      return json({ ok: true, type: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) });
+    } catch (err) {
+      return json({ ok: false, error: "Gambar tak dijumpai" });
+    }
+  }
+
+  if (p.action === "status") {
+    const allowed = ["Baru", "Siap", "Diambil", "Batal"];
+    if (allowed.indexOf(p.status) < 0) return json({ ok: false, error: "Status tidak sah" });
+    const ids = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if (ids[i][0] === p.no) { sh.getRange(i + 2, 8).setValue(p.status); return json({ ok: true }); }
+    }
+    return json({ ok: false, error: "Pesanan tak dijumpai" });
+  }
+
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return json({ ok: true, orders: [] });
+  const start = Math.max(2, sh.getLastRow() - 199);   // 200 pesanan terkini
+  const rows = sh.getRange(start, 1, sh.getLastRow() - start + 1, HEADERS.length).getValues();
+  const orders = rows.map(function (r) {
+    return { masa: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), no: r[1], nama: r[2],
+             pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8] };
+  }).reverse();
+  return json({ ok: true, user: PINS[p.pin], orders: orders });
+}

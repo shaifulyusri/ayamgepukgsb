@@ -1,0 +1,9 @@
+{
+  "name": "Rekod Pesanan GSB",
+  "short_name": "Pesanan GSB",
+  "start_url": "admin.html",
+  "display": "standalone",
+  "background_color": "#8c1714",
+  "theme_color": "#4d0a08",
+  "icons": [{"src": "img/icon.png", "sizes": "192x161", "type": "image/png"}]
+}

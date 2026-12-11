@@ -155,6 +155,7 @@
   </div>
 </div>
 
+<script src="config.js"></script>
 <script>
 // ===== Tukar menu & harga di sini =====
 const WHATSAPP = "601135199411"; // 011-3519 9411
@@ -223,6 +224,26 @@ $("#send").addEventListener("click", async () => {
           + `Nama: ${nama}\nCara: Ambil sendiri\nBayaran: DuitNow QR\n`;
   const nota = $("#nota").value.trim();
   if(nota) msg += `Nota: ${nota}\n`;
+
+  if(API_URL){
+    // Simpan pesanan + bukti dalam Google Sheet/Drive, kemudian terus ke chat WhatsApp kedai
+    const btn = $("#send"); btn.disabled = true; const old = btn.innerHTML;
+    btn.textContent = "Menghantar…";
+    try{
+      const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(receipt); });
+      const items = all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}));
+      const res = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"},
+        body: JSON.stringify({nama, nota, items, image})});
+      const out = await res.json();
+      if(!out.ok) throw new Error(out.error || "Gagal");
+      msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}`;
+      window.location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+    }catch(err){
+      toast("Tak dapat simpan bukti. Pesanan dihantar, sila lampirkan bukti dalam chat.");
+      fallback(msg + `\n(Bukti pembayaran akan dihantar dalam chat)`);
+    }finally{ btn.disabled = false; btn.innerHTML = old; }
+    return;
+  }
   msg += `\n(Bukti pembayaran dilampirkan)`;
 
   const data = {files: [receipt], text: msg};
@@ -275,6 +296,7 @@ $("#resit").addEventListener("change", async e => {
 
 let toastT;
 function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2500); }
+if(API_URL) document.querySelector(".qrbox p.first").remove();
 update();
 </script>
 </body>

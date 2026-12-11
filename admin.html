@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rekod Pesanan GSB</title>
+<meta name="theme-color" content="#4d0a08">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="manifest" href="admin.webmanifest">
+<style>
+  :root{--red:#8c1714;--red-dark:#6a0f0d;--red-deep:#4d0a08;--gold:#f5b700;--cream:#fff7ea;
+        --baru:#f5b700;--siap:#3fa7ff;--diambil:#25d366;--batal:#9a9a9a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--red);color:var(--cream);line-height:1.4;min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:0 14px 40px}
+  header{position:sticky;top:0;z-index:5;background:var(--red-deep);border-bottom:3px solid var(--gold);padding:10px 14px}
+  header .row{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
+  header img{width:44px}
+  header h1{font-size:1.1rem;font-weight:900;flex:1;text-transform:uppercase;letter-spacing:.5px}
+  header button{background:none;border:2px solid var(--gold);color:var(--gold);border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;cursor:pointer}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+  .stat{background:var(--red-dark);border:2px solid var(--gold);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:1.35rem;color:var(--gold);font-weight:900}
+  .stat small{font-size:.75rem;opacity:.85}
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+  .tabs button{flex-shrink:0;border:2px solid var(--gold);background:transparent;color:var(--cream);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer}
+  .tabs button.on{background:var(--gold);color:var(--red-deep)}
+  .order{background:var(--red-dark);border-radius:14px;padding:12px;margin-bottom:10px;border-left:6px solid var(--baru);display:flex;gap:12px}
+  .order[data-s="Siap"]{border-left-color:var(--siap)}
+  .order[data-s="Diambil"]{border-left-color:var(--diambil);opacity:.75}
+  .order[data-s="Batal"]{border-left-color:var(--batal);opacity:.55}
+  .order .main{flex:1;min-width:0}
+  .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .no{font-weight:900;color:var(--gold)}
+  .time{font-size:.78rem;opacity:.8;white-space:nowrap}
+  .nama{font-weight:800;font-size:1.05rem;margin-top:2px}
+  .items{white-space:pre-line;font-size:.92rem;margin-top:4px}
+  .nota{font-size:.85rem;margin-top:4px;background:rgba(245,183,0,.12);border-radius:8px;padding:4px 8px}
+  .total{font-weight:900;color:var(--gold);margin-top:6px;font-size:1.05rem}
+  .proof{width:84px;flex-shrink:0;text-align:center}
+  .proof img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:2px solid var(--gold);background:#fff;cursor:zoom-in;display:block}
+  .proof small{font-size:.7rem;opacity:.8}
+  .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .acts button{border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;color:#1b0503}
+  .acts .siap{background:var(--siap)} .acts .diambil{background:var(--diambil)} .acts .batal{background:transparent;color:var(--cream);border:1px solid rgba(255,255,255,.4)} .acts .baru{background:var(--baru)}
+  .badge{display:inline-block;font-size:.72rem;font-weight:900;padding:2px 8px;border-radius:999px;color:#1b0503;background:var(--baru);margin-left:6px;vertical-align:middle}
+  .badge.Siap{background:var(--siap)} .badge.Diambil{background:var(--diambil)} .badge.Batal{background:var(--batal)}
+  .empty,.msg{text-align:center;opacity:.85;padding:30px 10px}
+  .login{max-width:340px;margin:60px auto;text-align:center;background:var(--red-dark);border:2px solid var(--gold);border-radius:16px;padding:24px 18px}
+  .login img{width:110px;margin-bottom:10px}
+  .login h2{color:var(--gold);margin-bottom:12px}
+  .login input{width:100%;padding:14px;border-radius:10px;border:0;font-size:1.3rem;text-align:center;letter-spacing:6px;background:var(--cream)}
+  .login button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:10px;background:var(--gold);color:var(--red-deep);font:inherit;font-weight:900;font-size:1rem;cursor:pointer}
+  .err{color:var(--gold);margin-top:10px;min-height:1.3em;font-weight:700}
+  .zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;padding:16px}
+  .zoom img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
+  .zoom a,.zoom button{margin-top:12px;color:var(--gold);font-weight:800;background:none;border:0;font:inherit;font-size:1rem;cursor:pointer}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="login" class="login hidden">
+  <img src="img/logo.png" alt="">
+  <h2>Rekod Pesanan GSB</h2>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN">
+  <button id="go">Masuk</button>
+  <div class="err" id="lerr" role="alert"></div>
+</div>
+
+<div id="app" class="hidden">
+  <header><div class="row">
+    <img src="img/logo.png" alt="">
+    <h1>Rekod Pesanan<small id="who" style="display:block;font-size:.72rem;font-weight:600;text-transform:none;letter-spacing:0;opacity:.8"></small></h1>
+    <button id="refresh" aria-label="Muat semula">↻</button>
+    <button id="logout">Keluar</button>
+  </div></header>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b id="s-count">0</b><small>Pesanan hari ini</small></div>
+      <div class="stat"><b id="s-total">RM0</b><small>Jualan hari ini</small></div>
+      <div class="stat"><b id="s-new">0</b><small>Belum siap</small></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button data-f="aktif" class="on">Aktif</button>
+      <button data-f="Baru">Baru</button>
+      <button data-f="Siap">Siap</button>
+      <button data-f="Diambil">Diambil</button>
+      <button data-f="semua">Semua</button>
+    </div>
+    <div id="list"></div>
+    <div class="msg" id="upd"></div>
+  </div>
+</div>
+
+<div id="zoom" class="zoom hidden" role="dialog" aria-modal="true" aria-label="Bukti pembayaran">
+  <img id="zimg" alt="Bukti pembayaran">
+  <a id="zlink" target="_blank" rel="noopener">Buka dalam Google Drive (akaun pemilik)</a>
+  <button id="zclose">Tutup ✕</button>
+</div>
+
+<script src="config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let PIN = localStorage.getItem("gsb_pin") || "";
+let orders = [], filter = "aktif", timer;
+
+function show(id){ ["login","app"].forEach(x => $("#"+x).classList.toggle("hidden", x !== id)); }
+
+async function api(params){
+  const q = new URLSearchParams({pin: PIN, ...params});
+  const r = await fetch(API_URL + "?" + q.toString());
+  return r.json();
+}
+
+async function load(){
+  if(!API_URL){ show("app"); $("#list").innerHTML = '<div class="empty">Sistem belum disambungkan.<br>Isi API_URL dalam config.js (lihat README).</div>'; return; }
+  $("#upd").textContent = "Memuatkan…";
+  try{
+    const out = await api({});
+    if(!out.ok){ if(out.error === "PIN salah" || /cubaan/.test(out.error)){ localStorage.removeItem("gsb_pin"); PIN=""; show("login"); $("#lerr").textContent = out.error; return; } throw new Error(out.error); }
+    orders = out.orders; show("app"); render();
+    $("#who").textContent = out.user ? "Log masuk: " + out.user : "";
+    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 30 saat";
+  }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
+}
+
+const sameDay = d => { const a = new Date(d), b = new Date(); return a.toDateString() === b.toDateString(); };
+const fmt = d => new Date(d).toLocaleString("ms-MY",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+const driveId = o => o.imgId || ((o.bukti||"").match(/\/d\/([^/]+)/)||[])[1];
+
+function render(){
+  const today = orders.filter(o => sameDay(o.masa) && o.status !== "Batal");
+  $("#s-count").textContent = today.length;
+  $("#s-total").textContent = "RM" + today.reduce((s,o) => s + Number(o.jumlah||0), 0);
+  $("#s-new").textContent = orders.filter(o => o.status === "Baru" || o.status === "Siap").length;
+
+  const list = orders.filter(o => filter === "semua" ? true : filter === "aktif" ? (o.status === "Baru" || o.status === "Siap") : o.status === filter);
+  if(!list.length){ $("#list").innerHTML = '<div class="empty">Tiada pesanan.</div>'; return; }
+  $("#list").innerHTML = list.map(o => {
+    const id = driveId(o);
+
+    const next = o.status === "Baru" ? `<button class="siap" data-no="${esc(o.no)}" data-s="Siap">✔ Siap</button>`
+               : o.status === "Siap" ? `<button class="diambil" data-no="${esc(o.no)}" data-s="Diambil">✔ Dah diambil</button>`
+               : `<button class="baru" data-no="${esc(o.no)}" data-s="Baru">↺ Tanda baru</button>`;
+    const batal = (o.status === "Baru" || o.status === "Siap") ? `<button class="batal" data-no="${esc(o.no)}" data-s="Batal">Batal</button>` : "";
+    return `<div class="order" data-s="${esc(o.status)}">
+      <div class="main">
+        <div class="top"><span class="no">${esc(o.no)}<span class="badge ${esc(o.status)}">${esc(o.status)}</span></span><span class="time">${esc(fmt(o.masa))}</span></div>
+        <div class="nama">${esc(o.nama)}</div>
+        <div class="items">${esc(o.pesanan)}</div>
+        ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
+        <div class="total">RM${esc(o.jumlah)}</div>
+        <div class="acts">${next}${batal}</div>
+      </div>
+      <div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}" data-url="${esc(o.bukti)}">` : ""}<small>Bukti bayaran</small></div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".proof img[data-id]").forEach(loadImg);
+}
+// Gambar bukti diambil melalui app (perlu PIN) kerana fail Drive adalah peribadi
+const imgCache = {};
+async function loadImg(el){
+  const id = el.dataset.id;
+  if(!imgCache[id]) imgCache[id] = api({action:"img", id}).then(o => o.ok ? `data:${o.type};base64,${o.data}` : "").catch(() => "");
+  const src = await imgCache[id]; if(src) el.src = src; else el.alt = "Gagal muat";
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-no]");
+  if(b){
+    if(b.dataset.s === "Batal" && !confirm("Batalkan pesanan " + b.dataset.no + "?")) return;
+    b.disabled = true;
+    const o = orders.find(x => x.no === b.dataset.no); const prev = o.status;
+    o.status = b.dataset.s; render();
+    try{ const out = await api({action:"status", no:b.dataset.no, status:b.dataset.s}); if(!out.ok) throw 0; }
+    catch(_){ o.status = prev; render(); alert("Gagal kemas kini. Cuba lagi."); }
+    return;
+  }
+  const img = e.target.closest(".proof img");
+  if(img){
+    $("#zimg").src = img.src;
+    $("#zlink").href = img.dataset.url; $("#zoom").classList.remove("hidden");
+  }
+  const t = e.target.closest(".tabs button");
+  if(t){ document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === t)); filter = t.dataset.f; render(); }
+});
+$("#zclose").onclick = () => $("#zoom").classList.add("hidden");
+$("#refresh").onclick = load;
+$("#logout").onclick = () => { localStorage.removeItem("gsb_pin"); PIN=""; clearInterval(timer); $("#pin").value=""; show("login"); };
+$("#go").onclick = () => { PIN = $("#pin").value.trim(); if(!PIN) return; localStorage.setItem("gsb_pin", PIN); $("#lerr").textContent=""; start(); };
+$("#pin").addEventListener("keydown", e => { if(e.key === "Enter") $("#go").click(); });
+
+function start(){ load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 30000); }
+if(PIN || !API_URL) start(); else show("login");
+</script>
+</body>
+</html>
