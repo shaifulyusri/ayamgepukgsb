@@ -92,8 +92,6 @@
     <h2>Apa anda beli tadi?</h2>
     <div class="card" id="menu"></div>
 
-    <label class="pick">📷 Gambar resit / bukti bayar (pilihan)<input type="file" id="gambar" accept="image/*"></label>
-    <div id="prev"></div>
 
     <button class="send" id="send">⭐ Minta Chop</button>
     <p class="note">Staff akan sahkan chop anda di gerai. Order online dapat chop secara automatik.</p>
@@ -153,14 +151,6 @@ async function placeholder(nama, telefon){
   x.font = "500 20px sans-serif"; x.fillText(new Date().toLocaleString("ms-MY"), 300, 335);
   return c.toDataURL("image/jpeg", 0.8);
 }
-
-$("#gambar").addEventListener("change", async e => {
-  const f = e.target.files[0]; if(!f) return;
-  if(!f.type.startsWith("image/")){ toast("Sila pilih fail gambar"); return; }
-  $("#prev").innerHTML = "<small>Sedang memproses…</small>";
-  try{ photo = await shrink(f); $("#prev").innerHTML = `<img src="${photo}" alt="Gambar resit"><small>✅ Gambar sedia</small>`; }
-  catch(err){ photo = null; $("#prev").innerHTML = ""; toast("Gambar tak dapat dibaca"); }
-});
 
 $("#send").addEventListener("click", async () => {
   const nama = $("#nama").value.trim(), telefon = $("#telefon").value.trim(), d = telefon.replace(/\D/g, "");

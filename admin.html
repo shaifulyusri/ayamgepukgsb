@@ -429,7 +429,7 @@ function render(){
         <div class="total">${rm(o.jumlah)}</div>
         ${isOwner() ? `<div class="acts">${statusButtons(o)}</div>` : ""}
       </div>
-      <div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}">` : ""}<small>Bukti bayaran</small></div>
+      ${isOffline(o) ? "" : `<div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}">` : ""}<small>Bukti bayaran</small></div>`}
     </div>`;
   }).join("");
   $$("#list .proof img[data-id]").forEach(loadImg);
@@ -541,14 +541,14 @@ async function openDetail(no){
     ${stampCard(o)}
     ${isOwner() ? `<div class="acts">${statusButtons(o)}${o.telefon ? `<button class="dl" data-wa="${esc(o.no)}">💬 WhatsApp pelanggan</button>` : ""}</div>
       <div class="acts">
-        <button class="dl" data-dl="img">⬇ Gambar</button>
-        <button class="dl" data-dl="pdf">⬇ PDF</button>
+        ${isOffline(o) ? "" : `<button class="dl" data-dl="img">⬇ Gambar</button>
+        <button class="dl" data-dl="pdf">⬇ PDF</button>`}
         <button class="del" data-del="${esc(o.no)}">🗑 Padam</button>
       </div>` : ""}
-    ${id ? `<img class="big" id="dimg" alt="Bukti pembayaran ${esc(o.no)}">` : `<div class="empty">Tiada gambar bukti</div>`}
+    ${isOffline(o) ? "" : id ? `<img class="big" id="dimg" alt="Bukti pembayaran ${esc(o.no)}">` : `<div class="empty">Tiada gambar bukti</div>`}
     <button class="close" id="dclose">Tutup ✕</button>`;
   $("#detail").classList.remove("hidden");
-  if(id){ const src = await getImg(id); if($("#dimg")) { if(src) $("#dimg").src = src; else $("#dimg").alt = "Gagal muat gambar"; } }
+  if(id && !isOffline(o)){ const src = await getImg(id); if($("#dimg")) { if(src) $("#dimg").src = src; else $("#dimg").alt = "Gagal muat gambar"; } }
 }
 function closeDetail(){ $("#detail").classList.add("hidden"); }
 
