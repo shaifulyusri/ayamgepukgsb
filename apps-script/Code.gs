@@ -170,8 +170,10 @@ function doPost(e) {
       const sh = sheet_(), n = sh.getLastRow() - 1;
       const mains = mains_();
       let cop = 0, hadiah = false, tunggu = 0, last = 0;
+      const order = [], dari = Date.now() - 24 * 3600000;    // status order 24 jam terakhir (tanpa nama / butiran)
       if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
         if (phoneKey_(r[10]) !== key) return;
+        if (!isOffline_(r[5]) && time_(r[0]) >= dari) order.push({ no: r[1], status: r[7], masa: time_(r[0]) });
         const c = copsOf_(r, mains);
         if (counts_(r, since)) {
           const tm = time_(r[0]);
@@ -182,7 +184,8 @@ function doPost(e) {
       });
       const now = Date.now(), hangus = cop - luput_(cop, last, now);
       cop -= hangus;
-      return json({ ok: true, cop: cop, hadiah: hadiah, tunggu: tunggu, luput: cop % 12 && last ? last + LUPUT_MS : 0, hangus: hangus });
+      return json({ ok: true, cop: cop, hadiah: hadiah, tunggu: tunggu, luput: cop % 12 && last ? last + LUPUT_MS : 0, hangus: hangus,
+                    order: order.reverse().slice(0, 5) });
     }
 
     if (closed) return json({ ok: false, closed: true, error: "Kedai tutup" });

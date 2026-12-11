@@ -121,6 +121,11 @@
   .ks-look button{border:0;border-radius:10px;padding:0 14px;font-weight:900;background:var(--gold);color:var(--red-deep);font:inherit;font-weight:900}
   #ks-out .err{text-align:center;margin-top:8px;font-weight:700;color:var(--gold-soft)}
   .item.habis{opacity:.55}
+  .ks-ord{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(245,183,0,.5);font-size:.9rem}
+  .ks-ord small{display:block;opacity:.8;font-size:.75rem}
+  .ks-ord b{text-align:right}
+  .ks-ord.siap{background:#1e8e3e;border-color:#7dff9a;animation:pulseS 1.6s ease-in-out infinite}
+  @keyframes pulseS{50%{box-shadow:0 0 14px rgba(125,255,154,.8)}}
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
 </style>
 <link rel="stylesheet" href="kad.css">
@@ -149,7 +154,8 @@
   <div class="kad-setia" id="club">
     <div class="ks-top"><span>👑 GSB CLUB</span><span>12 cop = 🎁</span></div>
     <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.<br>Cop luput jika tiada pembelian dalam 3 bulan.</small></p>
-    <div class="ks-look"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak kad"><button type="button" id="ks-go">Semak kad saya</button></div>
+    <p style="margin-top:12px;font-weight:900;color:var(--gold)">🔎 Semak status order & kad saya</p>
+    <div class="ks-look" style="margin-top:6px"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak order dan kad"><button type="button" id="ks-go">Semak</button></div>
     <div id="ks-out"></div>
   </div>
 
@@ -486,7 +492,10 @@ $("#ks-go").addEventListener("click", async () => {
     if(!k){ out.innerHTML = '<p class="err">Semakan kad belum tersedia. Cuba lagi nanti.</p>'; return; }
     if(k.bad){ out.innerHTML = '<p class="err">Sila isi No. Telefon yang betul</p>'; return; }
     let nama = ""; try{ const c = JSON.parse(localStorage.getItem("gsb_cust") || "null"); if(c && String(c.telefon).replace(/\D/g, "").endsWith(tel.replace(/\D/g, "").slice(-9))) nama = c.nama; }catch(e){}
-    out.innerHTML = gsbKad(k.cop, nama, k.hadiah, k.luput, k.hangus) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop sedang menunggu pengesahan.</p>` : "");
+    const ST = {Baru: "⏳ Sedang disediakan", Siap: "✅ Siap, boleh ambil", Diambil: "👍 Dah diambil", Batal: "✖ Dibatalkan"};
+    const ord = (k.order || []).map(o => `<div class="ks-ord ${o.status === "Siap" ? "siap" : ""}"><span>🧾 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})}</small></span><b>${ST[o.status] || gsbEsc(o.status)}</b></div>`).join("");
+    out.innerHTML = (ord ? `<p class="kadmsg" style="text-align:left">Order 24 jam terakhir:</p>${ord}` : `<p class="kadmsg">Tiada order dalam 24 jam terakhir.</p>`)
+      + gsbKad(k.cop, nama, k.hadiah, k.luput, k.hangus) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop sedang menunggu pengesahan.</p>` : "");
   }catch(e){ out.innerHTML = '<p class="err">Tak dapat semak. Semak internet dan cuba lagi.</p>'; }
 });
 $("#ks-tel").addEventListener("keydown", e => { if(e.key === "Enter") $("#ks-go").click(); });
