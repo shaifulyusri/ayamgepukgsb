@@ -106,7 +106,7 @@
   <h2>Menu</h2>
   <div class="card" id="menu-sets"></div>
 
-  <h2>Add On</h2>
+  <h2>Add On <small style="font-size:.75rem;letter-spacing:0;text-transform:none;opacity:.85;font-weight:600">(bersama set utama)</small></h2>
   <div class="card" id="menu-addons"></div>
 
   <h2>Maklumat Pesanan</h2>
@@ -212,6 +212,7 @@ document.addEventListener("click", e => {
 
 $("#send").addEventListener("click", async () => {
   if(total() === 0){ toast("Sila pilih menu dulu (tekan +)"); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
+  if(!MENU.sets.some(i => qty[i.id])){ toast("Add-on mesti dipesan bersama set utama"); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
   const nama = $("#nama").value.trim();
   if(!nama){ toast("Sila isi nama anda"); $("#nama").focus(); return; }
   if(!receipt){ toast("Sila muat naik bukti pembayaran"); $(".receipt").scrollIntoView({behavior:"smooth",block:"center"}); return; }
