@@ -34,3 +34,8 @@
 ## Owner tak mahu
 - Anggaran masa tunggu.
 - Pre-order (dibatalkan).
+
+## Sambung esok (belum diputuskan)
+- Gambar menu: setiap set ada gambar kecil (segi empat, saiz sama) di sebelah nama dalam laman order.
+  Owner letak gambar dari app (Menu, satu ruang gambar setiap menu), terus masuk laman order.
+  Owner risau laman order jadi sesak. Langkah seterusnya: buat GAMBAR CONTOH dulu, belum ubah apa-apa.
