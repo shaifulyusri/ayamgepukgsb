@@ -134,7 +134,12 @@
   .perlu-msg{display:block;margin-top:6px;color:#ff8a7a;font-weight:900;font-size:.9rem;animation:kelip 1s ease-in-out infinite}
   @keyframes kelip{50%{opacity:.45}}
   @media (prefers-reduced-motion:reduce){.perlu,.perlu-msg{animation:none}}
-  .ke-club{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border-radius:12px;border:2px solid var(--gold);color:var(--gold);font-weight:900;text-decoration:none;background:rgba(0,0,0,.25)}
+  .ke-club{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border-radius:12px;border:2px solid var(--gold);color:var(--gold);font:inherit;font-weight:900;background:rgba(0,0,0,.25);cursor:pointer}
+  .ke-club .anak{transition:transform .25s}
+  .ke-club.on{border-radius:12px 12px 0 0;background:var(--gold);color:var(--red-deep)}
+  .ke-club.on .anak{transform:rotate(180deg)}
+  .club-buka{margin-top:0!important;border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;animation:bukaClub .25s ease-out}
+  @keyframes bukaClub{from{opacity:0;transform:translateY(-6px)}}
   .ulang{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.28);border:2px dashed var(--gold)}
   .ulang b{color:var(--gold);font-size:.95rem}
   .ulang p{margin:4px 0 10px;font-size:.9rem}
@@ -160,7 +165,15 @@
   <div class="closed" id="closed" hidden>🔴 Kedai TUTUP sekarang.<br><small style="font-weight:600">Order tak boleh dibuat. Sila cuba lagi nanti.</small></div>
 
   <img class="banner" src="img/banner.jpg" alt="Ayam Gepuk GSB, RM10 — set nasi, ayam dan sambal">
-  <a href="#club" class="ke-club" id="ke-club">👑 GSB Club & semak order saya ›</a>
+  <button type="button" class="ke-club" id="ke-club" aria-expanded="false" aria-controls="club"><span>👑 GSB Club & semak order saya</span><b class="anak">▾</b></button>
+  <div class="kad-setia club-buka" id="club" hidden>
+    <div class="ks-top"><span>👑 GSB CLUB</span><span>12 cop = 🎁</span></div>
+    <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.<br>Cop luput jika tiada pembelian dalam 3 bulan.</small></p>
+    <p style="margin-top:12px;font-weight:900;color:var(--gold)">🔎 Semak status order & kad saya</p>
+    <div class="ks-look" style="margin-top:6px"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak order dan kad"><button type="button" id="ks-go">Semak</button></div>
+    <div id="ks-out"></div>
+  </div>
+
 
   <h2>Menu</h2>
   <div class="ulang hidden" id="ulang"></div>
@@ -225,14 +238,6 @@
         <p class="first">Kali pertama order? <a id="wa-first" href="https://wa.me/601135199411?text=Salam%2C%20saya%20nak%20order" target="_blank" rel="noopener">Tekan sini</a> untuk mula chat dengan kami dulu, supaya mudah jumpa chat kami nanti.</p>
       </div>
     </div>
-  </div>
-
-  <div class="kad-setia" id="club" style="margin-top:22px;scroll-margin-top:14px">
-    <div class="ks-top"><span>👑 GSB CLUB</span><span>12 cop = 🎁</span></div>
-    <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.<br>Cop luput jika tiada pembelian dalam 3 bulan.</small></p>
-    <p style="margin-top:12px;font-weight:900;color:var(--gold)">🔎 Semak status order & kad saya</p>
-    <div class="ks-look" style="margin-top:6px"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak order dan kad"><button type="button" id="ks-go">Semak</button></div>
-    <div id="ks-out"></div>
   </div>
 
   <footer>
@@ -393,7 +398,10 @@ document.addEventListener("input", e => buangTanda(e.target));
 document.addEventListener("change", e => { buangTanda(e.target); if(e.target.id === "resit") buangTanda($("#receipt-box .pick")); });
 document.addEventListener("click", e => { if(e.target.closest("#menu-sets button.plus")) buangTanda($("#menu-sets")); });
 
-$("#ke-club").addEventListener("click", e => { e.preventDefault(); $("#club").scrollIntoView({behavior:"smooth", block:"start"}); setTimeout(() => $("#ks-tel").focus({preventScroll:true}), 600); });
+$("#ke-club").addEventListener("click", () => {
+  const c = $("#club"), buka = c.hidden;
+  c.hidden = !buka; $("#ke-club").setAttribute("aria-expanded", String(buka)); $("#ke-club").classList.toggle("on", buka);
+});
 $("#send").addEventListener("click", async () => {
   const kosong = semakKosong();
   if(kosong.length){
