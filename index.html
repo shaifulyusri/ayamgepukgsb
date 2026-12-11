@@ -126,6 +126,11 @@
   .ks-ord b{text-align:right}
   .ks-ord.siap{background:#1e8e3e;border-color:#7dff9a;animation:pulseS 1.6s ease-in-out infinite}
   @keyframes pulseS{50%{box-shadow:0 0 14px rgba(125,255,154,.8)}}
+  .ulang{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.28);border:2px dashed var(--gold)}
+  .ulang b{color:var(--gold);font-size:.95rem}
+  .ulang p{margin:4px 0 10px;font-size:.9rem}
+  .ulang p:last-child{margin-bottom:0}
+  .ulang button{width:100%;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:900;font-size:1rem;background:var(--gold);color:var(--red-deep);cursor:pointer}
   .baki-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--red-deep);font-size:.72rem;font-weight:900;vertical-align:middle}
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
 </style>
@@ -147,6 +152,7 @@
   <img class="banner" src="img/banner.jpg" alt="Ayam Gepuk GSB, RM10 — set nasi, ayam dan sambal">
 
   <h2>Menu</h2>
+  <div class="ulang hidden" id="ulang"></div>
   <div id="ayam-tag" class="baki-tag hidden" style="display:block;width:max-content;margin:0 0 8px;font-size:.85rem;padding:4px 12px"></div>
   <div class="card" id="menu-sets"></div>
 
@@ -290,10 +296,42 @@ function setMenu(list){
   if(b !== Infinity) tag.textContent = `🍗 Tinggal ${b} set lagi hari ini`; render(MENU.addons, $("#menu-addons"));
   $("#menu-addons").previousElementSibling.classList.toggle("hidden", !MENU.addons.length);
   $("#menu-addons").classList.toggle("hidden", !MENU.addons.length);
-  update();
+  update(); renderUlang();
 }
+// ===== Order sama macam last time =====
+function lastOrder(){
+  let l = null; try{ l = JSON.parse(localStorage.getItem("gsb_last") || "null"); }catch(e){}
+  if(!l || !Array.isArray(l.items)) return null;
+  const items = l.items.map(x => ({m: all.find(i => i.name === x.name), qty: Math.floor(Number(x.qty))}))
+    .filter(x => x.m && !habisNow(x.m) && x.qty > 0 && x.qty <= 99);
+  return items.length && items.some(x => MENU.sets.includes(x.m)) ? {nama: l.nama, items} : null;
+}
+function renderUlang(done){
+  const box = $("#ulang"), l = lastOrder();
+  box.classList.toggle("hidden", !l);
+  if(!l) return;
+  const txt = l.items.map(x => `${x.qty} x ${gsbEsc(x.m.name)}`).join(" · ");
+  box.innerHTML = done
+    ? `<b>✅ Menu dah diisi</b><p>${txt}. Boleh tambah atau kurang lagi kalau nak.</p>`
+    : `<b>🔁 Order last time${l.nama ? ` (${gsbEsc(l.nama)})` : ""}</b><p>${txt} · <b>${rm(l.items.reduce((s, x) => s + x.qty * x.m.price, 0))}</b></p><button type="button" id="ulang-go">🔁 Order sama macam last time</button>`;
+}
+document.addEventListener("click", e => {
+  if(!e.target.closest("#ulang-go")) return;
+  const l = lastOrder(); if(!l) return;
+  Object.keys(qty).forEach(k => delete qty[k]);
+  let baki = ayamBaki(), kurang = false;
+  l.items.forEach(x => {
+    let q = x.qty;
+    if(MENU.sets.includes(x.m)){ if(q > baki){ q = baki; kurang = true; } baki -= q; }
+    if(q > 0) qty[x.m.id] = q;
+  });
+  if(!MENU.sets.some(i => qty[i.id])) Object.keys(qty).forEach(k => delete qty[k]);
+  update(); renderUlang(true);
+  if(kurang) toast(`Ayam tinggal ${ayamBaki()} sahaja hari ini. Menu diisi ikut baki.`);
+});
 render(MENU.sets, $("#menu-sets"));
 render(MENU.addons, $("#menu-addons"));
+renderUlang();
 
 function total(){ return all.reduce((s,i) => s + (qty[i.id]||0) * i.price, 0); }
 function update(){
@@ -329,7 +367,10 @@ $("#send").addEventListener("click", async () => {
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
           + `Nama: ${nama}\nTelefon: ${telefon}\nCara: Ambil sendiri\nBayaran: ${cara}\n`;
-  try{ localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon})); }catch(e){}
+  try{
+    localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon}));
+    localStorage.setItem("gsb_last", JSON.stringify({nama, items: all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}))}));
+  }catch(e){}
   const ambil = pickupText();
   if(!ambil){ toast("Sila pilih masa ambil"); $("#ambil-masa").focus(); return; }
   msg += `Masa ambil: ${ambil}\n`;
