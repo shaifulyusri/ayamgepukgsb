@@ -150,6 +150,13 @@ function bannerGet_(props) {
   } catch (err) { return json({ ok: true, img: "" }); }
 }
 
+// Nombor WhatsApp kedai untuk order online (owner tukar dari app)
+function waNo_(s) {                        // "011-3519 9411" -> "601135199411"
+  let d = String(s || "").replace(/\D/g, "");
+  if (/^0/.test(d)) d = "6" + d;
+  return /^601\d{7,9}$/.test(d) ? d : "";
+}
+
 function clean_(s, max) {
   return String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 }
@@ -274,7 +281,7 @@ function doPost(e) {
     const closed = !open_(props);
     const menu = menuStok_(props);
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
-                                           notis: props.getProperty("notis") || "", bannerVer: props.getProperty("bannerVer") || "" });
+                                           notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", bannerVer: props.getProperty("bannerVer") || "" });
     if (d.action === "banner") return bannerGet_(props);
     if (d.action === "setbanner") return bannerPost_(d, props);
 
@@ -441,6 +448,13 @@ function doGet(e) {
     if (j && (j.on || j.cuti.length)) props.setProperty("override", JSON.stringify({ open: p.open === "1", until: sempadan_(j, Date.now()) }));
     return json({ ok: true, open: open_(props), jadual: j });
   }
+  if (p.action === "setwa") {        // nombor WhatsApp order ("" = guna nombor asal)
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    const v = String(p.wa || "").trim(), w = waNo_(v);
+    if (v && !w) return json({ ok: false, error: "No. telefon tidak sah. Contoh: 011-3519 9411" });
+    if (w) props.setProperty("wa", w); else props.deleteProperty("wa");
+    return json({ ok: true, wa: w });
+  }
   if (p.action === "setnotis") {     // pengumuman di laman order ("" = padam)
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     const t = clean_(p.notis, 200);
@@ -586,7 +600,7 @@ function doGet(e) {
   }
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
-                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", v: 2, luputHari: LUPUT_HARI };
+                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));

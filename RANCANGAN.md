@@ -19,6 +19,7 @@
 - Butang "Order sama macam last time" di laman order (ingat dalam telefon customer).
 - Pengumuman di laman order (owner tulis dalam app, kosongkan untuk buang).
 - Banner laman order: owner tukar dari app (gambar landscape, saiz disesuaikan), boleh guna banner asal semula.
+- Nombor WhatsApp order: owner tukar dari app (order online + nombor bawah laman order).
 
 ## Lain-lain
 - Anggaran masa tunggu: owner kata tak perlu.

@@ -276,6 +276,7 @@
     <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
     <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
     <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
+    <button id="wabtn" class="jadualbtn hidden" type="button"></button>
     <div class="nav">
       <button data-view="orders" class="on">📋 Pesanan</button>
       <button data-view="sales" class="owner-only hidden">📊 Jualan</button>
@@ -388,7 +389,7 @@ function checkNew(list){
 }
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
-let allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", MENU = null, STAFF = [], LUPUT = 90;
+let allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", WA_NO = "", MENU = null, STAFF = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
 const fmtD = t => new Date(t).toLocaleDateString("ms-MY", {day:"numeric", month:"short", year:"numeric"});
@@ -549,7 +550,42 @@ async function saveBanner(reset){
     closeDetail(); busy(reset ? "✅ Banner asal digunakan" : "✅ Banner baru dipaparkan di laman order"); setTimeout(() => busy(""), 2200);
   }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
 }
+// ===== Nombor WhatsApp order =====
+const WA_ASAL = "601135199411";
+const waTayang = w => { const l = "0" + w.slice(2); return l.slice(0, 3) + "-" + l.slice(3, -4) + " " + l.slice(-4); };
+function renderWa(){
+  const b = $("#wabtn"); b.classList.toggle("hidden", !isOwner() || !V2);
+  b.textContent = `📱 WhatsApp order: ${waTayang(WA_NO || WA_ASAL)} (ubah)`;
+}
+function openWa(){
+  $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
+  $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">📱 Nombor WhatsApp order</h3>
+    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Order online dan nombor di bahagian bawah laman order akan guna nombor ini. Tukar bila perlu, contohnya telefon rosak.</p>
+    <b>Nombor sekarang: ${waTayang(WA_NO || WA_ASAL)}</b>
+    <input id="w-no" type="tel" inputmode="tel" placeholder="Contoh: 011-3519 9411" style="width:100%;box-sizing:border-box;margin:8px 0 6px;padding:12px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1.1rem;font-weight:900;text-align:center">
+    <p style="margin:0 0 12px;font-size:.8rem;opacity:.85">⚠️ Nombor dalam gambar banner & poster tak berubah sendiri.</p>
+    <button type="button" id="w-save" style="width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan nombor</button>
+    ${WA_NO && WA_NO !== WA_ASAL ? `<button type="button" id="w-reset" style="width:100%;margin-top:8px;border:2px solid var(--gold);border-radius:12px;padding:12px;font:inherit;font-weight:900;background:transparent;color:var(--gold)">↩️ Guna nombor asal (${waTayang(WA_ASAL)})</button>` : ""}
+    <button class="close" id="dclose">Tutup ✕</button>`;
+  $("#detail").classList.remove("staff","hidden");
+  $("#w-save").onclick = () => {
+    const v = $("#w-no").value.trim(); let d = v.replace(/\D/g, ""); if(/^0/.test(d)) d = "6" + d;
+    if(!/^601\d{7,9}$/.test(d)){ alert("No. telefon tidak sah. Contoh: 011-3519 9411"); return; }
+    if(confirm(`Tukar nombor WhatsApp order kepada ${waTayang(d)}?\n\nPastikan nombor ini ada WhatsApp.`)) saveWa(d);
+  };
+  if($("#w-reset")) $("#w-reset").onclick = () => saveWa("");
+}
+async function saveWa(w){
+  busy("Menyimpan…");
+  try{
+    const out = await api({action:"setwa", wa: w});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    WA_NO = out.wa || ""; renderWa(); closeDetail();
+    busy(`✅ WhatsApp order: ${waTayang(WA_NO || WA_ASAL)}`); setTimeout(() => busy(""), 2200);
+  }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
+}
 function renderNotis(){
+  renderWa();
   $("#bannerbtn").classList.toggle("hidden", !isOwner() || !V2);
   const b = $("#notisbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
   b.textContent = NOTIS ? `📢 Pengumuman: "${NOTIS.length > 40 ? NOTIS.slice(0, 40) + "…" : NOTIS}" (ubah)` : "📢 Tulis pengumuman di laman order";
@@ -664,7 +700,7 @@ async function load(){
     $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf"})`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
-    JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || "";
+    JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || ""; WA_NO = out.wa || "";
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     if(pickDate) await loadDay();
     await loadAll(false);
@@ -1432,6 +1468,7 @@ $("#shopbtn").onclick = async () => {
     SHOP = out.open; renderShop();
   }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
 };
+$("#wabtn").onclick = () => { if(isOwner()) openWa(); };
 $("#bannerbtn").onclick = () => { if(isOwner()) openBanner(); };
 $("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };
 $("#jadualbtn").onclick = () => { if(isOwner()) openJadual(); };

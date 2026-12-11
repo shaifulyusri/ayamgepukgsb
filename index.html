@@ -221,13 +221,13 @@
         <div class="step">Selepas bayar, muat naik bukti pembayaran</div>
         <label class="pick">📎 Pilih bukti pembayaran<input type="file" id="resit" accept="image/*"></label>
         <div id="r-preview"></div>
-        <p class="first">Kali pertama order? <a href="https://wa.me/601135199411?text=Salam%2C%20saya%20nak%20order" target="_blank" rel="noopener">Tekan sini</a> untuk mula chat dengan kami dulu, supaya mudah jumpa chat kami nanti.</p>
+        <p class="first">Kali pertama order? <a id="wa-first" href="https://wa.me/601135199411?text=Salam%2C%20saya%20nak%20order" target="_blank" rel="noopener">Tekan sini</a> untuk mula chat dengan kami dulu, supaya mudah jumpa chat kami nanti.</p>
       </div>
     </div>
   </div>
 
   <footer>
-    Tanya apa-apa? <a href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
+    Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
     © Gerai Singgoh Betor
   </footer>
 </div>
@@ -247,7 +247,15 @@
 <script src="kad.js"></script>
 <script>
 // ===== Tukar menu & harga di sini =====
-const WHATSAPP = "601135199411"; // 011-3519 9411
+let WHATSAPP = "601135199411"; // 011-3519 9411 (asal; owner boleh tukar dari app)
+function setWa(w){
+  if(!/^601\d{7,9}$/.test(w || "")) return;
+  WHATSAPP = w;
+  const l = "0" + w.slice(2), tayang = l.slice(0, 3) + "-" + l.slice(3, -4) + " " + l.slice(-4);
+  const f = document.getElementById("wa-foot"), a = document.getElementById("wa-first");
+  if(f){ f.href = "https://wa.me/" + w; f.textContent = "WhatsApp " + tayang; }
+  if(a) a.href = "https://wa.me/" + w + "?text=Salam%2C%20saya%20nak%20order";
+}
 const MENU = {
   sets: [
     {id:"setA", name:"Set A Ayam Gepuk", desc:"Nasi + Ayam Gepuk + Kobis + Timun", price:10},
@@ -547,6 +555,7 @@ if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;c
   .then(r => r.json()).then(o => {
     if(o && o.menu) setMenu(o.menu);
     banner(o && o.bannerVer);
+    if(o && o.wa) setWa(o.wa);
     if(o && o.notis){ $("#notis").textContent = "📢 🔥 " + String(o.notis).replace(/^[\s📢🔥]+/u, ""); $("#notis").classList.remove("hidden"); }
     const j = o && o.jadual, jam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
     const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
