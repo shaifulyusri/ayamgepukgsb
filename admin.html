@@ -457,7 +457,11 @@ async function loadImg(el){ const src = await getImg(el.dataset.id); if(src) el.
 const findOrder = no => orders.find(x => x.no === no) || (dayOrders||[]).find(x => x.no === no) || (report.orders||[]).find(x => x.no === no);
 
 async function setStatus(no, status){
-  if(status === "Batal" && !confirm("Batalkan pesanan " + no + "?")) return;
+  if(status === "Batal"){
+    const o = findOrder(no);
+    if(o && isOffline(o) && o.status === "Baru"){ if(!confirm("Tolak permintaan chop " + no + "?")) return; }
+    else if(!(await ownerCheck(`⚠️ AMARAN: Batalkan pesanan ${no}?\n\n• Order ini tidak dikira dalam jualan.\n• 1 chop Kad Setia customer ini akan HILANG.`))) return;
+  }
   const targets = [orders.find(x => x.no === no), (dayOrders||[]).find(x => x.no === no), (report.orders||[]).find(x => x.no === no)].filter(Boolean);
   const prev = targets[0] && targets[0].status;
   targets.forEach(o => o.status = status); refreshViews(no);
@@ -465,8 +469,17 @@ async function setStatus(no, status){
   catch(_){ targets.forEach(o => o.status = prev); refreshViews(no); alert("Gagal kemas kini. Cuba lagi."); }
 }
 
+// Pengesahan amaran + PIN owner untuk tindakan yang menjejaskan Kad Setia
+async function ownerCheck(warning){
+  if(!isOwner()) return false;
+  if(!confirm(warning)) return false;
+  const p = prompt("🔒 Masukkan PIN owner untuk sahkan:");
+  if(p === null) return false;
+  if(p.trim() !== PIN){ alert("PIN salah. Tindakan dibatalkan."); return false; }
+  return true;
+}
 async function deleteOrder(no){
-  if(!confirm(`Padam pesanan ${no}?\n\nRekod akan dibuang dari senarai dan gambar bukti dipindah ke Trash Google Drive (boleh dipulihkan dalam 30 hari).`)) return;
+  if(!(await ownerCheck(`⚠️ AMARAN: Padam pesanan ${no}?\n\n• Rekod order akan dibuang dari senarai dan jualan.\n• 1 chop Kad Setia customer ini akan HILANG.\n• Gambar bukti dipindah ke Trash Google Drive.\n\nTindakan ini tak boleh dibatalkan dalam app.`))) return;
   busy("Memadam…");
   try{
     const out = await api({action:"delete", no});
