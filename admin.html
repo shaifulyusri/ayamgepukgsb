@@ -16,7 +16,7 @@
   :root{--red:#8c1714;--red-dark:#6a0f0d;--red-deep:#4d0a08;--gold:#f5b700;--cream:#fff7ea;
         --baru:#f5b700;--siap:#3fa7ff;--diambil:#25d366;--batal:#9a9a9a}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--red);color:var(--cream);line-height:1.4;min-height:calc(var(--vh, 1vh) * 100)}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--red);color:var(--cream);line-height:1.4;min-height:100vh}
   button{font:inherit;cursor:pointer}
   .wrap{max-width:640px;margin:0 auto;padding:0 14px 40px}
   header{position:sticky;top:0;z-index:5;background:var(--red-deep);border-bottom:3px solid var(--gold);padding:10px 14px}
@@ -106,6 +106,12 @@
   .neworder{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1e8e3e;color:#fff;font-weight:900;padding:14px 20px;border-radius:14px;z-index:45;box-shadow:0 6px 18px rgba(0,0,0,.5);text-align:center;animation:pop .4s ease}
   @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
   .search input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem;margin-bottom:10px}
+  .datebar{display:flex;gap:6px;margin-bottom:10px}
+  .datebar button{flex-shrink:0;width:44px;border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:12px;font-size:1.2rem;font-weight:900}
+  .datebar #d-clear{background:var(--gold);color:var(--red-deep)}
+  .dpick{flex:1;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--gold);border-radius:12px;padding:10px;font-weight:800;color:var(--cream);background:var(--red-dark)}
+  .dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .dsum{background:rgba(0,0,0,.25);border:1px dashed var(--gold);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700;text-align:center}
   .busy{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:var(--red-deep);font-weight:900;padding:12px 18px;border-radius:12px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.4)}
   .hidden{display:none!important}
   /* Logo hidup: terapung 3D, bercahaya, kilauan */
@@ -120,20 +126,6 @@
   @keyframes shine{0%,30%{background-position:150% 0}70%,100%{background-position:-60% 0}}
   @media (prefers-reduced-motion:reduce){.logo3d,.logo3d img,.logo3d::after{animation:none}}
 </style>
-<script>
-// Jika telefon dalam mod "Desktop site", besarkan semula supaya muat skrin
-(function(){
-  function fit(){
-    var d = document.documentElement; d.style.zoom = ""; d.style.removeProperty("--vh");
-    var w = window.innerWidth, h = window.innerHeight, sw = screen.width;
-    var touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
-    if(!touch || w < 600) return;
-    var target = (sw && sw < w / 1.3) ? sw : (h > w * 1.7 ? 412 : 0);   // telefon menegak: ~412px
-    if(target){ d.style.zoom = String(w / target); d.style.setProperty("--vh", (h * target / w / 100) + "px"); }
-  }
-  fit(); addEventListener("resize", fit); addEventListener("orientationchange", fit);
-})();
-</script>
 </head>
 <body>
 
@@ -172,6 +164,13 @@
         <div class="stat"><b id="s-new">0</b><small>Belum siap (Baru)</small></div>
       </div>
       <div class="search"><input id="cari" type="search" placeholder="🔍 Cari nama / telefon / no. order" autocomplete="off"></div>
+      <div class="datebar">
+        <button type="button" id="d-prev" aria-label="Hari sebelum">‹</button>
+        <label class="dpick">📅 <span id="d-label">Semua tarikh</span><input type="date" id="tarikh" aria-label="Pilih tarikh"></label>
+        <button type="button" id="d-next" aria-label="Hari seterusnya">›</button>
+        <button type="button" id="d-clear" class="hidden" aria-label="Buang tarikh">✕</button>
+      </div>
+      <div id="d-sum" class="dsum hidden"></div>
       <div class="tabs" role="tablist">
         <button data-f="aktif" class="on">Aktif</button>
         <button data-f="Baru">Baru</button>
@@ -253,7 +252,36 @@ function checkNew(list){
   }
   seen = new Set(nos);
 }
+// ===== Order ikut tarikh =====
+let pickDate = "", dayOrders = null;
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const dayStart = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+async function loadDay(){
+  if(!pickDate){ dayOrders = null; return; }
+  const from = dayStart(pickDate), to = new Date(from); to.setDate(to.getDate() + 1);
+  if(isOwner()){
+    try{ const out = await api({action:"report", from: from.getTime(), to: to.getTime()}); if(out.ok) dayOrders = out.orders || []; else throw 0; }
+    catch(e){ dayOrders = orders.filter(o => sameDay(o.masa, from)); }
+  } else dayOrders = orders.filter(o => sameDay(o.masa, from));
+}
+async function setDate(v){
+  pickDate = v || ""; $("#tarikh").value = pickDate;
+  const today = ymd(new Date());
+  $("#d-label").textContent = !pickDate ? "Semua tarikh" : pickDate === today ? "Hari ini" :
+    dayStart(pickDate).toLocaleDateString("ms-MY", {weekday:"short", day:"2-digit", month:"short", year:"numeric"});
+  $("#d-clear").classList.toggle("hidden", !pickDate);
+  $("#d-next").disabled = !!pickDate && pickDate >= today; $("#d-next").style.opacity = $("#d-next").disabled ? ".35" : "1";
+  filter = pickDate ? "semua" : "aktif"; $$(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.f === filter));
+  if(pickDate) $("#list").innerHTML = '<div class="empty">Memuatkan…</div>';
+  await loadDay(); render();
+}
+const shiftDate = n => { const d = pickDate ? dayStart(pickDate) : new Date(); d.setDate(d.getDate() + n); const v = ymd(d); if(v > ymd(new Date())) return; setDate(v); };
 let SHOP = null;
+document.addEventListener("change", e => { if(e.target && e.target.id === "tarikh") setDate(e.target.value); });
+document.addEventListener("click", e => {
+  const id = e.target && e.target.id;
+  if(id === "d-prev") shiftDate(-1); else if(id === "d-next") shiftDate(1); else if(id === "d-clear") setDate("");
+});
 document.addEventListener("input", e => { if(e.target && e.target.id === "cari") render(); });
 function renderShop(){
   const b = $("#shopbtn"); b.classList.remove("hidden","off","unk");
@@ -294,6 +322,7 @@ async function load(){
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
+    if(pickDate) await loadDay();
     show("app"); render();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
@@ -312,11 +341,17 @@ function render(){
   $("#s-new").textContent = orders.filter(o => o.status === "Baru").length;
 
   const q = ($("#cari").value || "").trim().toLowerCase(), qd = q.replace(/\D/g, "");
+  const base = pickDate && dayOrders ? dayOrders : orders;
+  if(pickDate && dayOrders){
+    const ok = dayOrders.filter(o => o.status !== "Batal");
+    $("#d-sum").innerHTML = `${dayOrders.length} order · Jualan ${rm(ok.reduce((s,o) => s + Number(o.jumlah||0), 0))}`;
+  }
+  $("#d-sum").classList.toggle("hidden", !(pickDate && dayOrders));
   const list = q
-    ? orders.filter(o => String(o.nama||"").toLowerCase().includes(q) || String(o.no||"").toLowerCase().includes(q) ||
+    ? base.filter(o => String(o.nama||"").toLowerCase().includes(q) || String(o.no||"").toLowerCase().includes(q) ||
         (qd.length >= 3 && String(o.telefon||"").replace(/\D/g, "").includes(qd)) || (qd.length >= 3 && String(o.no||"").replace(/\D/g, "").includes(qd)))
-    : orders.filter(o => filter === "semua" ? true : filter === "aktif" ? (o.status === "Baru" || o.status === "Siap") : o.status === filter);
-  if(!list.length){ $("#list").innerHTML = `<div class="empty">${q ? "Tiada order dijumpai untuk carian ini." : "Tiada pesanan."}</div>`; return; }
+    : base.filter(o => filter === "semua" ? true : filter === "aktif" ? (o.status === "Baru" || o.status === "Siap") : o.status === filter);
+  if(!list.length){ $("#list").innerHTML = `<div class="empty">${q ? "Tiada order dijumpai untuk carian ini." : pickDate ? "Tiada order pada tarikh ini." : "Tiada pesanan."}</div>`; return; }
   $("#list").innerHTML = list.map(o => {
     const id = driveId(o);
     return `<div class="order" data-s="${esc(o.status)}" data-open="${esc(o.no)}">
@@ -351,11 +386,11 @@ function getImg(id){
 }
 async function loadImg(el){ const src = await getImg(el.dataset.id); if(src) el.src = src; else el.alt = "Gagal muat"; }
 
-const findOrder = no => orders.find(x => x.no === no) || (report.orders||[]).find(x => x.no === no);
+const findOrder = no => orders.find(x => x.no === no) || (dayOrders||[]).find(x => x.no === no) || (report.orders||[]).find(x => x.no === no);
 
 async function setStatus(no, status){
   if(status === "Batal" && !confirm("Batalkan pesanan " + no + "?")) return;
-  const targets = [orders.find(x => x.no === no), (report.orders||[]).find(x => x.no === no)].filter(Boolean);
+  const targets = [orders.find(x => x.no === no), (dayOrders||[]).find(x => x.no === no), (report.orders||[]).find(x => x.no === no)].filter(Boolean);
   const prev = targets[0] && targets[0].status;
   targets.forEach(o => o.status = status); refreshViews(no);
   try{ const out = await api({action:"status", no, status}); if(!out.ok) throw 0; }
@@ -370,6 +405,7 @@ async function deleteOrder(no){
     if(!out.ok) throw new Error(out.error);
     orders = orders.filter(o => o.no !== no);
     if(report.orders) report.orders = report.orders.filter(o => o.no !== no);
+    if(dayOrders) dayOrders = dayOrders.filter(o => o.no !== no);
     closeDetail(); render(); if(view === "sales") renderReport();
   }catch(e){ alert("Gagal padam: " + (e.message || "cuba lagi")); }
   busy("");
