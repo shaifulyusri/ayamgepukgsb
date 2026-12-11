@@ -59,6 +59,7 @@
   .seg input:checked + span{background:var(--gold);color:var(--red-deep)}
   .seg input:focus-visible + span{outline:3px solid var(--cream)}
   .hidden{display:none!important}
+  .info-note{margin-top:14px;padding:12px;border-radius:10px;background:rgba(245,183,0,.12);border:1px dashed var(--gold);font-size:.92rem;display:grid;gap:4px}
   .card.form{padding:4px 14px 16px}
   .qrbox{text-align:center;padding:16px 14px}
   .qrbox img{width:100%;max-width:300px;border-radius:12px;display:block;margin:0 auto}
@@ -103,28 +104,16 @@
     <label for="nama">Nama</label>
     <input id="nama" autocomplete="name" placeholder="Nama anda">
 
-    <label>Cara ambil</label>
-    <div class="seg">
-      <label><input type="radio" name="cara" value="Ambil sendiri" checked><span>Ambil sendiri</span></label>
-      <label><input type="radio" name="cara" value="Penghantaran"><span>Penghantaran</span></label>
-    </div>
-
-    <div id="alamat-wrap" class="hidden">
-      <label for="alamat">Alamat penghantaran</label>
-      <textarea id="alamat" autocomplete="street-address" placeholder="Alamat penuh"></textarea>
-    </div>
-
-    <label>Cara bayar</label>
-    <div class="seg">
-      <label><input type="radio" name="bayar" value="DuitNow QR" checked><span>DuitNow QR</span></label>
-      <label><input type="radio" name="bayar" value="Tunai"><span>Tunai</span></label>
+    <div class="info-note">
+      <div>🛍️ <b>Ambil sendiri</b> di gerai</div>
+      <div>💳 Bayar dengan <b>DuitNow QR</b> sahaja</div>
     </div>
 
     <label for="nota">Nota (pilihan)</label>
     <textarea id="nota" placeholder="Contoh: kurang pedas, tak nak timun"></textarea>
   </div>
 
-  <div id="qr-section">
+  <div>
     <h2>Bayar dengan DuitNow QR</h2>
     <div class="card qrbox">
       <img src="img/duitnow-qr.jpg" alt="DuitNow QR Singgoh Betor Sini Enterprise">
@@ -204,26 +193,16 @@ document.addEventListener("click", e => {
   update();
 });
 
-const val = n => document.querySelector(`input[name="${n}"]:checked`).value;
-document.querySelectorAll('input[name="cara"]').forEach(r => r.addEventListener("change", () =>
-  $("#alamat-wrap").classList.toggle("hidden", val("cara") !== "Penghantaran")));
-document.querySelectorAll('input[name="bayar"]').forEach(r => r.addEventListener("change", () =>
-  $("#qr-section").classList.toggle("hidden", val("bayar") !== "DuitNow QR")));
 
 $("#send").addEventListener("click", () => {
   if(total() === 0){ toast("Sila pilih menu dulu (tekan +)"); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
   const nama = $("#nama").value.trim();
-  const cara = val("cara");
-  const alamat = $("#alamat").value.trim();
   if(!nama){ toast("Sila isi nama anda"); $("#nama").focus(); return; }
-  if(cara === "Penghantaran" && !alamat){ toast("Sila isi alamat penghantaran"); $("#alamat").focus(); return; }
 
   const lines = all.filter(i => qty[i.id]).map(i =>
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
-          + `Nama: ${nama}\nCara: ${cara}\n`;
-  if(cara === "Penghantaran") msg += `Alamat: ${alamat}\n`;
-  msg += `Bayaran: ${val("bayar")}\n`;
+          + `Nama: ${nama}\nCara: Ambil sendiri\nBayaran: DuitNow QR\n`;
   const nota = $("#nota").value.trim();
   if(nota) msg += `Nota: ${nota}\n`;
 
