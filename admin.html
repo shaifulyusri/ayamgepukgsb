@@ -23,7 +23,16 @@
   header .row{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px}
   header h1{font-size:1.05rem;font-weight:900;flex:1;text-transform:uppercase;letter-spacing:.5px;min-width:0}
   header h1 small{display:block;font-size:.72rem;font-weight:600;text-transform:none;letter-spacing:0;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  header button{background:none;border:2px solid var(--gold);color:var(--gold);border-radius:10px;padding:7px 10px;font-weight:700}
+  header button{background:none;border:2px solid var(--gold);color:var(--gold);border-radius:10px;padding:7px 10px;font-weight:700;flex-shrink:0}
+  header h1{overflow:hidden}
+  div.tabs{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible}
+  div.tabs button{padding:8px 2px;font-size:.8rem;min-width:0}
+  @media (max-width:420px){
+    header .row{gap:5px}
+    header h1{font-size:.85rem;letter-spacing:0;line-height:1.15}
+    header button{padding:6px 7px;font-size:.85rem}
+    header .logo3d{width:40px}
+  }
   .nav{display:flex;gap:8px;margin:14px 0 0}
   .nav button{flex:1;padding:11px;border-radius:12px;border:2px solid var(--gold);background:transparent;color:var(--cream);font-weight:900}
   .nav button.on{background:var(--gold);color:var(--red-deep)}
@@ -148,7 +157,7 @@
         <button class="stat owner-only hidden" id="s-sales" aria-label="Lihat jualan hari ini"><b id="s-total">RM0</b><small>Jualan hari ini</small></button>
         <div class="stat"><b id="s-new">0</b><small>Belum siap (Baru)</small></div>
       </div>
-      <div class="search"><input id="cari" type="search" placeholder="🔍 Cari nama, no. telefon atau no. pesanan" autocomplete="off"></div>
+      <div class="search"><input id="cari" type="search" placeholder="🔍 Cari nama / telefon / no. order" autocomplete="off"></div>
       <div class="tabs" role="tablist">
         <button data-f="aktif" class="on">Aktif</button>
         <button data-f="Baru">Baru</button>
