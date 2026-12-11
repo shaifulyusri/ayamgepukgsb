@@ -66,25 +66,50 @@
   .tiers{display:flex;gap:6px;margin-top:8px;font-size:.72rem;font-weight:800}
   .tiers span{flex:1;text-align:center;padding:6px 2px;border-radius:8px}
   @media (prefers-reduced-motion:reduce){.kad::after{animation:none}}
+  .cop svg{width:60%;height:60%;overflow:visible}
+  .cop svg path{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+  .kad{aspect-ratio:auto;min-height:250px}
+  .cops{margin:14px 0}
+  .ft{align-items:flex-end;gap:6px}
+  .hadiah{flex:1;text-align:center;border-radius:10px;padding:5px 4px;font-weight:900;font-size:.62rem;letter-spacing:.5px}
+  .hadiah small{display:block;font-weight:700;letter-spacing:0;text-transform:none;font-size:.66rem;margin-top:2px}
+  /* Ahli: syiling emas, tanda merah */
+  .k2 .cop.on{background:radial-gradient(circle at 35% 30%,#fff6c8,#f5c330 45%,#b07a00);border:2px solid #fff0b5;box-shadow:0 0 10px rgba(245,183,0,.8),inset 0 -3px 5px rgba(0,0,0,.25)}
+  .k2 .cop.on path{stroke:#5a0b09}
+  .k2 .hadiah{background:rgba(245,183,0,.16);border:1px solid rgba(245,183,0,.6);color:#f5b700}.k2 .hadiah small{color:#fff7ea}
+  /* Silver: syiling perak, tanda gelap */
+  .k4 .cop.on{background:radial-gradient(circle at 35% 30%,#fff,#d9dee3 45%,#7d868f);border:2px solid #fff;box-shadow:0 0 8px rgba(255,255,255,.9),inset 0 -3px 5px rgba(0,0,0,.25)}
+  .k4 .cop.on path{stroke:#1d2228}
+  .k4 .hadiah{background:rgba(29,34,40,.1);border:1px solid rgba(29,34,40,.4);color:#1d2228}
+  /* Gold: syiling merah diraja, tanda emas */
+  .k3 .cop.on{background:radial-gradient(circle at 35% 30%,#c4302b,#7a100d 60%,#4d0a08);border:2px solid #fff3c2;box-shadow:0 0 10px rgba(122,16,13,.5)}
+  .k3 .cop.on path{stroke:#ffd34d}
+  .k3 .hadiah{background:rgba(77,10,8,.12);border:1px solid rgba(77,10,8,.45);color:#4d0a08}
+  /* Black: tanda emas menyala */
+  .k1 .cop.on{background:radial-gradient(circle,#2a2a2a,#0b0b0b);border:2px solid #e9d08a;box-shadow:0 0 10px rgba(255,214,90,.55)}
+  .k1 .cop.on path{stroke:url(#emas);filter:drop-shadow(0 0 4px rgba(255,214,90,1))}
+  .k1 .hadiah{background:rgba(233,208,138,.1);border:1px solid rgba(233,208,138,.5);color:#e9d08a}.k1 .hadiah small{color:#f3ead0}
 </style>
 </head>
 <body>
 <div class="wrap" id="w"></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="emas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c2"/><stop offset=".5" stop-color="#f5b700"/><stop offset="1" stop-color="#c98a00"/></linearGradient></defs></svg>
 <script>
 const logo = '<img src="img/logo-clear.png" alt="">';
-function cops(n){ let h=""; for(let i=0;i<12;i++) h += i===11 ? `<div class="cop gift">🎁</div>` : `<div class="cop ${i<n?"on":""}">${i<n?logo:""}</div>`; return h; }
+const tick = '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>';
+function cops(n){ let h=""; for(let i=0;i<12;i++) h += i===11 ? `<div class="cop gift">🎁</div>` : `<div class="cop ${i<n?"on":""}">${i<n?tick:""}</div>`; return h; }
 const K = [
-  ["Tahap 1 · AHLI", "Kad pertama (cop 1–12). Merah Songket.", "k2", "Ahli", 5],
-  ["Tahap 2 · SILVER", "Dah penuh 1 kad (kad ke-2 & ke-3).", "k4", "Silver", 3],
-  ["Tahap 3 · GOLD", "Dah penuh 3 kad (kad ke-4 & ke-5).", "k3", "Gold", 9],
-  ["Tahap 4 · BLACK", "Dah penuh 5 kad (kad ke-6 ke atas). Paling eksklusif.", "k1", "Black", 7],
+  ["Tahap 1 · AHLI", "Kad pertama. Merah Songket, cop syiling emas.", "k2", "Ahli", 5],
+  ["Tahap 2 · SILVER", "Dah penuh 1 kad. Cop syiling perak.", "k4", "Silver", 3],
+  ["Tahap 3 · GOLD", "Dah penuh 3 kad. Cop merah diraja, ✓ emas.", "k3", "Gold", 9],
+  ["Tahap 4 · BLACK", "Dah penuh 5 kad. ✓ emas menyala. Paling eksklusif.", "k1", "Black", 7],
 ];
 document.getElementById("w").innerHTML = K.map(([t, d, c, tier, n]) => `
   <div class="lbl">${t}<small>${d}</small></div>
   <div class="kad ${c}">
     <div class="hd">${logo}<div class="t"><b>GSB CLUB</b><small>Ayam Gepuk GSB</small></div><span class="tier">${tier}</span></div>
     <div class="cops">${cops(n)}</div>
-    <div class="ft"><div>Ahli<b>Aisyah</b></div><div class="r">Cop<b>${n} / 12</b></div></div>
+    <div class="ft"><div>Ahli<b>Aisyah</b></div><div class="hadiah">🎁 12 COP = 1 SET PERCUMA<small>Set A · Set B · Nasi Ayam Penyet</small></div><div class="r">Cop<b>${n} / 12</b></div></div>
   </div>`).join("");
 </script>
 </body>
