@@ -17,6 +17,8 @@ const FOLDER_NAME = "Bukti Pembayaran GSB";
 const SHEET_NAME = "Pesanan";
 const MAX_IMAGE_CHARS = 3000000;          // ~2 MB gambar
 const OFFLINE = "🏪 CHOP OFFLINE";        // tanda permintaan cop di gerai
+const LUPUT_HARI = 90;                    // cop kad semasa luput jika tiada pembelian 3 bulan
+const LUPUT_MS = LUPUT_HARI * 86400000;
 
 // Menu asal. Selepas ini owner ubah menu & harga terus dari app.
 const DEFAULT_MENU = [
@@ -111,6 +113,8 @@ function checkMenu_(list) {
 //  - cop di gerai: bila staf/owner tekan "Sahkan cop" (status Diambil)
 //  - order online: bila owner tekan "Terima cop" selepas semak bayaran
 // Order online sebelum sistem ini dipasang dikira automatik (seperti dulu).
+// Luput: jika tiada cop baru dalam 3 bulan, cop kad yang belum penuh hangus (kad penuh & tahap kekal).
+function luput_(c, last, tm) { return last && tm - last > LUPUT_MS ? Math.floor(c / 12) * 12 : c; }
 function phoneKey_(t) {
   let d = String(t || "").replace(/\D/g, "");
   if (d.indexOf("60") === 0) d = "0" + d.slice(2);
@@ -165,16 +169,20 @@ function doPost(e) {
       if (!key) return json({ ok: false, error: "No. telefon tidak sah" });
       const sh = sheet_(), n = sh.getLastRow() - 1;
       const mains = mains_();
-      let cop = 0, hadiah = false, tunggu = 0;
+      let cop = 0, hadiah = false, tunggu = 0, last = 0;
       if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
         if (phoneKey_(r[10]) !== key) return;
         const c = copsOf_(r, mains);
         if (counts_(r, since)) {
+          const tm = time_(r[0]);
+          cop = luput_(cop, last, tm);
           if (Math.floor((cop + c) / 12) > Math.floor(cop / 12)) hadiah = !!r[13];   // order ini penuhkan kad
-          cop += c;
+          cop += c; last = tm;
         } else if (r[7] !== "Batal" && (!isOffline_(r[5]) || r[7] === "Baru")) tunggu += c;
       });
-      return json({ ok: true, cop: cop, hadiah: hadiah, tunggu: tunggu });
+      const now = Date.now(), hangus = cop - luput_(cop, last, now);
+      cop -= hangus;
+      return json({ ok: true, cop: cop, hadiah: hadiah, tunggu: tunggu, luput: cop % 12 && last ? last + LUPUT_MS : 0, hangus: hangus });
     }
 
     if (closed) return json({ ok: false, closed: true, error: "Kedai tutup" });
@@ -432,21 +440,23 @@ function doGet(e) {
   }
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menu_(),
-                 open: props.getProperty("closed") !== "1", v: 2 };
+                 open: props.getProperty("closed") !== "1", v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));
 
   // Cop setiap order (ikut urutan masa, ikut no. telefon): copN = cop order ini, copEnd = jumlah cop selepas order ini
   const rows = sh.getRange(2, 1, n, HEADERS.length).getValues();
-  const mains = mains_(), seen = {}, copEnd = [], copN = [], kira = [];
+  const mains = mains_(), seen = {}, copEnd = [], copN = [], kira = [], hangus = [];
   rows.forEach(function (r, i) {
     const key = phoneKey_(r[10]);
     copN[i] = key ? copsOf_(r, mains) : 0;
     kira[i] = !!key && counts_(r, since);
-    const c = key ? (seen[key] || 0) : 0;
+    const st = key ? (seen[key] || { c: 0, t: 0 }) : { c: 0, t: 0 }, tm = time_(r[0]);
+    const c = luput_(st.c, st.t, tm);
+    hangus[i] = st.c - c;                   // cop luput sebelum order ini
     copEnd[i] = c + copN[i];                // jumlah cop jika order ini dikira
-    if (kira[i]) seen[key] = copEnd[i];
+    if (kira[i]) seen[key] = { c: copEnd[i], t: tm };
   });
   const t = function (v) { return v instanceof Date ? v.toISOString() : String(v || ""); };
   const toObj = function (r, i) {
@@ -454,7 +464,7 @@ function doGet(e) {
     try { items = r[9] ? JSON.parse(r[9]) : []; } catch (err) {}
     return { masa: t(r[0]), no: r[1], nama: r[2], pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8],
              items: items, telefon: String(r[10] || ""), sah: String(r[11] || ""), sahAt: t(r[12]), hadiah: String(r[13] || ""),
-             copN: copN[i], copEnd: copEnd[i], kira: kira[i] };
+             copN: copN[i], copEnd: copEnd[i], kira: kira[i], hangus: hangus[i] };
   };
 
   // Laporan jualan (owner sahaja): semua pesanan antara from..to (milisaat)

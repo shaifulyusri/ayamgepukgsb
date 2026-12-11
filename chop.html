@@ -75,7 +75,7 @@
   </div>
 
   <div id="mykad"></div>
-  <p class="rule">1 set = 1 cop · 12 cop = 1 SET PERCUMA 🎁<small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.</small></p>
+  <p class="rule">1 set = 1 cop · 12 cop = 1 SET PERCUMA 🎁<small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Cop luput jika tiada pembelian dalam 3 bulan.</small></p>
 
   <div id="form">
     <h2>Maklumat anda</h2>
@@ -136,7 +136,7 @@ if(typeof API_URL !== "undefined" && API_URL)
 // Tunjuk kad customer (jika no. telefon disimpan)
 async function showKad(){
   const tel = $("#telefon").value.trim(); if(tel.replace(/\D/g, "").length < 9) return;
-  try{ const k = await gsbSemak(tel); if(k && !k.bad) $("#mykad").innerHTML = gsbKad(k.cop, $("#nama").value.trim(), k.hadiah) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop menunggu pengesahan.</p>` : ""); }catch(e){}
+  try{ const k = await gsbSemak(tel); if(k && !k.bad) $("#mykad").innerHTML = gsbKad(k.cop, $("#nama").value.trim(), k.hadiah, k.luput, k.hangus) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop menunggu pengesahan.</p>` : ""); }catch(e){}
 }
 $("#menu").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; const i = +b.dataset.i; qty[i] = Math.max(0, Math.min(20, qty[i] + Number(b.dataset.d))); draw(); });
 

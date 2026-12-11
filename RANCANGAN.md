@@ -9,6 +9,8 @@
 - Butang "Hadiah dah diberi".
 - Customer semak kad sendiri di laman order (no. telefon).
 - Menu: tambah / buang / tukar harga, butang Habis (owner & staf).
+- Cop luput: kad belum penuh hangus jika tiada pembelian 3 bulan. Senarai "Cop hampir luput" + WhatsApp ingatkan.
+- Senarai ahli + carian + Excel ahli.
 
 ## Lain-lain
 - Butang 📍 Maps: tunggu link Google Maps (MAPS_URL dalam index.html).

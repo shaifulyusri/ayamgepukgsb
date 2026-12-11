@@ -148,7 +148,7 @@
 
   <div class="kad-setia" id="club">
     <div class="ks-top"><span>👑 GSB CLUB</span><span>12 cop = 🎁</span></div>
-    <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.</small></p>
+    <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.<br>Cop luput jika tiada pembelian dalam 3 bulan.</small></p>
     <div class="ks-look"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak kad"><button type="button" id="ks-go">Semak kad saya</button></div>
     <div id="ks-out"></div>
   </div>
@@ -486,7 +486,7 @@ $("#ks-go").addEventListener("click", async () => {
     if(!k){ out.innerHTML = '<p class="err">Semakan kad belum tersedia. Cuba lagi nanti.</p>'; return; }
     if(k.bad){ out.innerHTML = '<p class="err">Sila isi No. Telefon yang betul</p>'; return; }
     let nama = ""; try{ const c = JSON.parse(localStorage.getItem("gsb_cust") || "null"); if(c && String(c.telefon).replace(/\D/g, "").endsWith(tel.replace(/\D/g, "").slice(-9))) nama = c.nama; }catch(e){}
-    out.innerHTML = gsbKad(k.cop, nama, k.hadiah) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop sedang menunggu pengesahan.</p>` : "");
+    out.innerHTML = gsbKad(k.cop, nama, k.hadiah, k.luput, k.hangus) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop sedang menunggu pengesahan.</p>` : "");
   }catch(e){ out.innerHTML = '<p class="err">Tak dapat semak. Semak internet dan cuba lagi.</p>'; }
 });
 $("#ks-tel").addEventListener("keydown", e => { if(e.key === "Enter") $("#ks-go").click(); });

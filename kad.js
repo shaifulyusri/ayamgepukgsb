@@ -2,7 +2,7 @@
 const GSB_TIERS = {ahli:{nama:"AHLI", c:"k2"}, silver:{nama:"SILVER", c:"k4"}, gold:{nama:"GOLD", c:"k3"}, black:{nama:"BLACK", c:"k1"}};
 const gsbTier = kad => kad >= 6 ? "black" : kad >= 4 ? "gold" : kad >= 2 ? "silver" : "ahli";
 function gsbEsc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function gsbKad(cop, nama, hadiah){
+function gsbKad(cop, nama, hadiah, luput, hangus){
   cop = Math.max(0, Number(cop) || 0);
   let kad = cop ? Math.floor((cop - 1) / 12) + 1 : 1, cur = cop ? ((cop - 1) % 12) + 1 : 0;
   if(cur === 12 && hadiah){ kad++; cur = 0; }          // hadiah dah dituntut: mula kad baru
@@ -15,6 +15,8 @@ function gsbKad(cop, nama, hadiah){
     <div class="ft"><div>Ahli<b>${gsbEsc(nama || "Anda")}</b></div><div class="hadiah">🎁 12 COP = 1 SET PERCUMA<small>Set A · Set B · Nasi Ayam Penyet</small></div><div class="r">Cop<b>${cur} / 12</b></div></div>
   </div>
   <p class="kadmsg">${cur === 12 ? "🎉 Kad penuh! Anda dapat <b>1 SET PERCUMA</b>. Beritahu staf pilihan anda." : `Lagi <b>${12 - cur} set</b> untuk 1 SET PERCUMA.`}
+  ${luput && cur > 0 && cur < 12 ? `<br>⏰ Cop luput pada <b>${new Date(luput).toLocaleDateString("ms-MY", {day:"numeric", month:"short", year:"numeric"})}</b> jika tiada pembelian.` : ""}
+  ${hangus ? `<br>⌛ ${hangus} cop lama dah luput (tiada pembelian 3 bulan).` : ""}
   ${kad > 1 || cur > 0 ? `<br><small>Tahap: <b>${T.nama}</b> · Ahli → Silver (kad ke-2) → Gold (kad ke-4) → Black (kad ke-6)</small>` : ""}</p>`;
 }
 // Semak kad di server (Apps Script baru). Pulangkan null jika belum tersedia.
