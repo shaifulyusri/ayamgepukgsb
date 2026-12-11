@@ -6,13 +6,15 @@
  *
  * TUKAR PIN DI BAWAH sebelum Deploy. Guna sekurang-kurangnya 6 nombor.
  * Satu PIN untuk setiap orang yang dibenarkan buka app Rekod Pesanan.
+ *   role "owner": lihat, muat turun bukti, tukar status pesanan
+ *   role "staff": lihat sahaja
  * Untuk buang akses seseorang: padam barisnya, kemudian Deploy semula.
  */
 const PINS = {
-  "111111": "Owner",           // <-- tukar
-  // "222222": "Owner kedua",  // <-- buang tanda // di depan untuk aktifkan
-  // "333333": "Staff Ali",    // setiap staf ada PIN sendiri
-  // "444444": "Staff Siti",
+  "111111": { name: "Owner", role: "owner" },          // <-- tukar
+  // "222222": { name: "Owner kedua", role: "owner" }, // <-- buang tanda // di depan untuk aktifkan
+  // "333333": { name: "Staff Ali", role: "staff" },
+  // "444444": { name: "Staff Siti", role: "staff" },
 };
 const MAX_FAILS = 10;          // salah PIN berapa kali sebelum dikunci
 const LOCK_MINUTES = 10;
@@ -109,6 +111,7 @@ function doGet(e) {
     cache.put("fails", String(fails + 1), LOCK_MINUTES * 60);
     return json({ ok: false, error: "PIN salah" });
   }
+  const who = PINS[String(p.pin)];
   const sh = sheet_();
 
   if (p.action === "img") {
@@ -127,6 +130,7 @@ function doGet(e) {
   }
 
   if (p.action === "status") {
+    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner boleh tukar status" });
     const allowed = ["Baru", "Siap", "Diambil", "Batal"];
     if (allowed.indexOf(p.status) < 0) return json({ ok: false, error: "Status tidak sah" });
     const ids = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues();
@@ -144,5 +148,5 @@ function doGet(e) {
     return { masa: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), no: r[1], nama: r[2],
              pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8] };
   }).reverse();
-  return json({ ok: true, user: PINS[p.pin], orders: orders });
+  return json({ ok: true, user: who.name, role: who.role, orders: orders });
 }

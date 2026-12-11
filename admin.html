@@ -58,6 +58,7 @@
   .zoom img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
   .zoom a,.zoom button{margin-top:12px;color:var(--gold);font-weight:800;background:none;border:0;font:inherit;font-size:1rem;cursor:pointer}
   .hidden{display:none!important}
+  .zoom.staff img{pointer-events:none;-webkit-touch-callout:none;user-select:none}
 </style>
 </head>
 <body>
@@ -97,6 +98,7 @@
 
 <div id="zoom" class="zoom hidden" role="dialog" aria-modal="true" aria-label="Bukti pembayaran">
   <img id="zimg" alt="Bukti pembayaran">
+  <a id="zdl" download>⬇ Muat turun bukti</a>
   <a id="zlink" target="_blank" rel="noopener">Buka dalam Google Drive (akaun pemilik)</a>
   <button id="zclose">Tutup ✕</button>
 </div>
@@ -106,7 +108,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let PIN = localStorage.getItem("gsb_pin") || "";
-let orders = [], filter = "aktif", timer;
+let orders = [], filter = "aktif", timer, ROLE = "staff";
 
 function show(id){ ["login","app"].forEach(x => $("#"+x).classList.toggle("hidden", x !== id)); }
 
@@ -122,8 +124,11 @@ async function load(){
   try{
     const out = await api({});
     if(!out.ok){ if(out.error === "PIN salah" || /cubaan/.test(out.error)){ localStorage.removeItem("gsb_pin"); PIN=""; show("login"); $("#lerr").textContent = out.error; return; } throw new Error(out.error); }
-    orders = out.orders; show("app"); render();
-    $("#who").textContent = out.user ? "Log masuk: " + out.user : "";
+    orders = out.orders;
+    ROLE = out.role === "owner" ? "owner" : "staff";
+    $("#who").textContent = out.user ? `Log masuk: ${out.user} (${ROLE === "owner" ? "Owner" : "Staf · lihat sahaja"})` : "";
+    $("#zdl").classList.toggle("hidden", ROLE !== "owner"); $("#zlink").classList.toggle("hidden", ROLE !== "owner");
+    show("app"); render();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 30 saat";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
 }
@@ -154,7 +159,7 @@ function render(){
         <div class="items">${esc(o.pesanan)}</div>
         ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
         <div class="total">RM${esc(o.jumlah)}</div>
-        <div class="acts">${next}${batal}</div>
+        ${ROLE === "owner" ? `<div class="acts">${next}${batal}</div>` : ""}
       </div>
       <div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}" data-url="${esc(o.bukti)}">` : ""}<small>Bukti bayaran</small></div>
     </div>`;
@@ -183,11 +188,13 @@ document.addEventListener("click", async e => {
   const img = e.target.closest(".proof img");
   if(img){
     $("#zimg").src = img.src;
-    $("#zlink").href = img.dataset.url; $("#zoom").classList.remove("hidden");
+    $("#zdl").href = img.src; $("#zdl").download = "bukti-" + (img.alt.split(" ").pop()) + ".jpg";
+    $("#zlink").href = img.dataset.url; $("#zoom").classList.toggle("staff", ROLE !== "owner"); $("#zoom").classList.remove("hidden");
   }
   const t = e.target.closest(".tabs button");
   if(t){ document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === t)); filter = t.dataset.f; render(); }
 });
+$("#zoom").addEventListener("contextmenu", e => { if(ROLE !== "owner") e.preventDefault(); });
 $("#zclose").onclick = () => $("#zoom").classList.add("hidden");
 $("#refresh").onclick = load;
 $("#logout").onclick = () => { localStorage.removeItem("gsb_pin"); PIN=""; clearInterval(timer); $("#pin").value=""; show("login"); };

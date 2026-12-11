@@ -16,6 +16,8 @@ Selagi `API_URL` dalam `config.js` kosong, laman order guna cara lama (kongsi ga
 2. Pilih menu **Extensions → Apps Script**.
 3. Padam semua kod di situ, kemudian tampal isi `apps-script/Code.gs`.
 4. Tukar PIN dalam `PINS`. Guna 6 nombor atau lebih, dan beri satu PIN untuk setiap orang.
+   - `role: "owner"`: boleh lihat, muat turun bukti, dan tukar status pesanan
+   - `role: "staff"`: boleh lihat sahaja
 5. Tekan **Deploy → New deployment**. Untuk Type, pilih **Web app**.
    - *Execute as*: **Me**
    - *Who has access*: **Anyone**
