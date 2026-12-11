@@ -240,13 +240,15 @@
   :root{--hero:#7a2420;--hero2:#65201c;--bg:#efe4d4;--paper:#fdf9f2;--ink:#3b2a22;--muted:#8f8177;--line:#e6dccd;
         --baru:#e9a400;--siap:#4a95d6;--diambil:#3aa865;--batal:#a39a92}
   html{background:var(--bg)}
-  body{background:var(--bg);color:var(--ink);overflow-x:hidden}
+  body{background:var(--bg);color:var(--ink)}
   #app{padding-bottom:84px}
   header{background:var(--hero);border-bottom:0;color:var(--cream)}
   header button{background:rgba(255,255,255,.12);border:0;color:var(--cream);border-radius:12px;min-width:38px;min-height:38px}
+  header button{font-size:15px} header h1{font-size:15px!important;letter-spacing:0} header h1 small{font-size:12px!important}
+  @media (max-width:360px){header button{padding:6px;font-size:14px;min-width:34px} header .logo3d{width:36px}}
   .hero{background:linear-gradient(180deg,var(--hero),var(--hero2));color:var(--cream);
-        margin:0 calc(50% - 50vw);padding:2px calc(50vw - 50%) 12px}
-  .hero.ohero{background:var(--hero2);padding-bottom:16px;border-radius:0 0 22px 22px;margin-bottom:14px}
+        margin:0 -14px;padding:2px 14px 12px}
+  .hero.ohero{background:var(--hero2);margin-top:-1px;padding-bottom:16px;border-radius:0 0 22px 22px;margin-bottom:14px}
   .hero.top1{padding-bottom:6px}
   #app:not(.v-orders) .hero.top1{border-radius:0 0 22px 22px;padding-bottom:14px;margin-bottom:14px}
   /* Suis kedai */
@@ -361,9 +363,10 @@
 // Saiz paparan pilihan sendiri (A− / A+), disimpan dalam telefon ini
 (function(){
   function fit(){
-    var d = document.documentElement, z = parseFloat(localStorage.getItem("gsb_scale")) || 1;
-    if(Math.abs(z - 1) > 0.01){ d.style.zoom = String(z); d.style.setProperty("--vh", (innerHeight / z / 100) + "px"); }
-    else { d.style.zoom = ""; d.style.removeProperty("--vh"); }
+    // Besarkan huruf sahaja (bukan zoom), supaya paparan sentiasa muat skrin telefon
+    var d = document.documentElement, z = Math.min(1.4, Math.max(0.85, parseFloat(localStorage.getItem("gsb_scale")) || 1));
+    d.style.zoom = ""; d.style.removeProperty("--vh");
+    d.style.fontSize = Math.abs(z - 1) > 0.01 ? (z * 100) + "%" : "";
   }
   window.gsbFit = fit; fit(); addEventListener("resize", fit);
 })();
@@ -618,7 +621,7 @@ document.addEventListener("click", e => {
   const sz = e.target && e.target.dataset && e.target.dataset.sz;
   if(sz !== undefined){
     let v = parseFloat(localStorage.getItem("gsb_scale")) || 1;
-    v = sz === "0" ? 1 : Math.min(3, Math.max(0.5, Math.round((v + Number(sz) * 0.25) * 100) / 100));
+    v = sz === "0" ? 1 : Math.min(1.4, Math.max(0.85, Math.round((Math.min(1.4, Math.max(0.85, v)) + Number(sz) * 0.1) * 100) / 100));
     localStorage.setItem("gsb_scale", String(v)); window.gsbFit();
     busy("Saiz paparan: " + Math.round(v * 100) + "%"); setTimeout(() => busy(""), 1200); return;
   }
