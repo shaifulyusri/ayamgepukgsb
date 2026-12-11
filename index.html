@@ -112,9 +112,12 @@
 // Jika telefon dalam mod "Desktop site", besarkan semula supaya muat skrin
 (function(){
   function fit(){
-    var d = document.documentElement, sw = screen.width, w = window.innerWidth * (parseFloat(d.style.zoom) || 1);
-    var touch = matchMedia("(pointer:coarse)").matches;
-    d.style.zoom = (touch && sw && w > sw * 1.3) ? String(w / sw) : "";
+    var d = document.documentElement; d.style.zoom = "";
+    var w = window.innerWidth, h = window.innerHeight, sw = screen.width;
+    var touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+    if(!touch || w < 600) return;
+    var target = (sw && sw < w / 1.3) ? sw : (h > w * 1.7 ? 412 : 0);   // telefon menegak: ~412px
+    if(target) d.style.zoom = String(w / target);
   }
   fit(); addEventListener("resize", fit); addEventListener("orientationchange", fit);
 })();
