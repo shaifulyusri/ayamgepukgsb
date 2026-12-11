@@ -120,6 +120,17 @@
   @keyframes shine{0%,30%{background-position:150% 0}70%,100%{background-position:-60% 0}}
   @media (prefers-reduced-motion:reduce){.logo3d,.logo3d img,.logo3d::after{animation:none}}
 </style>
+<script>
+// Jika telefon dalam mod "Desktop site", besarkan semula supaya muat skrin
+(function(){
+  function fit(){
+    var d = document.documentElement, sw = screen.width, w = window.innerWidth * (parseFloat(d.style.zoom) || 1);
+    var touch = matchMedia("(pointer:coarse)").matches;
+    d.style.zoom = (touch && sw && w > sw * 1.3) ? String(w / sw) : "";
+  }
+  fit(); addEventListener("resize", fit); addEventListener("orientationchange", fit);
+})();
+</script>
 </head>
 <body>
 
