@@ -137,6 +137,62 @@
   @keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,210,77,.45)) drop-shadow(0 4px 4px rgba(0,0,0,.45))}50%{filter:drop-shadow(0 0 12px rgba(255,214,90,1)) drop-shadow(0 4px 4px rgba(0,0,0,.45))}}
   @keyframes shine{0%,30%{background-position:150% 0}70%,100%{background-position:-60% 0}}
   @media (prefers-reduced-motion:reduce){.logo3d,.logo3d img,.logo3d::after{animation:none}}
+  /* Kad GSB Club ikut tahap */
+  .tierb{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:900;letter-spacing:1px;vertical-align:middle}
+  .t-ahli{background:#4d0a08;color:#f5b700;border:1px solid #f5b700}
+  .t-silver{background:linear-gradient(135deg,#f4f6f8,#9aa3ab);color:#1d2228}
+  .t-gold{background:linear-gradient(135deg,#fff1b0,#f5c330,#c98a00);color:#4d0a08}
+  .t-black{background:#0b0b0b;color:#e9d08a;border:1px solid #c9a23a}
+  .kad{position:relative;overflow:hidden;border-radius:20px;padding:16px 16px 14px;margin:12px 0 6px;display:flex;flex-direction:column;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+  .kad::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%) no-repeat;background-size:260% 100%;animation:kilau 4s ease-in-out infinite}
+  @keyframes kilau{0%,45%{background-position:160% 0}100%{background-position:-70% 0}}
+  .kad .hd{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .kad .hd img{width:48px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .kad .hd .t{flex:1;line-height:1.05;min-width:0}
+  .kad .hd .t b{display:block;font-size:1.2rem;font-weight:900;letter-spacing:3px}
+  .kad .hd .t small{font-size:.6rem;letter-spacing:1.5px;text-transform:uppercase;opacity:.85}
+  .kad .tier{font-size:.62rem;font-weight:900;letter-spacing:2px;padding:4px 9px;border-radius:999px}
+  .kad .cops{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}
+  .kad .cop{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .kad .cop.gift{font-size:1.1rem}
+  .kad .cop svg{width:60%;height:60%;overflow:visible}
+  .kad .cop svg path{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+  .kad .ft{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:6px;font-size:.66rem;letter-spacing:1.5px;text-transform:uppercase}
+  .kad .ft b{display:block;font-size:.9rem;letter-spacing:1px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kad .ft .r{text-align:right}
+  .kad .hadiah{flex:1;text-align:center;border-radius:10px;padding:5px 4px;font-weight:900;font-size:.58rem;letter-spacing:.5px}
+  .kad .hadiah small{display:block;font-weight:700;letter-spacing:0;text-transform:none;font-size:.62rem;margin-top:2px}
+  .kadnote{font-size:.85rem;font-weight:700;margin-bottom:6px}
+  .k2{background:repeating-linear-gradient(45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),repeating-linear-gradient(-45deg,rgba(245,183,0,.16) 0 1.5px,transparent 1.5px 14px),radial-gradient(circle at 80% 10%,#b3221e,transparent 60%),linear-gradient(150deg,#6a0f0d,#3a0705);color:#fff7ea;border:3px solid #f5b700;outline:1.5px solid #f5b700;outline-offset:-9px}
+  .k2 .hd .t b{color:#f5b700} .k2 .tier{background:#f5b700;color:#4d0a08}
+  .k2 .cop{background:rgba(0,0,0,.3);border:1.5px dashed rgba(245,183,0,.7)}
+  .k2 .cop.on{background:radial-gradient(circle at 35% 30%,#fff6c8,#f5c330 45%,#b07a00);border:2px solid #fff0b5;box-shadow:0 0 10px rgba(245,183,0,.8),inset 0 -3px 5px rgba(0,0,0,.25)}
+  .k2 .cop.on path{stroke:#5a0b09}
+  .k2 .hadiah{background:rgba(245,183,0,.16);border:1px solid rgba(245,183,0,.6);color:#f5b700} .k2 .hadiah small{color:#fff7ea}
+  .k4{background:repeating-radial-gradient(circle at 30% 120%,rgba(255,255,255,.08) 0 2px,transparent 2px 9px),linear-gradient(135deg,#f4f6f8,#b9c0c8 40%,#8a939c 70%,#dfe4e8);color:#1d2228;border:1.5px solid #fff}
+  .k4 .tier{background:#1d2228;color:#e8ecef}
+  .k4 .cop{border:2px solid rgba(29,34,40,.3);background:rgba(255,255,255,.3)}
+  .k4 .cop.on{background:radial-gradient(circle at 35% 30%,#fff,#d9dee3 45%,#7d868f);border:2px solid #fff;box-shadow:0 0 8px rgba(255,255,255,.9),inset 0 -3px 5px rgba(0,0,0,.25)}
+  .k4 .cop.on path{stroke:#1d2228}
+  .k4 .cop.gift{border:2px dashed #1d2228}
+  .k4 .hadiah{background:rgba(29,34,40,.1);border:1px solid rgba(29,34,40,.4);color:#1d2228}
+  .k3{background:radial-gradient(circle at 15% 0,rgba(255,255,255,.7),transparent 45%),linear-gradient(135deg,#fff1b0,#f5c330 35%,#c98a00 70%,#f7d56a);color:#4d0a08;border:1.5px solid #fff6cf}
+  .k3::before{content:"♛";position:absolute;right:-14px;bottom:-40px;font-size:11rem;color:rgba(77,10,8,.08);line-height:1}
+  .k3 .tier{background:#4d0a08;color:#f5b700}
+  .k3 .cop{border:2px solid rgba(77,10,8,.35);background:rgba(255,255,255,.25)}
+  .k3 .cop.on{background:radial-gradient(circle at 35% 30%,#c4302b,#7a100d 60%,#4d0a08);border:2px solid #fff3c2;box-shadow:0 0 10px rgba(122,16,13,.5)}
+  .k3 .cop.on path{stroke:#ffd34d}
+  .k3 .cop.gift{border:2px dashed #4d0a08}
+  .k3 .hadiah{background:rgba(77,10,8,.12);border:1px solid rgba(77,10,8,.45);color:#4d0a08}
+  .k1{background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 4px),linear-gradient(140deg,#2b2b2b,#0b0b0b 55%,#1d1d1d);color:#e9d08a;border:1.5px solid #8a7334}
+  .k1 .hd .t b{background:linear-gradient(180deg,#fff0b5,#c9a23a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .k1 .tier{background:linear-gradient(90deg,#c9a23a,#fff0b5,#c9a23a);color:#111}
+  .k1 .cop{border:1.5px solid rgba(233,208,138,.45)}
+  .k1 .cop.on{background:radial-gradient(circle,#2a2a2a,#0b0b0b);border:2px solid #e9d08a;box-shadow:0 0 10px rgba(255,214,90,.55)}
+  .k1 .cop.on path{stroke:#ffd34d;filter:drop-shadow(0 0 4px rgba(255,214,90,1))}
+  .k1 .cop.gift{border:1.5px dashed #e9d08a}
+  .k1 .hadiah{background:rgba(233,208,138,.1);border:1px solid rgba(233,208,138,.5);color:#e9d08a} .k1 .hadiah small{color:#f3ead0}
+  @media (prefers-reduced-motion:reduce){.kad::after{animation:none}}
 </style>
 <script>
 // Saiz paparan pilihan sendiri (A− / A+), disimpan dalam telefon ini
@@ -288,6 +344,10 @@ async function loadAll(force){
   if(!force && allOrders && Date.now() - allAt < 5*60000) return;
   try{ const out = await api({action:"report", from: 0, to: Date.now() + 86400000}); if(out.ok){ allOrders = out.orders || []; allAt = Date.now(); } }catch(e){}
 }
+// Tahap ahli ikut kad ke berapa: 1 Ahli · 2–3 Silver · 4–5 Gold · 6+ Black
+const TIERS = {ahli:{nama:"AHLI", c:"k2"}, silver:{nama:"SILVER", c:"k4"}, gold:{nama:"GOLD", c:"k3"}, black:{nama:"BLACK", c:"k1"}};
+const tierOf = kad => kad >= 6 ? "black" : kad >= 4 ? "gold" : kad >= 2 ? "silver" : "ahli";
+const TICK = '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>';
 // Nombor chop untuk setiap order (ikut urutan masa, tak kira Batal)
 function stampInfo(o){
   const key = phoneKey(o.telefon); if(!key || !counts(o)) return null;
@@ -297,18 +357,24 @@ function stampInfo(o){
   const mine = [...pool.values()].filter(x => phoneKey(x.telefon) === key && counts(x))
     .sort((a, b) => new Date(a.masa) - new Date(b.masa));
   const k = mine.findIndex(x => x.no === o.no) + 1; if(!k) return null;
-  const n = ((k - 1) % CARD) + 1;
-  return {k, n, full: n === CARD, total: mine.length};
+  const n = ((k - 1) % CARD) + 1, kad = Math.floor((k - 1) / CARD) + 1;
+  return {k, n, full: n === CARD, total: mine.length, kad, tier: tierOf(kad), naik: n === 1 && [2,4,6].includes(kad)};
 }
 const stampBadge = o => {
-  if(isOffline(o) && o.status === "Baru") return `<span class="stampb full">🏪 Chop di gerai · perlu sahkan</span>`;
+  if(isOffline(o) && o.status === "Baru") return `<span class="stampb full">🏪 Cop di gerai · perlu sahkan</span>`;
   const st = stampInfo(o); if(!st) return "";
-  return st.full ? `<span class="stampb full">🎁 ${CARD}/${CARD} PERCUMA 1 SET</span>` : `<span class="stampb">⭐ ${st.n}/${CARD}</span>`; };
+  return `<span class="tierb t-${st.tier}">${TIERS[st.tier].nama}</span>` +
+    (st.full ? `<span class="stampb full">🎁 ${CARD}/${CARD} PERCUMA 1 SET</span>` : `<span class="stampb">✓ ${st.n}/${CARD}</span>`); };
 function stampCard(o){
   const st = stampInfo(o); if(!st) return "";
-  let dots = ""; for(let i = 1; i <= CARD; i++) dots += `<div class="dot ${i <= st.n ? "on" : ""} ${i === CARD ? "gift" : ""}">${i <= st.n ? "✓" : i === CARD ? "🎁" : i}</div>`;
-  return `<div class="card12"><h4><span>👑 GSB Club</span><span>${st.n}/${CARD} chop</span></h4><div class="dots">${dots}</div>
-    <p>${st.full ? "🎉 Kad penuh! Beri <b>1 set PERCUMA</b>: customer pilih Set A, Set B atau Nasi Ayam Penyet." : `Lagi ${CARD - st.n} chop untuk 1 set PERCUMA.`}${!isOwner() ? " <small style='opacity:.75'>(ikut 200 order terkini)</small>" : ""}</p></div>`;
+  const T = TIERS[st.tier];
+  let cops = ""; for(let i = 1; i <= CARD; i++) cops += i === CARD && !st.full ? `<div class="cop gift">🎁</div>` : `<div class="cop ${i <= st.n ? "on" : ""}">${i <= st.n ? TICK : ""}</div>`;
+  return `<div class="kad ${T.c}">
+    <div class="hd"><img src="img/logo-clear.png" alt=""><div class="t"><b>GSB CLUB</b><small>Kad ke-${st.kad}</small></div><span class="tier">${T.nama}</span></div>
+    <div class="cops">${cops}</div>
+    <div class="ft"><div>Ahli<b>${esc(o.nama)}</b></div><div class="hadiah">🎁 12 COP = 1 SET PERCUMA<small>Set A · Set B · Nasi Ayam Penyet</small></div><div class="r">Cop<b>${st.n} / ${CARD}</b></div></div>
+  </div>
+  <p class="kadnote">${st.full ? "🎉 Kad penuh! Beri <b>1 set PERCUMA</b>: customer pilih Set A, Set B atau Nasi Ayam Penyet." : `Lagi ${CARD - st.n} cop untuk 1 set PERCUMA.`}${st.naik ? ` 🎊 Baru naik ke tahap <b>${T.nama}</b>!` : ""}${!isOwner() ? " <small style='opacity:.75'>(ikut 200 order terkini)</small>" : ""}</p>`;
 }
 // ===== Order ikut tarikh =====
 let pickDate = "", dayOrders = null;
@@ -509,14 +575,15 @@ function notifyCustomer(no, kind){
   const n = waNumber(o.telefon);
   if(!n){ if(kind === "siap") alert("Pesanan ini tiada nombor telefon pelanggan, jadi WhatsApp tidak dibuka."); return; }
   const st = stampInfo(o);
-  const kad = !st ? "" : st.full
-    ? `\n\n🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* bersama pesanan ini (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
-    : `\n\n👑 GSB Club: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} order untuk 1 set PERCUMA!`;
+  const tnm = st ? TIERS[st.tier].nama : "", naik = st && st.naik ? `\n🎊 Tahniah! Anda naik ke tahap *${tnm}*!` : "";
+  const kad = !st ? "" : naik + (st.full
+    ? `\n\n🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} cop). Anda dapat *1 SET PERCUMA* bersama pesanan ini (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
+    : `\n\n👑 GSB Club (${tnm}): *${st.n}/${CARD} cop*. Lagi ${CARD - st.n} order untuk 1 set PERCUMA!`);
   if(kind === "chop"){
     if(!st) return;
-    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Chop anda dah disahkan.\n\n` + (st.full
-      ? `🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
-      : `👑 GSB Club: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} pembelian untuk 1 set PERCUMA!`);
+    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.\n\n` + (st.naik ? `🎊 Tahniah! Anda naik ke tahap *${tnm}*!\n\n` : "") + (st.full
+      ? `🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} cop). Anda dapat *1 SET PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
+      : `👑 GSB Club (${tnm}): *${st.n}/${CARD} cop*. Lagi ${CARD - st.n} pembelian untuk 1 set PERCUMA!`);
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
   }
   const msg = kind === "siap"
