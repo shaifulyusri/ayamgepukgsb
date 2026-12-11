@@ -127,6 +127,10 @@
   .ks-ord.siap{background:#1e8e3e;border-color:#7dff9a;animation:pulseS 1.6s ease-in-out infinite}
   @keyframes pulseS{50%{box-shadow:0 0 14px rgba(125,255,154,.8)}}
   .notis{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--gold);color:var(--red-deep);font-weight:900;text-align:center;line-height:1.35;overflow-wrap:anywhere}
+  .perlu{border-radius:14px;outline:3px solid #ff5a4e!important;outline-offset:3px;animation:perlu 1.1s ease-in-out infinite}
+  input.perlu,textarea.perlu{border-color:#ff5a4e!important;outline-offset:1px}
+  @keyframes perlu{50%{outline-color:#ffd24d;box-shadow:0 0 16px rgba(255,90,78,.8)}}
+  .perlu-msg{display:block;margin-top:6px;color:#ffb4ab;font-weight:900;font-size:.85rem}
   .ulang{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.28);border:2px dashed var(--gold)}
   .ulang b{color:var(--gold);font-size:.95rem}
   .ulang p{margin:4px 0 10px;font-size:.9rem}
@@ -142,7 +146,7 @@
 <div class="awning" aria-hidden="true"></div>
 <div class="wrap">
   <header>
-    <img src="img/logo.png" alt="Logo Gerai Singgoh Betor">
+    <img src="img/logo-clear.png" alt="Logo Gerai Singgoh Betor">
     <div>
       <h1>Ayam Gepuk GSB</h1>
       <p>Ayam goreng rangup, empuk, digepuk bersama sambal pedas</p>
@@ -361,7 +365,35 @@ document.addEventListener("click", e => {
 });
 
 
+// Tandakan kotak yang belum diisi (menyala) bila tekan Hantar
+function semakKosong(){
+  document.querySelectorAll(".perlu").forEach(x => x.classList.remove("perlu"));
+  document.querySelectorAll(".perlu-msg").forEach(x => x.remove());
+  const k = [];
+  const tanda = (el, nama, msg) => { if(!el) return; el.classList.add("perlu"); k.push({el, nama});
+    if(msg) el.insertAdjacentHTML("afterend", `<span class="perlu-msg">⚠️ ${msg}</span>`); };
+  if(!MENU.sets.some(i => qty[i.id])) tanda($("#menu-sets"), "Menu", total() ? "Add-on mesti bersama set utama. Tekan + pada set." : "Pilih menu dulu (tekan +)");
+  if(!$("#nama").value.trim()) tanda($("#nama"), "Nama", "Sila isi nama");
+  const d = $("#telefon").value.replace(/\D/g, "");
+  if(d.length < 9 || d.length > 13) tanda($("#telefon"), "No. Telefon", "Sila isi No. Telefon yang betul");
+  if(!payMethod()) tanda($("#bayar"), "Cara bayaran", "Pilih cara bayaran");
+  else if(!receipt) tanda($("#receipt-box .pick"), "Bukti bayaran", "Muat naik bukti pembayaran");
+  return k;
+}
+function buangTanda(el){
+  const b = el && el.closest && el.closest(".perlu, .seg, .card");
+  [el, b].forEach(x => { if(x && x.classList && x.classList.contains("perlu")){ x.classList.remove("perlu"); const m = x.nextElementSibling; if(m && m.classList.contains("perlu-msg")) m.remove(); } });
+}
+document.addEventListener("input", e => buangTanda(e.target));
+document.addEventListener("change", e => { buangTanda(e.target); if(e.target.id === "resit") buangTanda($("#receipt-box .pick")); });
+document.addEventListener("click", e => { if(e.target.closest("#menu-sets button.plus")) buangTanda($("#menu-sets")); });
+
 $("#send").addEventListener("click", async () => {
+  const kosong = semakKosong();
+  if(kosong.length){
+    toast("Belum diisi: " + kosong.map(x => x.nama).join(", "));
+    kosong[0].el.scrollIntoView({behavior:"smooth", block:"center"}); return;
+  }
   if(total() === 0){ toast("Sila pilih menu dulu (tekan +)"); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
   if(!MENU.sets.some(i => qty[i.id])){ toast("Add-on mesti dipesan bersama set utama"); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
   const nama = $("#nama").value.trim();
