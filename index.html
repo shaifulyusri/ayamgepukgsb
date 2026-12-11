@@ -60,6 +60,13 @@
   .seg input:checked + span{background:var(--gold);color:var(--red-deep)}
   .seg input:focus-visible + span{outline:3px solid var(--cream)}
   .hidden{display:none!important}
+  .kad-setia{margin:22px 0 6px;padding:14px;border-radius:16px;background:linear-gradient(135deg,var(--red-dark),#3a0705);border:2px solid var(--gold);box-shadow:0 0 18px rgba(245,183,0,.25)}
+  .ks-top{display:flex;justify-content:space-between;color:var(--gold);font-weight:900;letter-spacing:1px}
+  .ks-dots{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
+  .ks-dots i{font-style:normal;aspect-ratio:1;border-radius:50%;border:2px dashed rgba(245,183,0,.6);display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:var(--gold-soft)}
+  .ks-dots i.g{border-style:solid;background:var(--gold);font-size:.7rem}
+  .kad-setia p{margin:0;font-size:.9rem;text-align:center}
+  .kad-setia small{opacity:.85}
   .info-note{margin-top:14px;padding:12px;border-radius:10px;background:rgba(245,183,0,.12);border:1px dashed var(--gold);font-size:.92rem;display:grid;gap:4px}
   .card.form{padding:4px 14px 16px}
   .qrbox{text-align:center;padding:16px 14px}
@@ -129,6 +136,12 @@
 
   <h2>Add On <small style="font-size:.75rem;letter-spacing:0;text-transform:none;opacity:.85;font-weight:600">(bersama set utama)</small></h2>
   <div class="card" id="menu-addons"></div>
+
+  <div class="kad-setia">
+    <div class="ks-top"><span>⭐ KAD SETIA GSB</span><span>12 chop = 🎁</span></div>
+    <div class="ks-dots" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i class="g">🎁</i></div>
+    <p>Setiap order = <b>1 chop</b>. Kumpul <b>12 chop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Pilih sendiri: Set A, Set B atau Nasi Ayam Penyet.</small><br><small>Order online: chop automatik ikut no. telefon. Beli di gerai: imbas QR Kad Setia.</small></p>
+  </div>
 
   <h2>Maklumat Pesanan</h2>
   <div class="card form">

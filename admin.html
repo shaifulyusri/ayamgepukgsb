@@ -108,6 +108,16 @@
   .search input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem;margin-bottom:10px}
   .sizebar{text-align:center;margin-top:14px;font-size:.85rem;opacity:.95}
   .sizebar button{margin-left:6px;border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:10px;padding:8px 14px;font-weight:900;font-size:1rem}
+  .stampb{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:rgba(245,183,0,.18);border:1px solid var(--gold);color:var(--gold);font-size:.75rem;font-weight:800;vertical-align:middle}
+  .stampb.full{background:var(--gold);color:var(--red-deep);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.08)}}
+  .card12{margin:10px 0;padding:12px;border-radius:14px;background:linear-gradient(135deg,var(--red-dark),#3a0705);border:2px solid var(--gold)}
+  .card12 h4{margin:0 0 8px;color:var(--gold);font-size:.95rem;display:flex;justify-content:space-between}
+  .card12 .dots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .card12 .dot{aspect-ratio:1;border-radius:50%;border:2px dashed rgba(245,183,0,.6);display:flex;align-items:center;justify-content:center;font-size:1rem}
+  .card12 .dot.on{border:2px solid var(--gold);background:var(--gold);color:var(--red-deep);font-weight:900}
+  .card12 .dot.gift{border-style:solid}
+  .card12 p{margin:8px 0 0;font-size:.85rem;font-weight:700}
   .datebar{display:flex;gap:6px;margin-bottom:10px}
   .datebar button{flex-shrink:0;width:44px;border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:12px;font-size:1.2rem;font-weight:900}
   .datebar #d-clear{background:var(--gold);color:var(--red-deep)}
@@ -267,6 +277,39 @@ function checkNew(list){
   }
   seen = new Set(nos);
 }
+// ===== Kad Setia: 1 order = 1 chop, 12 chop = 1 set PERCUMA =====
+const CARD = 12;
+let allOrders = null, allAt = 0;
+const isOffline = o => String(o.nota || "").startsWith("🏪 CHOP OFFLINE");
+const counts = x => x.status !== "Batal" && (!isOffline(x) || x.status === "Diambil");   // chop offline dikira selepas disahkan
+const phoneKey = t => { let d = String(t||"").replace(/\D/g, ""); if(d.startsWith("60")) d = "0" + d.slice(2); return d.length >= 9 ? d : ""; };
+async function loadAll(force){
+  if(!isOwner()) return;
+  if(!force && allOrders && Date.now() - allAt < 5*60000) return;
+  try{ const out = await api({action:"report", from: 0, to: Date.now() + 86400000}); if(out.ok){ allOrders = out.orders || []; allAt = Date.now(); } }catch(e){}
+}
+// Nombor chop untuk setiap order (ikut urutan masa, tak kira Batal)
+function stampInfo(o){
+  const key = phoneKey(o.telefon); if(!key || !counts(o)) return null;
+  const pool = new Map();
+  [allOrders || [], orders, dayOrders || []].forEach(list => list.forEach(x => pool.set(x.no, x)));
+  pool.set(o.no, o);
+  const mine = [...pool.values()].filter(x => phoneKey(x.telefon) === key && counts(x))
+    .sort((a, b) => new Date(a.masa) - new Date(b.masa));
+  const k = mine.findIndex(x => x.no === o.no) + 1; if(!k) return null;
+  const n = ((k - 1) % CARD) + 1;
+  return {k, n, full: n === CARD, total: mine.length};
+}
+const stampBadge = o => {
+  if(isOffline(o) && o.status === "Baru") return `<span class="stampb full">🏪 Chop di gerai · perlu sahkan</span>`;
+  const st = stampInfo(o); if(!st) return "";
+  return st.full ? `<span class="stampb full">🎁 ${CARD}/${CARD} PERCUMA 1 SET</span>` : `<span class="stampb">⭐ ${st.n}/${CARD}</span>`; };
+function stampCard(o){
+  const st = stampInfo(o); if(!st) return "";
+  let dots = ""; for(let i = 1; i <= CARD; i++) dots += `<div class="dot ${i <= st.n ? "on" : ""} ${i === CARD ? "gift" : ""}">${i <= st.n ? "✓" : i === CARD ? "🎁" : i}</div>`;
+  return `<div class="card12"><h4><span>⭐ Kad Setia GSB</span><span>${st.n}/${CARD} chop</span></h4><div class="dots">${dots}</div>
+    <p>${st.full ? "🎉 Kad penuh! Beri <b>1 set PERCUMA</b>: customer pilih Set A, Set B atau Nasi Ayam Penyet." : `Lagi ${CARD - st.n} chop untuk 1 set PERCUMA.`}${!isOwner() ? " <small style='opacity:.75'>(ikut 200 order terkini)</small>" : ""}</p></div>`;
+}
 // ===== Order ikut tarikh =====
 let pickDate = "", dayOrders = null;
 const ymd = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
@@ -345,6 +388,7 @@ async function load(){
     $("#stats").classList.toggle("two", !isOwner());
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     if(pickDate) await loadDay();
+    await loadAll(false);
     show("app"); render();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
@@ -379,7 +423,7 @@ function render(){
     return `<div class="order" data-s="${esc(o.status)}" data-open="${esc(o.no)}">
       <div class="main">
         <div class="top"><span class="no">${esc(o.no)}<span class="badge ${esc(o.status)}">${esc(o.status)}</span></span><span class="time">${esc(fmt(o.masa))}</span></div>
-        <div class="nama">${esc(o.nama)}${o.telefon ? ` <small style="opacity:.8;font-weight:600">· ${esc(o.telefon)}</small>` : ""}</div>
+        <div class="nama">${esc(o.nama)}${o.telefon ? ` <small style="opacity:.8;font-weight:600">· ${esc(o.telefon)}</small>` : ""}${stampBadge(o)}</div>
         <div class="items">${esc(o.pesanan)}</div>
         ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
         <div class="total">${rm(o.jumlah)}</div>
@@ -393,6 +437,8 @@ function render(){
 
 function statusButtons(o){
   const n = esc(o.no);
+  if(isOffline(o) && o.status === "Baru")
+    return `<button class="siap" data-no="${n}" data-s="Diambil" data-chop="1">✔ Sahkan chop</button><button class="batal" data-no="${n}" data-s="Batal">✖ Tolak</button>`;
   const next = o.status === "Baru" ? `<button class="siap" data-no="${n}" data-s="Siap">✔ Siap</button>`
              : o.status === "Siap" ? `<button class="diambil" data-no="${n}" data-s="Diambil">✔ Dah diambil</button>`
              : `<button class="baru" data-no="${n}" data-s="Baru">↺ Tanda baru</button>`;
@@ -449,8 +495,19 @@ function notifyCustomer(no, kind){
   const o = findOrder(no); if(!o) return;
   const n = waNumber(o.telefon);
   if(!n){ if(kind === "siap") alert("Pesanan ini tiada nombor telefon pelanggan, jadi WhatsApp tidak dibuka."); return; }
+  const st = stampInfo(o);
+  const kad = !st ? "" : st.full
+    ? `\n\n🎉 *TAHNIAH!* Kad Setia anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* bersama pesanan ini (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
+    : `\n\n⭐ Kad Setia GSB: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} order untuk 1 set PERCUMA!`;
+  if(kind === "chop"){
+    if(!st) return;
+    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Chop anda dah disahkan.\n\n` + (st.full
+      ? `🎉 *TAHNIAH!* Kad Setia anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
+      : `⭐ Kad Setia GSB: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} pembelian untuk 1 set PERCUMA!`);
+    window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
+  }
   const msg = kind === "siap"
-    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}\n\nSila ambil di Gerai Singgoh Betor. Terima kasih! 🙏`
+    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\nSila ambil di Gerai Singgoh Betor. Terima kasih! 🙏`
     : `Salam ${o.nama}, berkenaan pesanan ${o.no} anda di Gerai Singgoh Betor:`;
   window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, "_blank");
 }
@@ -468,6 +525,7 @@ async function openDetail(no){
     <div class="items">${esc(o.pesanan)}</div>
     ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
     <div class="total">${rm(o.jumlah)}</div>
+    ${stampCard(o)}
     ${isOwner() ? `<div class="acts">${statusButtons(o)}${o.telefon ? `<button class="dl" data-wa="${esc(o.no)}">💬 WhatsApp pelanggan</button>` : ""}</div>
       <div class="acts">
         <button class="dl" data-dl="img">⬇ Gambar</button>
@@ -703,6 +761,7 @@ document.addEventListener("click", e => {
   const t = e.target;
   const sb = t.closest("button[data-no][data-s]");
   if(sb){ e.stopPropagation(); if(!isOwner()) return;
+    if(sb.dataset.chop){ setStatus(sb.dataset.no, sb.dataset.s); notifyCustomer(sb.dataset.no, "chop"); return; }
     if(sb.dataset.s === "Siap") notifyCustomer(sb.dataset.no, "siap");
     setStatus(sb.dataset.no, sb.dataset.s); return; }
   const wa = t.closest("button[data-wa]"); if(wa){ notifyCustomer(wa.dataset.wa, "chat"); return; }
