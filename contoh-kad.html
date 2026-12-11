@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Contoh Kad GSB Club</title><style>
+  :root{--red:#8c1714;--red-dark:#6a0f0d;--red-deep:#4d0a08;--gold:#f5b700;--cream:#fff7ea;
+        --baru:#f5b700;--siap:#3fa7ff;--diambil:#25d366;--batal:#9a9a9a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--red);color:var(--cream);line-height:1.4;min-height:calc(var(--vh, 1vh) * 100)}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:640px;margin:0 auto;padding:0 14px 40px}
+  header{position:sticky;top:0;z-index:5;background:var(--red-deep);border-bottom:3px solid var(--gold);padding:10px 14px}
+  header .row{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px}
+  header h1{font-size:1.05rem;font-weight:900;flex:1;text-transform:uppercase;letter-spacing:.5px;min-width:0}
+  header h1 small{display:block;font-size:.72rem;font-weight:600;text-transform:none;letter-spacing:0;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header button{background:none;border:2px solid var(--gold);color:var(--gold);border-radius:10px;padding:7px 10px;font-weight:700;flex-shrink:0}
+  header h1{overflow:hidden}
+  div.tabs{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible}
+  div.tabs button{padding:8px 2px;font-size:.8rem;min-width:0}
+  @media (max-width:420px){
+    header .row{gap:5px}
+    header h1{font-size:.85rem;letter-spacing:0;line-height:1.15}
+    header button{padding:6px 7px;font-size:.85rem}
+    header .logo3d{width:40px}
+  }
+  .nav{display:flex;gap:8px;margin:14px 0 0}
+  .nav button{flex:1;padding:11px;border-radius:12px;border:2px solid var(--gold);background:transparent;color:var(--cream);font-weight:900}
+  .nav button.on{background:var(--gold);color:var(--red-deep)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+  .stats.two{grid-template-columns:repeat(2,1fr)}
+  .shop{display:block;width:100%;margin:12px 0 0;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;color:#fff;background:#1e8e3e}
+  .shop.off{background:#b3261e}
+  .shop.unk{background:#666}
+  .shop small{display:block;font-weight:600;font-size:.78rem;opacity:.9}
+  .stat{background:var(--red-dark);border:2px solid var(--gold);border-radius:12px;padding:10px;text-align:center;color:var(--cream)}
+  .stat b{display:block;font-size:1.35rem;color:var(--gold);font-weight:900}
+  .stat small{font-size:.75rem;opacity:.85}
+  button.stat{width:100%;position:relative}
+  button.stat::after{content:"›";position:absolute;right:8px;top:6px;color:var(--gold);font-weight:900}
+  .tabs,.seg{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+  .tabs button,.seg button{flex-shrink:0;border:2px solid var(--gold);background:transparent;color:var(--cream);border-radius:999px;padding:7px 14px;font-weight:700;font-size:.88rem}
+  .seg button{flex:1}
+  .tabs button.on,.seg button.on{background:var(--gold);color:var(--red-deep)}
+  .order{background:var(--red-dark);border-radius:14px;padding:12px;margin-bottom:10px;border-left:6px solid var(--baru);display:flex;gap:12px;cursor:pointer}
+  .order[data-s="Siap"]{border-left-color:var(--siap)}
+  .order[data-s="Diambil"]{border-left-color:var(--diambil);opacity:.8}
+  .order[data-s="Batal"]{border-left-color:var(--batal);opacity:.55}
+  .order .main{flex:1;min-width:0}
+  .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .no{font-weight:900;color:var(--gold)}
+  .time{font-size:.78rem;opacity:.8;white-space:nowrap}
+  .nama{font-weight:800;font-size:1.05rem;margin-top:2px}
+  .items{white-space:pre-line;font-size:.92rem;margin-top:4px}
+  .nota{font-size:.85rem;margin-top:4px;background:rgba(245,183,0,.12);border-radius:8px;padding:4px 8px}
+  .total{font-weight:900;color:var(--gold);margin-top:6px;font-size:1.05rem}
+  .proof{width:84px;flex-shrink:0;text-align:center}
+  .proof img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:2px solid var(--gold);background:#fff;display:block}
+  .proof small{font-size:.7rem;opacity:.8}
+  .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .acts button{border:0;border-radius:8px;padding:9px 12px;font-weight:800;font-size:.86rem;color:#1b0503}
+  .acts .siap{background:var(--siap)} .acts .diambil{background:var(--diambil)} .acts .baru{background:var(--baru)}
+  .acts .batal{background:transparent;color:var(--cream);border:1px solid rgba(255,255,255,.4)}
+  .acts .dl{background:var(--cream)} .acts .del{background:#ff5a4e;color:#fff}
+  .badge{display:inline-block;font-size:.72rem;font-weight:900;padding:2px 8px;border-radius:999px;color:#1b0503;background:var(--baru);margin-left:6px;vertical-align:middle}
+  .badge.Siap{background:var(--siap)} .badge.Diambil{background:var(--diambil)} .badge.Batal{background:var(--batal)}
+  .empty,.msg{text-align:center;opacity:.85;padding:30px 10px}
+  /* Jualan */
+  .period{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .period button{width:44px;height:44px;border-radius:12px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-size:1.3rem;font-weight:900}
+  .period button:disabled{opacity:.3}
+  .period .label{flex:1;text-align:center;font-weight:900;font-size:1rem}
+  .card{background:var(--red-dark);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:12px}
+  .card h3{color:var(--gold);font-size:.95rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{padding:7px 4px;text-align:left;border-bottom:1px solid rgba(245,183,0,.25)}
+  th{color:var(--gold);font-size:.8rem;text-transform:uppercase}
+  td.r,th.r{text-align:right}
+  tr.sum td{font-weight:900;color:var(--gold);border-bottom:0}
+  tr.click{cursor:pointer} tr.click:active{background:rgba(255,255,255,.06)}
+  .bar{height:6px;border-radius:3px;background:var(--gold);margin-top:3px}
+  .exports{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .exports button{padding:12px 6px;border-radius:12px;border:0;background:var(--cream);color:var(--red-deep);font-weight:900}
+  /* Login */
+  .login{max-width:340px;margin:60px auto;text-align:center;background:var(--red-dark);border:2px solid var(--gold);border-radius:16px;padding:24px 18px}
+  .login h2{color:var(--gold);margin-bottom:12px}
+  .login input{width:100%;padding:14px;border-radius:10px;border:0;font-size:1.3rem;text-align:center;letter-spacing:6px;background:var(--cream)}
+  .login button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:10px;background:var(--gold);color:var(--red-deep);font-weight:900;font-size:1rem}
+  .login .install{background:transparent;border:2px solid var(--gold);color:var(--gold)}
+  .err{color:var(--gold);margin-top:10px;min-height:1.3em;font-weight:700}
+  /* Butiran resit */
+  .modal{position:fixed;inset:0;background:rgba(20,3,2,.9);z-index:30;overflow-y:auto;padding:16px}
+  .modal .box{max-width:520px;margin:0 auto;background:var(--red-dark);border:2px solid var(--gold);border-radius:16px;padding:16px}
+  .modal .big{width:100%;border-radius:10px;background:#fff;margin-top:12px;min-height:120px;display:block}
+  .modal.staff .big{pointer-events:none;-webkit-touch-callout:none;user-select:none}
+  .modal .close{display:block;width:100%;margin-top:12px;padding:12px;border-radius:10px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:900}
+  .neworder{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1e8e3e;color:#fff;font-weight:900;padding:14px 20px;border-radius:14px;z-index:45;box-shadow:0 6px 18px rgba(0,0,0,.5);text-align:center;animation:pop .4s ease}
+  @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+  .search input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem;margin-bottom:10px}
+  .sizebar{text-align:center;margin-top:14px;font-size:.85rem;opacity:.95}
+  .sizebar button{margin-left:6px;border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:10px;padding:8px 14px;font-weight:900;font-size:1rem}
+  .stampb{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:rgba(245,183,0,.18);border:1px solid var(--gold);color:var(--gold);font-size:.75rem;font-weight:800;vertical-align:middle}
+  .stampb.full{background:var(--gold);color:var(--red-deep);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.08)}}
+  .card12{margin:10px 0;padding:12px;border-radius:14px;background:linear-gradient(135deg,var(--red-dark),#3a0705);border:2px solid var(--gold)}
+  .card12 h4{margin:0 0 8px;color:var(--gold);font-size:.95rem;display:flex;justify-content:space-between}
+  .card12 .dots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .card12 .dot{aspect-ratio:1;border-radius:50%;border:2px dashed rgba(245,183,0,.6);display:flex;align-items:center;justify-content:center;font-size:1rem}
+  .card12 .dot.on{border:2px solid var(--gold);background:var(--gold);color:var(--red-deep);font-weight:900}
+  .card12 .dot.gift{border-style:solid}
+  .card12 p{margin:8px 0 0;font-size:.85rem;font-weight:700}
+  .datebar{display:flex;gap:6px;margin-bottom:10px}
+  .datebar button{flex-shrink:0;width:44px;border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:12px;font-size:1.2rem;font-weight:900}
+  .datebar #d-clear{background:var(--gold);color:var(--red-deep)}
+  .dpick{flex:1;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--gold);border-radius:12px;padding:10px;font-weight:800;color:var(--cream);background:var(--red-dark)}
+  .dpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .dsum{background:rgba(0,0,0,.25);border:1px dashed var(--gold);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700;text-align:center}
+  .busy{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:var(--red-deep);font-weight:900;padding:12px 18px;border-radius:12px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+  .hidden{display:none!important}
+  /* Logo hidup: terapung 3D, bercahaya, kilauan */
+  .logo3d{position:relative;width:54px;flex-shrink:0;animation:float3d 3.6s ease-in-out infinite;transform-style:preserve-3d}
+  .logo3d img{width:100%;display:block;animation:glow 2.4s ease-in-out infinite}
+  .logo3d::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) no-repeat;background-size:250% 100%;
+    -webkit-mask:url(img/logo-clear.png) center/contain no-repeat;mask:url(img/logo-clear.png) center/contain no-repeat;animation:shine 3.5s ease-in-out infinite}
+  .login .logo3d{width:150px;margin:0 auto 14px}
+  @keyframes float3d{0%,100%{transform:perspective(400px) translateY(0) rotateY(-16deg) rotateX(5deg)}50%{transform:perspective(400px) translateY(-4px) rotateY(16deg) rotateX(-5deg)}}
+  @keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,210,77,.45)) drop-shadow(0 4px 4px rgba(0,0,0,.45))}50%{filter:drop-shadow(0 0 12px rgba(255,214,90,1)) drop-shadow(0 4px 4px rgba(0,0,0,.45))}}
+  @keyframes shine{0%,30%{background-position:150% 0}70%,100%{background-position:-60% 0}}
+  @media (prefers-reduced-motion:reduce){.logo3d,.logo3d img,.logo3d::after{animation:none}}
+
+.lbl{color:var(--gold);font-weight:900;margin:18px 0 8px;font-size:1rem;text-transform:uppercase;letter-spacing:1px}
+.ribbon{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:.78rem;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-bottom:6px}
+.order.club{position:relative;overflow:hidden}
+.order.club::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%) no-repeat;background-size:250% 100%;animation:shineC 3.5s ease-in-out infinite}
+@keyframes shineC{0%,40%{background-position:150% 0}100%{background-position:-60% 0}}
+/* A: Emas */
+.order.clubA{background:linear-gradient(135deg,#ffe58a,#f5b700 50%,#c98a00);color:#3a0705;border-left:0;border:2px solid #fff1b8;box-shadow:0 0 14px rgba(245,183,0,.55)}
+.order.clubA .no,.order.clubA .total{color:#6a0f0d}
+.order.clubA .ribbon{background:#4d0a08;color:var(--gold)}
+.order.clubA .nota{background:rgba(77,10,8,.12)}
+.order.clubA .acts .batal{color:#4d0a08;border-color:#4d0a08}
+.order.clubA .proof img{border-color:#4d0a08}
+/* B: Hitam + tepi emas */
+.order.clubB{background:radial-gradient(circle at 85% 0,rgba(245,183,0,.25),transparent 55%),linear-gradient(135deg,#21100a,#0d0503);border-left:0;border:2px solid var(--gold);box-shadow:0 0 14px rgba(245,183,0,.45)}
+.order.clubB .ribbon{background:var(--gold);color:#21100a}
+.order.clubB .nama{color:#ffe7a3}
+.mini{display:flex;gap:3px;margin-top:6px}
+.mini i{width:13px;height:13px;border-radius:50%;border:1.5px dashed rgba(245,183,0,.7)}
+.mini i.on{background:var(--gold);border:1.5px solid var(--gold)}
+.order.clubA .mini i{border-color:#6a0f0d}.order.clubA .mini i.on{background:#6a0f0d}
+</style></head><body><div class="wrap">
+<div class="lbl">Order biasa (kekal sama)</div><div class="order" data-s="Baru"><div class="main">
+<div class="top"><span class="no">GSB-1112-0041<span class="badge">Baru</span></span><span class="time">11 Dis, 07:25 PM</span></div>
+<div class="nama">Hafiz <small style="opacity:.8;font-weight:600">· 0198765432</small><span class="stampb">⭐ 3/12</span></div>
+<div class="items">2 x Set B Ayam Gepuk
+1 x Sambal</div>
+<div class="nota">📝 ⏰ Ambil: 7:45 PM · 💳 DuitNow QR</div>
+<div class="total">RM26.00</div>
+<div class="acts"><button class="siap">Siap</button><button class="batal">Batal</button></div>
+</div><div class="proof"><img src="img/icon.png"><small>Bukti bayaran</small></div></div>
+<div class="lbl">Gaya A · Emas penuh</div><div class="order club clubA" data-s="Baru"><div class="main"><div class="ribbon">👑 GSB Club · chop di gerai</div>
+<div class="top"><span class="no">GSB-1112-0042<span class="badge">Baru</span></span><span class="time">11 Dis, 07:30 PM</span></div>
+<div class="nama">Aisyah <small style="opacity:.8;font-weight:600">· 0123456789</small></div>
+<div class="items">1 x Set A Ayam Gepuk</div>
+<div class="mini"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div><div style="font-size:.8rem;font-weight:800;margin-top:3px">8/12 chop</div>
+<div class="acts"><button class="diambil">✔ Sahkan chop</button><button class="batal">✖ Tolak</button></div>
+</div><div class="proof"><img src="img/icon.png"><small>Gambar</small></div></div>
+<div class="lbl">Gaya B · Hitam + tepi emas</div><div class="order club clubB" data-s="Baru"><div class="main"><div class="ribbon">👑 GSB Club · chop di gerai</div>
+<div class="top"><span class="no">GSB-1112-0042<span class="badge">Baru</span></span><span class="time">11 Dis, 07:30 PM</span></div>
+<div class="nama">Aisyah <small style="opacity:.8;font-weight:600">· 0123456789</small></div>
+<div class="items">1 x Set A Ayam Gepuk</div>
+<div class="mini"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div><div style="font-size:.8rem;font-weight:800;margin-top:3px">8/12 chop</div>
+<div class="acts"><button class="diambil">✔ Sahkan chop</button><button class="batal">✖ Tolak</button></div>
+</div><div class="proof"><img src="img/icon.png"><small>Gambar</small></div></div>
+</div></body></html>
