@@ -528,7 +528,6 @@ function openJadual(){
 async function saveJadual(){
   const buka = jamVal("j-buka"), tutup = jamVal("j-tutup"), on = $("#j-on").checked;
   const cuti = [...$("#j-cuti").querySelectorAll("button.on")].map(x => x.dataset.hari);
-  if(cuti.length === 7){ alert("Tak boleh cuti semua 7 hari. Buang sekurang-kurangnya satu hari."); return; }
   if(on && buka === tutup && !confirm("Waktu buka & tutup sama = kedai buka 24 jam. Teruskan?")) return;
   busy("Menyimpan…");
   try{
