@@ -72,6 +72,9 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const d = JSON.parse(e.postData.contents);
+    const closed = PropertiesService.getScriptProperties().getProperty("closed") === "1";
+    if (d.action === "shop") return json({ ok: true, open: !closed });
+    if (closed) return json({ ok: false, closed: true, error: "Kedai tutup" });
     const nama = clean_(d.nama, 60);
     const nota = clean_(d.nota, 300);
     const telefon = String(d.telefon || "").replace(/[^\d+]/g, "").slice(0, 15);
@@ -143,6 +146,11 @@ function doGet(e) {
     else return json({ ok: false, error: "Sasaran tidak sah" });
     return json({ ok: true });
   }
+  if (p.action === "setopen") {
+    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner" });
+    props.setProperty("closed", p.open === "1" ? "0" : "1");
+    return json({ ok: true, open: p.open === "1" });
+  }
   const sh = sheet_();
 
   if (p.action === "img") {
@@ -188,7 +196,7 @@ function doGet(e) {
     return json({ ok: false, error: "Pesanan tak dijumpai" });
   }
 
-  const base = { ok: true, user: who.name, role: who.role, prices: PRICES };
+  const base = { ok: true, user: who.name, role: who.role, prices: PRICES, open: props.getProperty("closed") !== "1" };
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));
   const toObj = function (r) {

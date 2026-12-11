@@ -79,6 +79,8 @@
   .bar .wrap{display:flex;align-items:center;gap:12px;padding:0}
   .total small{display:block;font-size:.75rem;opacity:.8}
   .total b{font-size:1.45rem;color:var(--gold);font-weight:900}
+  .closed{background:#b3261e;color:#fff;font-weight:900;text-align:center;padding:14px;border-radius:12px;margin:12px 0;font-size:1.05rem}
+  .send:disabled{background:#888;cursor:not-allowed}
   .send{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;border:0;border-radius:12px;padding:14px 10px;font:inherit;font-weight:900;font-size:1rem;cursor:pointer}
   .send.empty{background:#4f8f63}
   .send:active{background:var(--green-dark)}
@@ -100,6 +102,7 @@
       <p>Ayam goreng rangup, empuk, digepuk bersama sambal pedas</p>
     </div>
   </header>
+  <div class="closed" id="closed" hidden>🔴 Kedai TUTUP sekarang.<br><small style="font-weight:600">Order tak boleh dibuat. Sila cuba lagi nanti.</small></div>
 
   <img class="banner" src="img/banner.jpg" alt="Ayam Gepuk GSB, RM10 — set nasi, ayam dan sambal">
 
@@ -242,13 +245,14 @@ $("#send").addEventListener("click", async () => {
       const res = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"},
         body: JSON.stringify({nama, telefon, nota, items, image})});
       const out = await res.json();
+      if(out.closed){ shopClosed(); return; }
       if(!out.ok) throw new Error(out.error || "Gagal");
       msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}`;
       window.location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
     }catch(err){
       toast("Tak dapat simpan bukti. Pesanan dihantar, sila lampirkan bukti dalam chat.");
       fallback(msg + `\n(Bukti pembayaran akan dihantar dalam chat)`);
-    }finally{ btn.disabled = false; btn.innerHTML = old; }
+    }finally{ if($("#closed").hidden){ btn.disabled = false; btn.innerHTML = old; } }
     return;
   }
   msg += `\n(Bukti pembayaran dilampirkan)`;
@@ -302,6 +306,13 @@ $("#resit").addEventListener("change", async e => {
 });
 
 let toastT;
+function shopClosed(){
+  $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup";
+  $("#closed").scrollIntoView({behavior:"smooth",block:"center"});
+}
+// Semak kedai buka atau tutup
+if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
+  .then(r => r.json()).then(o => { if(o && o.open === false){ $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup"; } }).catch(()=>{});
 function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2500); }
 if(API_URL) document.querySelector(".qrbox p.first").remove();
 // Sementara sistem belum disambungkan: pautan untuk owner memasang sistem

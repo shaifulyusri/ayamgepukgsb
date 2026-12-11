@@ -29,6 +29,10 @@
   .nav button.on{background:var(--gold);color:var(--red-deep)}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
   .stats.two{grid-template-columns:repeat(2,1fr)}
+  .shop{display:block;width:100%;margin:12px 0 0;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;color:#fff;background:#1e8e3e}
+  .shop.off{background:#b3261e}
+  .shop.unk{background:#666}
+  .shop small{display:block;font-weight:600;font-size:.78rem;opacity:.9}
   .stat{background:var(--red-dark);border:2px solid var(--gold);border-radius:12px;padding:10px;text-align:center;color:var(--cream)}
   .stat b{display:block;font-size:1.35rem;color:var(--gold);font-weight:900}
   .stat small{font-size:.75rem;opacity:.85}
@@ -127,6 +131,7 @@
     <button id="logout">Keluar</button>
   </div></header>
   <div class="wrap">
+    <button id="shopbtn" class="shop unk hidden" type="button"></button>
     <div class="nav owner-only hidden">
       <button data-view="orders" class="on">📋 Pesanan</button>
       <button data-view="sales">📊 Jualan</button>
@@ -187,6 +192,14 @@ const rm = n => "RM" + Number(n||0).toLocaleString("ms-MY",{minimumFractionDigit
 const rm2 = n => "RM" + Number(n||0).toFixed(2);
 let PIN = localStorage.getItem("gsb_pin") || "";
 let ROLE = "staff", USER = "", PRICES = {};
+let SHOP = null;
+function renderShop(){
+  const b = $("#shopbtn"); b.classList.remove("hidden","off","unk");
+  if(SHOP === null){ b.classList.add("unk"); b.innerHTML = "⚙️ Butang Buka/Tutup kedai<small>Perlu kemas kini sistem dulu</small>"; return; }
+  if(!SHOP) b.classList.add("off");
+  b.innerHTML = (SHOP ? "🟢 Kedai BUKA" : "🔴 Kedai TUTUP") +
+    `<small>${SHOP ? "Customer boleh order" : "Customer tak boleh order"}${isOwner() ? " · tekan untuk " + (SHOP ? "TUTUP" : "BUKA") : ""}</small>`;
+}
 let orders = [], filter = "aktif", timer, view = "orders";
 const isOwner = () => ROLE === "owner";
 
@@ -217,6 +230,7 @@ async function load(){
     $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf · lihat sahaja"})`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
+    SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     show("app"); render();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 30 saat";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
@@ -579,6 +593,17 @@ document.addEventListener("click", e => {
   const x = t.closest(".exports button"); if(x){ exportReport(x.dataset.x); return; }
 });
 $("#s-sales").onclick = () => { period = "day"; anchor = new Date(); $$(".seg button").forEach(x => x.classList.toggle("on", x.dataset.p === "day")); setView("sales"); };
+$("#shopbtn").onclick = async () => {
+  if(SHOP === null){ alert("Butang ini perlu kemas kini sistem Google (Apps Script) dulu."); return; }
+  if(!isOwner()) return;
+  if(!confirm(SHOP ? "TUTUP kedai? Customer tak boleh order." : "BUKA kedai? Customer boleh order semula.")) return;
+  try{
+    const out = await api({action:"setopen", open: SHOP ? "0" : "1"});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    if(typeof out.open !== "boolean"){ SHOP = null; renderShop(); alert("Perlu kemas kini sistem Google (Apps Script) dulu."); return; }
+    SHOP = out.open; renderShop();
+  }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
+};
 $("#pinbtn").onclick = async () => {
   const target = confirm("Tekan OK untuk tetapkan PIN STAF.\nTekan Cancel untuk tukar PIN OWNER anda.") ? "staff" : "owner";
   const np = prompt(target === "staff" ? "PIN Staf baru (6 nombor atau lebih):" : "PIN Owner baru (6 nombor atau lebih):");

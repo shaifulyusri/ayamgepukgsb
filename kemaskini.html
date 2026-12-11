@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kemas Kini Sistem GSB</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#8c1714;color:#fff7ea;margin:0;padding:18px;line-height:1.5;font-size:1.05rem}
+  .w{max-width:520px;margin:auto}
+  h1{color:#f5b700;font-size:1.3rem;margin:4px 0 14px}
+  .step{background:#6a0f0d;border:2px solid #f5b700;border-radius:14px;padding:14px;margin-bottom:12px}
+  .n{display:inline-block;background:#f5b700;color:#4d0a08;border-radius:50%;width:28px;height:28px;text-align:center;line-height:28px;margin-right:6px;font-weight:900}
+  button,a.btn{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:15px;border:0;border-radius:12px;background:#f5b700;color:#4d0a08;font-weight:900;font-size:1.05rem;text-align:center;text-decoration:none;cursor:pointer}
+  #msg{font-weight:900;margin-top:8px;min-height:1.2em}
+  b.y{color:#ffd24d}
+</style>
+</head>
+<body><div class="w">
+<h1>🔄 Kemas Kini Sistem GSB</h1>
+<div class="step"><span class="n">1</span>Tekan butang ni.
+  <button id="copy">📋 Salin Kod Baru</button>
+  <div id="msg"></div>
+</div>
+<div class="step"><span class="n">2</span>Buka projek Apps Script kau.
+  <a class="btn" href="https://script.google.com/home" target="_blank" rel="noopener">Buka Apps Script</a>
+</div>
+<div class="step"><span class="n">3</span>Dalam kod lama: tekan lama → <b class="y">Select all</b> → <b class="y">Paste</b>. Kemudian tekan 💾 <b class="y">Save</b>.</div>
+<div class="step"><span class="n">4</span>Tekan <b class="y">Deploy</b> → <b class="y">Manage deployments</b> → ✏️ (pensel) → Version: <b class="y">New version</b> → <b class="y">Deploy</b>.</div>
+<div class="step"><span class="n">5</span>Siap! Link tak berubah. Tak perlu hantar apa-apa kepada Claude.</div>
+</div>
+<script>
+document.getElementById("copy").onclick = async () => {
+  const m = document.getElementById("msg");
+  try{
+    const code = await (await fetch("apps-script/Code.gs", {cache: "no-store"})).text();
+    await navigator.clipboard.writeText(code);
+    m.style.color = "#7dff9a"; m.textContent = "✅ Dah disalin! Pergi ke langkah 2.";
+  }catch(e){ m.style.color = "#ffd24d"; m.textContent = "Tak dapat salin. Tekan sekali lagi."; }
+};
+</script>
+</body>
+</html>
