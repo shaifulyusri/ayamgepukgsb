@@ -668,7 +668,7 @@ function notifyCustomer(no, kind){
 async function openDetail(no){
   const o = findOrder(no); if(!o) return;
   const id = driveId(o);
-  $("#dbox").dataset.no = no;
+  $("#dbox").dataset.no = no; $("#dbox").dataset.member = "";
   $("#detail").classList.toggle("staff", !isOwner());
   $("#dbox").innerHTML = `
     <div class="top"><span class="no">${esc(o.no)}<span class="badge ${esc(o.status)}">${esc(o.status)}</span></span><span class="time">${esc(fmt(o.masa))}</span></div>
@@ -975,6 +975,10 @@ function renderClub(){
         ${isOffline(o) ? `<button data-no="${esc(o.no)}" data-s="Diambil" data-chop="1">✔ Sahkan</button>` : `<button data-terima="${esc(o.no)}">👑 Terima</button>`}</div>`).join("")
         : `<p style="opacity:.8">Tiada permintaan cop.</p>`}
     </div>
+    <div class="card"><h3>👥 Ahli GSB Club (${memberList().length})</h3>
+      <input id="ahli-cari" type="search" placeholder="🔍 Cari nama / no. telefon ahli" autocomplete="off" value="${esc(ahliQ)}">
+      <div id="ahli-list" style="margin-top:6px">${ahliRows()}</div>
+    </div>
     <div class="card"><h3>📊 Cop bulan ini ikut siapa sahkan</h3>
       ${Object.keys(byWho).length ? `<table><thead><tr><th>Nama</th><th class="r">Kali</th><th class="r">Cop</th></tr></thead><tbody>
         ${Object.entries(byWho).sort((a, b) => b[1].cop - a[1].cop).map(([w, v]) => `<tr><td>${esc(w)}</td><td class="r">${v.n}</td><td class="r">${v.cop}</td></tr>`).join("")}</tbody></table>`
@@ -997,6 +1001,7 @@ function renderClub(){
   localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
 }
 function clubClick(t){
+  const am = t.closest("[data-ahli]"); if(am && !t.closest("button")){ openMember(am.dataset.ahli); return true; }
   const b = t.closest("button"); if(!b) return false;
   if(b.dataset.addcop){ addCop(); return true; }
   if(b.dataset.addstaff){ addStaff(); return true; }
@@ -1004,9 +1009,9 @@ function clubClick(t){
   if(b.dataset.ownerpin){ ownerPin(); return true; }
   return false;
 }
-async function addCop(){
-  const nama = (prompt("Nama customer:") || "").trim(); if(!nama) return;
-  const telefon = (prompt("No. telefon customer (WhatsApp):") || "").trim(); if(!telefon) return;
+async function addCop(pre){
+  const nama = (prompt("Nama customer:", pre ? pre.nama : "") || "").trim(); if(!nama) return;
+  const telefon = (prompt("No. telefon customer (WhatsApp):", pre ? pre.telefon : "") || "").trim(); if(!telefon) return;
   if(phoneKey(telefon).length < 9){ alert("No. telefon tidak sah"); return; }
   const bil = Number(prompt("Berapa cop? (1 set = 1 cop)", "1")); if(!(bil >= 1 && bil <= 24)){ alert("Bilangan cop 1 hingga 24"); return; }
   if(!confirm(`Tambah ${bil} cop untuk ${nama} (${telefon})?`)) return;
@@ -1050,6 +1055,64 @@ async function ownerPin(){
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
 }
 
+// ===== Senarai ahli GSB Club (ikut no. telefon) =====
+let ahliQ = "";
+function memberList(){
+  const all = [...new Map([...(allOrders || []), ...orders].map(o => [o.no, o])).values()].sort((a, b) => new Date(a.masa) - new Date(b.masa));
+  const map = new Map();
+  all.forEach(o => {
+    const key = phoneKey(o.telefon); if(!key) return;
+    const m = map.get(key) || {key, telefon: o.telefon, nama: o.nama, cop: 0, tunggu: 0, diberi: 0, orders: [], last: o.masa};
+    m.nama = o.nama; m.telefon = o.telefon; m.last = o.masa; m.orders.push(o);
+    if(counts(o)){ m.cop += copsOf(o); if(o.hadiah) m.diberi++; }
+    else if(copReq(o) || (isOffline(o) && o.status === "Baru")) m.tunggu += copsOf(o);
+    map.set(key, m);
+  });
+  return [...map.values()].filter(m => m.cop || m.tunggu).map(m => {
+    const kad = m.cop ? Math.floor((m.cop - 1) / CARD) + 1 : 1;
+    return {...m, kad, cur: m.cop ? ((m.cop - 1) % CARD) + 1 : 0, tier: tierOf(kad), hadiah: Math.floor(m.cop / CARD), belum: Math.max(0, Math.floor(m.cop / CARD) - m.diberi)};
+  });
+}
+function ahliRows(){
+  const q = ahliQ.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+  let list = memberList().sort((a, b) => new Date(b.last) - new Date(a.last));
+  if(q) list = list.filter(m => m.nama.toLowerCase().includes(q) || (qd.length >= 3 && m.key.includes(qd.replace(/^60/, "0"))));
+  if(!list.length) return `<p style="opacity:.8;margin-top:8px">${q ? "Tiada ahli dijumpai." : "Belum ada ahli."}</p>`;
+  return list.slice(0, q ? 100 : 30).map(m => `<div class="row" data-ahli="${esc(m.key)}"><div class="w">
+      <b>${esc(m.nama)}</b> <span class="tierb t-${m.tier}">${TIERS[m.tier].nama}</span>${m.belum ? ` <span class="stampb full">🎁 ${m.belum} belum tebus</span>` : ""}<br>
+      <small>${esc(m.telefon)} · Kad ke-${m.kad}: ${m.cur}/${CARD} · Jumlah ${m.cop} cop${m.tunggu ? ` · ⏳ +${m.tunggu} menunggu` : ""}</small></div><span style="color:var(--gold);font-weight:900">›</span></div>`).join("")
+    + (!q && list.length > 30 ? `<p style="opacity:.7;font-size:.8rem;margin-top:6px">Tunjuk 30 ahli terkini. Guna carian untuk cari ahli lain.</p>` : "");
+}
+document.addEventListener("input", e => { if(e.target && e.target.id === "ahli-cari"){ ahliQ = e.target.value; $("#ahli-list").innerHTML = ahliRows(); } });
+function openMember(key){
+  const m = memberList().find(x => x.key === key); if(!m) return;
+  const T = TIERS[m.tier];
+  let cops = ""; for(let i = 1; i <= CARD; i++) cops += i === CARD && m.cur < CARD ? `<div class="cop gift">🎁</div>` : `<div class="cop ${i <= m.cur ? "on" : ""}">${i <= m.cur ? TICK : ""}</div>`;
+  const rows = m.orders.slice().reverse().map(o => {
+    const st = counts(o) ? stampInfo(o) : null, n = copsOf(o);
+    const state = o.status === "Batal" ? "✖ Batal" : counts(o) ? `✓ +${n} cop` : (copReq(o) || (isOffline(o) && o.status === "Baru")) ? `⏳ +${n} menunggu` : "—";
+    const gift = st && st.full ? (o.hadiah ? `<br><small>🎁 Hadiah diberi: ${esc(o.hadiah)}</small>` : `<br><small style="color:#ffd34d;font-weight:900">🎁 Hadiah belum diberi</small>`) : "";
+    return `<div class="row" data-open="${esc(o.no)}"><div class="w"><b>${esc(o.no)}</b> <small>· ${esc(fmt(o.masa))}</small><br><small>${isManual(o) ? "➕ Cop terus" : isOffline(o) ? "🏪 Di gerai" : "🛒 Online"} · ${esc(String(o.pesanan || "").replace(/\n/g, ", "))}</small>${gift}</div>
+      <div style="text-align:right;font-weight:900;font-size:.85rem">${state}${st && st.full && !o.hadiah ? `<br><button class="gift" data-hadiah="${esc(o.no)}" style="margin-top:6px;border:0;border-radius:8px;padding:7px 9px;font-weight:900;background:#ff8fd0;color:#3d0627">🎁 Dah beri</button>` : ""}</div></div>`;
+  }).join("");
+  $("#dbox").dataset.no = ""; $("#dbox").dataset.member = key;
+  $("#dbox").innerHTML = `
+    <div class="kad ${T.c}">
+      <div class="hd"><img src="img/logo-clear.png" alt=""><div class="t"><b>GSB CLUB</b><small>Kad ke-${m.kad}</small></div><span class="tier">${T.nama}</span></div>
+      <div class="cops">${cops}</div>
+      <div class="ft"><div>Ahli<b>${esc(m.nama)}</b></div><div class="hadiah">🎁 12 COP = 1 SET PERCUMA<small>1 set = 1 cop · add-on tak dikira</small></div><div class="r">Cop<b>${m.cur} / ${CARD}</b></div></div>
+    </div>
+    <div class="stats" style="margin:10px 0">
+      <div class="stat"><b>${m.cop}</b><small>Jumlah cop</small></div>
+      <div class="stat"><b>${m.hadiah}</b><small>Hadiah layak</small></div>
+      <div class="stat"><b>${m.belum}</b><small>Belum tebus</small></div>
+    </div>
+    <p class="kadnote">📞 ${esc(m.telefon)}${m.tunggu ? ` · ⏳ +${m.tunggu} cop menunggu pengesahan` : ""}</p>
+    <div class="acts"><button class="dl" data-wachat="${esc(m.key)}">💬 WhatsApp ahli</button><button class="cop" data-addcopfor="${esc(m.key)}">➕ Tambah cop</button></div>
+    <div class="card club" style="margin-top:12px"><h3>Sejarah (${m.orders.length})</h3>${rows}</div>
+    <button class="close" id="dclose">Tutup ✕</button>`;
+  $("#detail").classList.remove("hidden"); $("#detail").scrollTop = 0;
+}
 // ====================== MENU & HARGA ======================
 let menuDirty = false, menuEdit = null;
 function renderMenu(){
@@ -1142,7 +1205,9 @@ document.addEventListener("click", e => {
     setStatus(sb.dataset.no, sb.dataset.s); return; }
   const wa = t.closest("button[data-wa]"); if(wa){ notifyCustomer(wa.dataset.wa, "chat"); return; }
   const tr = t.closest("button[data-terima]"); if(tr){ e.stopPropagation(); terimaCop(tr.dataset.terima, tr.dataset.undo === "1"); return; }
-  const hd = t.closest("button[data-hadiah]"); if(hd){ e.stopPropagation(); giveGift(hd.dataset.hadiah, hd.dataset.undo === "1"); return; }
+  const hd = t.closest("button[data-hadiah]"); if(hd){ e.stopPropagation(); const mk = $("#dbox").dataset.member; giveGift(hd.dataset.hadiah, hd.dataset.undo === "1").then(() => { if(mk && !$("#detail").classList.contains("hidden")) openMember(mk); }); return; }
+  const wc = t.closest("button[data-wachat]"); if(wc){ const m = memberList().find(x => x.key === wc.dataset.wachat); const n = m && waNumber(m.telefon); if(n) window.open(`https://wa.me/${n}?text=${encodeURIComponent(`Salam ${m.nama} 👋\n\n👑 Kad GSB Club anda (${TIERS[m.tier].nama}): *${m.cur}/${CARD} cop*.` + (m.belum ? `\n🎁 Anda ada *${m.belum} set PERCUMA* belum ditebus. Pilih Set A, Set B atau Nasi Ayam Penyet!` : ` Lagi ${CARD - m.cur} set untuk 1 set PERCUMA!`))}`, "_blank"); return; }
+  const ac = t.closest("button[data-addcopfor]"); if(ac){ const m = memberList().find(x => x.key === ac.dataset.addcopfor); closeDetail(); addCop(m); return; }
   if(t.closest("#v-club") && clubClick(t)) return;
   if(t.closest("#v-menu") && menuClick(t)) return;
   const del = t.closest("button[data-del]"); if(del){ deleteOrder(del.dataset.del); return; }
