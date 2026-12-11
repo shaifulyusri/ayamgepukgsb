@@ -31,7 +31,7 @@ const PRICES = {
   "Nasi": 2,
 };
 const MAIN_SETS = ["Set A Ayam Gepuk", "Set B Ayam Gepuk", "Set Nasi Ayam Penyet"];
-const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar"];
+const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar", "Item", "Telefon"];
 
 function json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -66,16 +66,19 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     const nama = clean_(d.nama, 60);
     const nota = clean_(d.nota, 300);
+    const telefon = String(d.telefon || "").replace(/[^\d+]/g, "").slice(0, 15);
     if (!nama) return json({ ok: false, error: "Nama kosong" });
+    if (!/^\+?\d{9,13}$/.test(telefon)) return json({ ok: false, error: "No. telefon tidak sah" });
 
     // Semak item & kira semula jumlah
-    let total = 0, lines = [], hasMain = false;
+    let total = 0, lines = [], items = [], hasMain = false;
     (d.items || []).forEach(function (it) {
       const name = String(it.name), q = Math.floor(Number(it.qty));
       if (!(name in PRICES) || !(q > 0 && q <= 99)) return;
       if (MAIN_SETS.indexOf(name) >= 0) hasMain = true;
       total += PRICES[name] * q;
       lines.push(q + " x " + name);
+      items.push({ name: name, qty: q, price: PRICES[name] });
     });
     if (!lines.length) return json({ ok: false, error: "Tiada menu" });
     if (!hasMain) return json({ ok: false, error: "Add-on mesti bersama set utama" });
@@ -86,13 +89,16 @@ function doPost(e) {
     if (!m || img.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Gambar bukti tidak sah" });
 
     const sh = sheet_();
-    const no = "GSB-" + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "ddMM") + "-" + String(sh.getLastRow()).padStart(3, "0");
+    const props = PropertiesService.getScriptProperties();
+    const seq = Number(props.getProperty("seq") || 0) + 1;   // nombor tak berulang walaupun ada pesanan dipadam
+    props.setProperty("seq", String(seq));
+    const no = "GSB-" + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "ddMM") + "-" + String(seq).padStart(4, "0");
     const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), "image/" + m[1], no + "." + (m[1] === "jpeg" ? "jpg" : m[1]));
     const file = folder_().createFile(blob);
     // Fail kekal PERIBADI: hanya pemilik akaun Google dan app (dengan PIN) boleh lihat
     const url = "https://drive.google.com/file/d/" + file.getId() + "/view";
 
-    sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", file.getId()]);
+    sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", file.getId(), JSON.stringify(items), "'" + telefon]);
     return json({ ok: true, no: no, total: total, url: url });
   } catch (err) {
     return json({ ok: false, error: String(err) });
@@ -129,6 +135,23 @@ function doGet(e) {
     }
   }
 
+  if (p.action === "delete") {
+    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner boleh padam" });
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      const ids = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues();
+      for (let i = 0; i < ids.length; i++) {
+        if (ids[i][0] === p.no) {
+          const fileId = sh.getRange(i + 2, 9).getValue();
+          if (fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch (err) {} }  // ke Trash Drive (boleh dipulihkan 30 hari)
+          sh.deleteRow(i + 2);
+          return json({ ok: true });
+        }
+      }
+      return json({ ok: false, error: "Pesanan tak dijumpai" });
+    } finally { lock.releaseLock(); }
+  }
+
   if (p.action === "status") {
     if (who.role !== "owner") return json({ ok: false, error: "Hanya owner boleh tukar status" });
     const allowed = ["Baru", "Siap", "Diambil", "Batal"];
@@ -140,13 +163,29 @@ function doGet(e) {
     return json({ ok: false, error: "Pesanan tak dijumpai" });
   }
 
+  const base = { ok: true, user: who.name, role: who.role, prices: PRICES };
   const n = sh.getLastRow() - 1;
-  if (n < 1) return json({ ok: true, orders: [] });
+  if (n < 1) return json(Object.assign(base, { orders: [] }));
+  const toObj = function (r) {
+    let items = [];
+    try { items = r[9] ? JSON.parse(r[9]) : []; } catch (err) {}
+    return { masa: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), no: r[1], nama: r[2],
+             pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8], items: items, telefon: String(r[10] || "") };
+  };
+
+  // Laporan jualan (owner sahaja): semua pesanan antara from..to (milisaat)
+  if (p.action === "report") {
+    if (who.role !== "owner") return json({ ok: false, error: "Hanya owner boleh lihat jualan" });
+    const from = Number(p.from), to = Number(p.to);
+    const rows = sh.getRange(2, 1, n, HEADERS.length).getValues();
+    const orders = rows.filter(function (r) {
+      const t = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime();
+      return t >= from && t < to;
+    }).map(toObj).reverse();
+    return json(Object.assign(base, { orders: orders }));
+  }
+
   const start = Math.max(2, sh.getLastRow() - 199);   // 200 pesanan terkini
   const rows = sh.getRange(start, 1, sh.getLastRow() - start + 1, HEADERS.length).getValues();
-  const orders = rows.map(function (r) {
-    return { masa: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), no: r[1], nama: r[2],
-             pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8] };
-  }).reverse();
-  return json({ ok: true, user: who.name, role: who.role, orders: orders });
+  return json(Object.assign(base, { orders: rows.map(toObj).reverse() }));
 }

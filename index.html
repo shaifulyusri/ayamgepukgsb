@@ -114,6 +114,10 @@
     <label for="nama">Nama</label>
     <input id="nama" autocomplete="name" placeholder="Nama anda">
 
+    <label for="telefon">No. Telefon (WhatsApp)</label>
+    <input id="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 012-345 6789">
+    <small style="display:block;margin-top:4px;opacity:.8;font-size:.78rem">Kami akan WhatsApp anda bila pesanan dah siap.</small>
+
     <div class="info-note">
       <div>🛍️ <b>Ambil sendiri</b> di gerai</div>
       <div>💳 Bayar dengan <b>DuitNow QR</b> sahaja</div>
@@ -216,12 +220,15 @@ $("#send").addEventListener("click", async () => {
   if(!MENU.sets.some(i => qty[i.id])){ toast("Add-on mesti dipesan bersama set utama"); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
   const nama = $("#nama").value.trim();
   if(!nama){ toast("Sila isi nama anda"); $("#nama").focus(); return; }
+  const telefon = $("#telefon").value.trim();
+  const telDigits = telefon.replace(/\D/g, "");
+  if(telDigits.length < 9 || telDigits.length > 13){ toast("Sila isi No. Telefon yang betul"); $("#telefon").focus(); return; }
   if(!receipt){ toast("Sila muat naik bukti pembayaran"); $(".receipt").scrollIntoView({behavior:"smooth",block:"center"}); return; }
 
   const lines = all.filter(i => qty[i.id]).map(i =>
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
-          + `Nama: ${nama}\nCara: Ambil sendiri\nBayaran: DuitNow QR\n`;
+          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: Ambil sendiri\nBayaran: DuitNow QR\n`;
   const nota = $("#nota").value.trim();
   if(nota) msg += `Nota: ${nota}\n`;
 
@@ -233,7 +240,7 @@ $("#send").addEventListener("click", async () => {
       const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(receipt); });
       const items = all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}));
       const res = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"},
-        body: JSON.stringify({nama, nota, items, image})});
+        body: JSON.stringify({nama, telefon, nota, items, image})});
       const out = await res.json();
       if(!out.ok) throw new Error(out.error || "Gagal");
       msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}`;

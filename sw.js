@@ -1,7 +1,7 @@
 // Service worker app Rekod Pesanan GSB: simpan fail app supaya cepat dibuka.
 // Data pesanan (Google) TIDAK disimpan di sini, sentiasa diambil terus.
-const CACHE = "gsb-admin-v1";
-const FILES = ["./admin.html", "./config.js", "./admin.webmanifest", "./img/logo.png", "./img/icon.png",
+const CACHE = "gsb-admin-v2";
+const FILES = ["./admin.html", "./config.js", "./admin.webmanifest", "./img/logo.png", "./img/logo-clear.png", "./img/icon.png",
                "./img/app-any-192.png", "./img/app-any-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
