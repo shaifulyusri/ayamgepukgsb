@@ -307,7 +307,7 @@ const stampBadge = o => {
 function stampCard(o){
   const st = stampInfo(o); if(!st) return "";
   let dots = ""; for(let i = 1; i <= CARD; i++) dots += `<div class="dot ${i <= st.n ? "on" : ""} ${i === CARD ? "gift" : ""}">${i <= st.n ? "✓" : i === CARD ? "🎁" : i}</div>`;
-  return `<div class="card12"><h4><span>⭐ Kad Setia GSB</span><span>${st.n}/${CARD} chop</span></h4><div class="dots">${dots}</div>
+  return `<div class="card12"><h4><span>👑 GSB Club</span><span>${st.n}/${CARD} chop</span></h4><div class="dots">${dots}</div>
     <p>${st.full ? "🎉 Kad penuh! Beri <b>1 set PERCUMA</b>: customer pilih Set A, Set B atau Nasi Ayam Penyet." : `Lagi ${CARD - st.n} chop untuk 1 set PERCUMA.`}${!isOwner() ? " <small style='opacity:.75'>(ikut 200 order terkini)</small>" : ""}</p></div>`;
 }
 // ===== Order ikut tarikh =====
@@ -460,7 +460,7 @@ async function setStatus(no, status){
   if(status === "Batal"){
     const o = findOrder(no);
     if(o && isOffline(o) && o.status === "Baru"){ if(!confirm("Tolak permintaan chop " + no + "?")) return; }
-    else if(!(await ownerCheck(`⚠️ AMARAN: Batalkan pesanan ${no}?\n\n• Order ini tidak dikira dalam jualan.\n• 1 chop Kad Setia customer ini akan HILANG.`))) return;
+    else if(!(await ownerCheck(`⚠️ AMARAN: Batalkan pesanan ${no}?\n\n• Order ini tidak dikira dalam jualan.\n• 1 chop GSB Club customer ini akan HILANG.`))) return;
   }
   const targets = [orders.find(x => x.no === no), (dayOrders||[]).find(x => x.no === no), (report.orders||[]).find(x => x.no === no)].filter(Boolean);
   const prev = targets[0] && targets[0].status;
@@ -479,7 +479,7 @@ async function ownerCheck(warning){
   return true;
 }
 async function deleteOrder(no){
-  if(!(await ownerCheck(`⚠️ AMARAN: Padam pesanan ${no}?\n\n• Rekod order akan dibuang dari senarai dan jualan.\n• 1 chop Kad Setia customer ini akan HILANG.\n• Gambar bukti dipindah ke Trash Google Drive.\n\nTindakan ini tak boleh dibatalkan dalam app.`))) return;
+  if(!(await ownerCheck(`⚠️ AMARAN: Padam pesanan ${no}?\n\n• Rekod order akan dibuang dari senarai dan jualan.\n• 1 chop GSB Club customer ini akan HILANG.\n• Gambar bukti dipindah ke Trash Google Drive.\n\nTindakan ini tak boleh dibatalkan dalam app.`))) return;
   busy("Memadam…");
   try{
     const out = await api({action:"delete", no});
@@ -510,13 +510,13 @@ function notifyCustomer(no, kind){
   if(!n){ if(kind === "siap") alert("Pesanan ini tiada nombor telefon pelanggan, jadi WhatsApp tidak dibuka."); return; }
   const st = stampInfo(o);
   const kad = !st ? "" : st.full
-    ? `\n\n🎉 *TAHNIAH!* Kad Setia anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* bersama pesanan ini (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
-    : `\n\n⭐ Kad Setia GSB: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} order untuk 1 set PERCUMA!`;
+    ? `\n\n🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* bersama pesanan ini (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
+    : `\n\n👑 GSB Club: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} order untuk 1 set PERCUMA!`;
   if(kind === "chop"){
     if(!st) return;
     const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Chop anda dah disahkan.\n\n` + (st.full
-      ? `🎉 *TAHNIAH!* Kad Setia anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
-      : `⭐ Kad Setia GSB: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} pembelian untuk 1 set PERCUMA!`);
+      ? `🎉 *TAHNIAH!* Kad GSB Club anda dah penuh (${CARD}/${CARD} chop). Anda dapat *1 SET PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁`
+      : `👑 GSB Club: *${st.n}/${CARD} chop*. Lagi ${CARD - st.n} pembelian untuk 1 set PERCUMA!`);
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
   }
   const msg = kind === "siap"
