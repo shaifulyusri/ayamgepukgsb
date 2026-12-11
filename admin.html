@@ -7,7 +7,10 @@
 <title>Rekod Pesanan GSB</title>
 <meta name="theme-color" content="#4d0a08">
 <link rel="icon" href="img/icon.png">
-<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/app-any-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pesanan GSB">
 <link rel="manifest" href="admin.webmanifest">
 <style>
   :root{--red:#8c1714;--red-dark:#6a0f0d;--red-deep:#4d0a08;--gold:#f5b700;--cream:#fff7ea;
@@ -58,6 +61,7 @@
   .zoom img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
   .zoom a,.zoom button{margin-top:12px;color:var(--gold);font-weight:800;background:none;border:0;font:inherit;font-size:1rem;cursor:pointer}
   .hidden{display:none!important}
+  .login .install{background:transparent;border:2px solid var(--gold);color:var(--gold)}
   .zoom.staff img{pointer-events:none;-webkit-touch-callout:none;user-select:none}
 </style>
 </head>
@@ -69,12 +73,14 @@
   <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN">
   <button id="go">Masuk</button>
   <div class="err" id="lerr" role="alert"></div>
+  <button class="install hidden" type="button">📲 Pasang App</button>
 </div>
 
 <div id="app" class="hidden">
   <header><div class="row">
     <img src="img/logo.png" alt="">
     <h1>Rekod Pesanan<small id="who" style="display:block;font-size:.72rem;font-weight:600;text-transform:none;letter-spacing:0;opacity:.8"></small></h1>
+    <button class="install hidden" type="button" aria-label="Pasang app">📲</button>
     <button id="refresh" aria-label="Muat semula">↻</button>
     <button id="logout">Keluar</button>
   </div></header>
@@ -200,6 +206,20 @@ $("#refresh").onclick = load;
 $("#logout").onclick = () => { localStorage.removeItem("gsb_pin"); PIN=""; clearInterval(timer); $("#pin").value=""; show("login"); };
 $("#go").onclick = () => { PIN = $("#pin").value.trim(); if(!PIN) return; localStorage.setItem("gsb_pin", PIN); $("#lerr").textContent=""; start(); };
 $("#pin").addEventListener("keydown", e => { if(e.key === "Enter") $("#go").click(); });
+
+// ===== Pasang sebagai app =====
+if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js");
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault(); installEvt = e;
+  document.querySelectorAll(".install").forEach(b => b.classList.remove("hidden"));
+});
+document.querySelectorAll(".install").forEach(b => b.addEventListener("click", async () => {
+  if(!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice; installEvt = null;
+  document.querySelectorAll(".install").forEach(x => x.classList.add("hidden"));
+}));
+window.addEventListener("appinstalled", () => document.querySelectorAll(".install").forEach(x => x.classList.add("hidden")));
 
 function start(){ load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 30000); }
 if(PIN || !API_URL) start(); else show("login");

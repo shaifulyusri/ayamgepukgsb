@@ -1,9 +1,18 @@
 {
+  "id": "./admin.html",
   "name": "Rekod Pesanan GSB",
   "short_name": "Pesanan GSB",
-  "start_url": "admin.html",
+  "description": "Rekod pesanan dan bukti pembayaran Gerai Singgoh Betor",
+  "start_url": "./admin.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#8c1714",
   "theme_color": "#4d0a08",
-  "icons": [{"src": "img/icon.png", "sizes": "192x161", "type": "image/png"}]
+  "icons": [
+    {"src": "img/app-any-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "img/app-any-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "img/app-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "img/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
 }
