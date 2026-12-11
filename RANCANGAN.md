@@ -18,6 +18,7 @@
 - Warna laman order & laman cop: pilihan 2 (lembut).
 - Butang "Order sama macam last time" di laman order (ingat dalam telefon customer).
 - Pengumuman di laman order (owner tulis dalam app, kosongkan untuk buang).
+- Banner laman order: owner tukar dari app (gambar landscape, saiz disesuaikan), boleh guna banner asal semula.
 
 ## Lain-lain
 - Anggaran masa tunggu: owner kata tak perlu.

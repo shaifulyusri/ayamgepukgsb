@@ -275,6 +275,7 @@
     <button id="shopbtn" class="shop unk hidden" type="button"></button>
     <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
     <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
+    <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
     <div class="nav">
       <button data-view="orders" class="on">📋 Pesanan</button>
       <button data-view="sales" class="owner-only hidden">📊 Jualan</button>
@@ -498,7 +499,58 @@ document.addEventListener("input", e => { if(e.target && e.target.id === "cari")
 const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"], HARI_ORDER = [1,2,3,4,5,6,0];
 const cutiTxt = c => HARI_ORDER.filter(d => (c || []).includes(d)).map(d => HARI[d]).join(", ");
 const fmtJam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
+// ===== Banner laman order =====
+let bannerBaru = "";
+async function postApi(body){
+  const r = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({...body, pin: PIN})});
+  return r.json();
+}
+async function openBanner(){
+  bannerBaru = "";
+  $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
+  $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">🖼️ Banner laman order</h3>
+    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Pilih gambar <b>landscape</b> (melintang) dari telefon. Saiz disesuaikan sendiri supaya muat elok.</p>
+    <b>Banner sekarang:</b>
+    <img id="b-now" src="img/banner.jpg" alt="Banner sekarang" style="width:100%;border-radius:12px;margin:6px 0 14px;display:block">
+    <label style="display:block;text-align:center;border:2px dashed var(--gold);border-radius:12px;padding:14px;font-weight:900;color:var(--gold);cursor:pointer">📷 Pilih gambar baru<input type="file" id="b-file" accept="image/*" style="display:none"></label>
+    <div id="b-prev" class="hidden" style="margin-top:12px"><b>Banner baru:</b><img id="b-img" alt="Banner baru" style="width:100%;border-radius:12px;margin:6px 0 10px;display:block">
+      <button type="button" id="b-save" style="width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan banner</button></div>
+    <button type="button" id="b-reset" style="width:100%;margin-top:10px;border:2px solid var(--gold);border-radius:12px;padding:12px;font:inherit;font-weight:900;background:transparent;color:var(--gold)">↩️ Guna banner asal</button>
+    <button class="close" id="dclose">Tutup ✕</button>`;
+  $("#detail").classList.remove("staff","hidden");
+  $("#b-file").onchange = e => pickBanner(e.target.files[0]);
+  $("#b-save").onclick = () => saveBanner(false);
+  $("#b-reset").onclick = () => { if(confirm("Guna banner asal semula?")) saveBanner(true); };
+  try{ const out = await postApi({action:"banner"}); if(out.img && $("#b-now")) $("#b-now").src = out.img; }catch(e){}
+}
+function pickBanner(f){
+  if(!f || !f.type.startsWith("image/")){ alert("Sila pilih fail gambar"); return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    if(im.naturalHeight > im.naturalWidth && !confirm("Gambar ini tegak (portrait), bukan landscape. Banner akan nampak tinggi. Teruskan?")) return;
+    const w = Math.min(1600, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(im, 0, 0, w, h);
+    let q = .85; bannerBaru = c.toDataURL("image/jpeg", q);
+    while(bannerBaru.length > 1500000 && q > .4){ q -= .1; bannerBaru = c.toDataURL("image/jpeg", q); }
+    $("#b-img").src = bannerBaru; $("#b-prev").classList.remove("hidden");
+    $("#b-prev").scrollIntoView({behavior:"smooth", block:"center"});
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); alert("Gambar tak dapat dibuka. Cuba gambar lain."); };
+  im.src = url;
+}
+async function saveBanner(reset){
+  if(!reset && !bannerBaru){ alert("Pilih gambar dulu"); return; }
+  busy(reset ? "Tukar ke banner asal…" : "Memuat naik banner…");
+  try{
+    const out = await postApi(reset ? {action:"setbanner", reset: true} : {action:"setbanner", image: bannerBaru});
+    if(!out.ok) throw new Error(out.error);
+    closeDetail(); busy(reset ? "✅ Banner asal digunakan" : "✅ Banner baru dipaparkan di laman order"); setTimeout(() => busy(""), 2200);
+  }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
+}
 function renderNotis(){
+  $("#bannerbtn").classList.toggle("hidden", !isOwner() || !V2);
   const b = $("#notisbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
   b.textContent = NOTIS ? `📢 Pengumuman: "${NOTIS.length > 40 ? NOTIS.slice(0, 40) + "…" : NOTIS}" (ubah)` : "📢 Tulis pengumuman di laman order";
 }
@@ -1380,6 +1432,7 @@ $("#shopbtn").onclick = async () => {
     SHOP = out.open; renderShop();
   }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
 };
+$("#bannerbtn").onclick = () => { if(isOwner()) openBanner(); };
 $("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };
 $("#jadualbtn").onclick = () => { if(isOwner()) openJadual(); };
 $("#pinbtn").onclick = () => { setView("club"); setTimeout(() => { const el = $("#staffbox"); if(el) el.scrollIntoView({behavior:"smooth"}); }, 50); };

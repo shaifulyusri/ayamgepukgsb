@@ -528,10 +528,25 @@ function shopClosed(){
   $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup";
   $("#closed").scrollIntoView({behavior:"smooth",block:"center"});
 }
+// ===== Banner (owner boleh tukar dari app) =====
+const BANNER_ASAL = "img/banner.jpg";
+try{ const c = JSON.parse(localStorage.getItem("gsb_banner") || "null"); if(c && c.img) $(".banner").src = c.img; }catch(e){}
+function banner(ver){
+  let c = null; try{ c = JSON.parse(localStorage.getItem("gsb_banner") || "null"); }catch(e){}
+  if(!ver){ if(c){ localStorage.removeItem("gsb_banner"); $(".banner").src = BANNER_ASAL; } return; }
+  if(c && c.v === ver && c.img){ $(".banner").src = c.img; return; }
+  fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"banner"})})
+    .then(r => r.json()).then(b => {
+      if(!b || !b.img) return;
+      $(".banner").src = b.img;
+      try{ localStorage.setItem("gsb_banner", JSON.stringify({v: ver, img: b.img})); }catch(e){}
+    }).catch(()=>{});
+}
 // Semak kedai buka atau tutup
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
   .then(r => r.json()).then(o => {
     if(o && o.menu) setMenu(o.menu);
+    banner(o && o.bannerVer);
     if(o && o.notis){ $("#notis").textContent = "📢 🔥 " + String(o.notis).replace(/^[\s📢🔥]+/u, ""); $("#notis").classList.remove("hidden"); }
     const j = o && o.jadual, jam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
     const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];

@@ -118,6 +118,38 @@ function folder_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
 }
 
+// ----- Banner laman order (owner tukar dari app) -----
+function isOwnerPin_(props, pin) {
+  pin = String(pin || "");
+  if (!pin) return false;
+  if (pin === props.getProperty("ownerPin")) return true;
+  return !!(PINS[pin] && PINS[pin].role === "owner");
+}
+function bannerPost_(d, props) {
+  const cache = CacheService.getScriptCache(), fails = Number(cache.get("fails") || 0);
+  if (fails >= MAX_FAILS) return json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." });
+  if (!isOwnerPin_(props, d.pin)) { cache.put("fails", String(fails + 1), LOCK_MINUTES * 60); return json({ ok: false, error: "Hanya owner" }); }
+  const old = props.getProperty("bannerId");
+  if (d.reset) {
+    props.deleteProperty("bannerId"); props.deleteProperty("bannerVer");
+  } else {
+    const img = String(d.image || ""), m = img.match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
+    if (!m || img.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Gambar banner tidak sah" });
+    const file = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), "image/" + m[1], "banner-laman-order." + (m[1] === "jpeg" ? "jpg" : m[1])));
+    props.setProperty("bannerId", file.getId()); props.setProperty("bannerVer", String(Date.now()));
+  }
+  if (old) try { DriveApp.getFileById(old).setTrashed(true); } catch (err) {}
+  return json({ ok: true, bannerVer: props.getProperty("bannerVer") || "" });
+}
+function bannerGet_(props) {
+  const id = props.getProperty("bannerId");
+  if (!id) return json({ ok: true, img: "" });
+  try {
+    const b = DriveApp.getFileById(id).getBlob();
+    return json({ ok: true, img: "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()), bannerVer: props.getProperty("bannerVer") || "" });
+  } catch (err) { return json({ ok: true, img: "" }); }
+}
+
 function clean_(s, max) {
   return String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 }
@@ -242,7 +274,9 @@ function doPost(e) {
     const closed = !open_(props);
     const menu = menuStok_(props);
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
-                                           notis: props.getProperty("notis") || "" });
+                                           notis: props.getProperty("notis") || "", bannerVer: props.getProperty("bannerVer") || "" });
+    if (d.action === "banner") return bannerGet_(props);
+    if (d.action === "setbanner") return bannerPost_(d, props);
 
     // Customer semak kad GSB Club sendiri (hanya bilangan cop, tiada maklumat lain)
     if (d.action === "kad") {
