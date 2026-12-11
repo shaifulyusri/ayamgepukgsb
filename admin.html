@@ -274,6 +274,7 @@
   <div class="wrap">
     <button id="shopbtn" class="shop unk hidden" type="button"></button>
     <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
+    <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
     <div class="nav">
       <button data-view="orders" class="on">📋 Pesanan</button>
       <button data-view="sales" class="owner-only hidden">📊 Jualan</button>
@@ -386,7 +387,7 @@ function checkNew(list){
 }
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
-let allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, MENU = null, STAFF = [], LUPUT = 90;
+let allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", MENU = null, STAFF = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
 const fmtD = t => new Date(t).toLocaleDateString("ms-MY", {day:"numeric", month:"short", year:"numeric"});
@@ -497,6 +498,32 @@ document.addEventListener("input", e => { if(e.target && e.target.id === "cari")
 const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"], HARI_ORDER = [1,2,3,4,5,6,0];
 const cutiTxt = c => HARI_ORDER.filter(d => (c || []).includes(d)).map(d => HARI[d]).join(", ");
 const fmtJam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
+function renderNotis(){
+  const b = $("#notisbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
+  b.textContent = NOTIS ? `📢 Pengumuman: "${NOTIS.length > 40 ? NOTIS.slice(0, 40) + "…" : NOTIS}" (ubah)` : "📢 Tulis pengumuman di laman order";
+}
+function openNotis(){
+  $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
+  $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">📢 Pengumuman di laman order</h3>
+    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Mesej ini keluar di atas laman order. Kosongkan untuk buang.</p>
+    <textarea id="n-teks" maxlength="200" rows="3" placeholder="Contoh: 🔥 Hari ini ada sambal hijau!" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem">${esc(NOTIS)}</textarea>
+    <p style="margin:4px 0 12px;font-size:.8rem;opacity:.8">Maksimum 200 huruf.</p>
+    <button type="button" id="n-save" style="width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan</button>
+    ${NOTIS ? `<button type="button" id="n-del" style="width:100%;margin-top:8px;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;background:#ff5a4e;color:#fff">🗑 Buang pengumuman</button>` : ""}
+    <button class="close" id="dclose">Tutup ✕</button>`;
+  $("#detail").classList.remove("staff","hidden");
+  $("#n-save").onclick = () => saveNotis($("#n-teks").value.trim());
+  if($("#n-del")) $("#n-del").onclick = () => saveNotis("");
+}
+async function saveNotis(t){
+  busy("Menyimpan…");
+  try{
+    const out = await api({action:"setnotis", notis: t});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    NOTIS = out.notis || ""; renderNotis(); closeDetail();
+    busy(NOTIS ? "✅ Pengumuman dipaparkan" : "✅ Pengumuman dibuang"); setTimeout(() => busy(""), 1800);
+  }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
+}
 function renderJadual(){
   const b = $("#jadualbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
   const j = JADUAL || {}, c = j.cuti && j.cuti.length ? `📅 Cuti: ${cutiTxt(j.cuti)}` : "";
@@ -551,7 +578,7 @@ function renderShop(){
   if(!SHOP) b.classList.add("off");
   b.innerHTML = (SHOP ? "🟢 Kedai BUKA" : "🔴 Kedai TUTUP") +
     `<small>${!SHOP && CUTI ? "📅 Hari ini cuti · " : ""}${SHOP ? "Customer boleh order" : "Customer tak boleh order"}${isOwner() ? " · tekan untuk " + (SHOP ? "TUTUP" : "BUKA") : ""}</small>`;
-  renderJadual();
+  renderJadual(); renderNotis();
 }
 let orders = [], filter = "aktif", timer, view = "orders";
 const isOwner = () => ROLE === "owner";
@@ -585,7 +612,7 @@ async function load(){
     $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf"})`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $("#stats").classList.toggle("two", !isOwner());
-    JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null;
+    JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || "";
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     if(pickDate) await loadDay();
     await loadAll(false);
@@ -1353,6 +1380,7 @@ $("#shopbtn").onclick = async () => {
     SHOP = out.open; renderShop();
   }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
 };
+$("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };
 $("#jadualbtn").onclick = () => { if(isOwner()) openJadual(); };
 $("#pinbtn").onclick = () => { setView("club"); setTimeout(() => { const el = $("#staffbox"); if(el) el.scrollIntoView({behavior:"smooth"}); }, 50); };
 $("#prev").onclick = () => shift(-1);

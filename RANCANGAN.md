@@ -17,6 +17,7 @@
 - Stok ayam harian (owner & staf isi): 1 set utama = 1 ayam, kongsi semua set. Tinggal 0 = semua set HABIS. Tukar hari pukul 6 pagi.
 - Warna laman order & laman cop: pilihan 2 (lembut).
 - Butang "Order sama macam last time" di laman order (ingat dalam telefon customer).
+- Pengumuman di laman order (owner tulis dalam app, kosongkan untuk buang).
 
 ## Lain-lain
 - Anggaran masa tunggu: owner kata tak perlu.

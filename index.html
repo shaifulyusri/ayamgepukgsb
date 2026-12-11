@@ -126,6 +126,7 @@
   .ks-ord b{text-align:right}
   .ks-ord.siap{background:#1e8e3e;border-color:#7dff9a;animation:pulseS 1.6s ease-in-out infinite}
   @keyframes pulseS{50%{box-shadow:0 0 14px rgba(125,255,154,.8)}}
+  .notis{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--gold);color:var(--red-deep);font-weight:900;text-align:center;line-height:1.35;overflow-wrap:anywhere}
   .ulang{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.28);border:2px dashed var(--gold)}
   .ulang b{color:var(--gold);font-size:.95rem}
   .ulang p{margin:4px 0 10px;font-size:.9rem}
@@ -147,6 +148,7 @@
       <p>Ayam goreng rangup, empuk, digepuk bersama sambal pedas</p>
     </div>
   </header>
+  <div class="notis hidden" id="notis" role="status"></div>
   <div class="closed" id="closed" hidden>🔴 Kedai TUTUP sekarang.<br><small style="font-weight:600">Order tak boleh dibuat. Sila cuba lagi nanti.</small></div>
 
   <img class="banner" src="img/banner.jpg" alt="Ayam Gepuk GSB, RM10 — set nasi, ayam dan sambal">
@@ -530,6 +532,7 @@ function shopClosed(){
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
   .then(r => r.json()).then(o => {
     if(o && o.menu) setMenu(o.menu);
+    if(o && o.notis){ $("#notis").textContent = "📢 " + o.notis; $("#notis").classList.remove("hidden"); }
     const j = o && o.jadual, jam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
     const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
     if(o && o.cuti) $("#closed").firstChild.textContent = "📅 Hari ini CUTI.";

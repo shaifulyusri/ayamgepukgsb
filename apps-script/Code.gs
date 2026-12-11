@@ -241,7 +241,8 @@ function doPost(e) {
     const since = copSince_(props);
     const closed = !open_(props);
     const menu = menuStok_(props);
-    if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()) });
+    if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
+                                           notis: props.getProperty("notis") || "" });
 
     // Customer semak kad GSB Club sendiri (hanya bilangan cop, tiada maklumat lain)
     if (d.action === "kad") {
@@ -406,6 +407,12 @@ function doGet(e) {
     if (j && (j.on || j.cuti.length)) props.setProperty("override", JSON.stringify({ open: p.open === "1", until: sempadan_(j, Date.now()) }));
     return json({ ok: true, open: open_(props), jadual: j });
   }
+  if (p.action === "setnotis") {     // pengumuman di laman order ("" = padam)
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    const t = clean_(p.notis, 200);
+    if (t) props.setProperty("notis", t); else props.deleteProperty("notis");
+    return json({ ok: true, notis: t });
+  }
   if (p.action === "setjadual") {
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     if (minit_(p.buka) < 0 || minit_(p.tutup) < 0) return json({ ok: false, error: "Waktu tidak sah" });
@@ -545,7 +552,7 @@ function doGet(e) {
   }
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
-                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), v: 2, luputHari: LUPUT_HARI };
+                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));
