@@ -37,8 +37,21 @@ function json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// Boleh dipasang terus di script.google.com (tanpa buka sheet).
+// Kali pertama, sheet "Pesanan GSB (Rekod)" dibuat sendiri dalam Google Drive anda.
+function ss_() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("sheetId");
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (err) {} }
+  const ss = SpreadsheetApp.create("Pesanan GSB (Rekod)");
+  props.setProperty("sheetId", ss.getId());
+  return ss;
+}
+
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ss_();
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);

@@ -40,11 +40,12 @@
 </div>
 
 <div class="step">
-  <b class="n">3</b><b>Tampal dalam Apps Script</b>
-  <a class="btn" href="https://docs.google.com/spreadsheets/d/1_MKO-wCNP9Ft9f568F_lacTQonFVP5WUtSZKAGXF2jw/edit" target="_blank" rel="noopener">📊 Buka Sheet Pesanan GSB</a>
+  <b class="n">3</b><b>Buka Apps Script</b>
   <ul>
-    <li>Menu <b>Extensions → Apps Script</b></li>
-    <li>Padam semua kod yang ada, kemudian <b>tekan lama → Paste</b></li>
+    <li>Buka app <b>Chrome</b> → tekan <b>⋮</b> → tandakan ✅ <b>Desktop site</b></li>
+    <li>Di bar alamat taip: <b>script.google.com</b> → Enter</li>
+    <li>Tekan <b>+ New project</b> (Projek baharu)</li>
+    <li>Tekan sekali di bawah kod yang ada, <b>tekan lama → Paste</b>. Kod lama tak perlu dipadam.</li>
     <li>Tekan ikon 💾 <b>Save</b></li>
   </ul>
 </div>
@@ -74,7 +75,7 @@ $("#copy").onclick = async () => {
     const block = "const PINS = {\n" + uniq.map(([p, n, r]) => `  "${p}": { name: "${n}", role: "${r}" },`).join("\n") + "\n};";
     code = code.replace(/const PINS = \{[\s\S]*?\n\};/, block);
     await navigator.clipboard.writeText(code);
-    $("#msg").style.color = "#7dff9a"; $("#msg").textContent = "✅ Kod dah disalin! Teruskan ke langkah 3.";
+    $("#msg").style.color = "#7dff9a"; $("#msg").textContent = "✅ Kod dah disalin! Teruskan ke langkah 3 di bawah.";
   }catch(e){
     $("#msg").style.color = "#ffd24d"; $("#msg").textContent = "Tak dapat salin. Cuba tekan sekali lagi.";
   }
