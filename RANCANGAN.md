@@ -1,6 +1,8 @@
 # Rancangan (simpan untuk lain kali)
 
 ## Siap (Apps Script dah deploy: Version 3, 11 Dis 2026)
+- Poster QR "Imbas untuk order" (img/poster-order.jpg/.pdf) dan poster QR GSB Club / cop di gerai (img/poster-chop.jpg/.pdf).
+- DuitNow QR di laman order (img/duitnow-qr.jpg).
 - 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set percuma.
 - Cop order online masuk sebagai permintaan; owner tekan "Terima cop" selepas semak bayaran.
 - Cop di gerai: staf/owner tekan "Sahkan cop". Laman cop tunjuk set utama sahaja.
