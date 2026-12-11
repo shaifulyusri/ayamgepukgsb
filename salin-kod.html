@@ -66,12 +66,12 @@ $("#copy").onclick = async () => {
   const pins = [[$("#p1").value, "Owner", "owner"], [$("#p2").value, "Owner kedua", "owner"], [$("#p3").value, "Staf", "staff"]]
     .map(([p, n, r]) => [String(p).replace(/\D/g, ""), n, r]).filter(([p]) => p);
   if(!pins.length || pins[0][0].length < 6){ $("#msg").style.color = "#ffd24d"; $("#msg").textContent = "Sila isi PIN Owner, sekurang-kurangnya 6 nombor."; $("#p1").focus(); return; }
-  if(new Set(pins.map(p => p[0])).size !== pins.length){ $("#msg").style.color = "#ffd24d"; $("#msg").textContent = "Setiap PIN mesti berbeza."; return; }
   if(pins.some(p => p[0].length < 6)){ $("#msg").style.color = "#ffd24d"; $("#msg").textContent = "Setiap PIN mesti sekurang-kurangnya 6 nombor."; return; }
   $("#msg").textContent = "Menyediakan…";
   try{
     let code = await (await fetch("apps-script/Code.gs", {cache: "no-store"})).text();
-    const block = "const PINS = {\n" + pins.map(([p, n, r]) => `  "${p}": { name: "${n}", role: "${r}" },`).join("\n") + "\n};";
+    const seen = new Set(); const uniq = pins.filter(([p]) => !seen.has(p) && seen.add(p));  // PIN sama: simpan satu sahaja
+    const block = "const PINS = {\n" + uniq.map(([p, n, r]) => `  "${p}": { name: "${n}", role: "${r}" },`).join("\n") + "\n};";
     code = code.replace(/const PINS = \{[\s\S]*?\n\};/, block);
     await navigator.clipboard.writeText(code);
     $("#msg").style.color = "#7dff9a"; $("#msg").textContent = "✅ Kod dah disalin! Teruskan ke langkah 3.";
