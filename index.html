@@ -74,6 +74,14 @@
   #r-preview{margin-top:12px}
   #r-preview img{max-width:160px;max-height:220px;border-radius:10px;border:2px solid var(--gold);display:block;margin:0 auto}
   #r-preview small{display:block;margin-top:6px;opacity:.85}
+  .bank{display:grid;gap:8px;text-align:left}
+  .bk-row{background:rgba(0,0,0,.22);border:1px solid var(--gold);border-radius:10px;padding:10px 12px}
+  .bk-row small{display:block;font-size:.75rem;opacity:.8}
+  .bk-row b{font-size:1.05rem}
+  .bk-row.acc{display:flex;align-items:center;gap:10px}
+  .bk-row.acc div{flex:1;min-width:0}
+  .bk-row.acc b{font-size:1.3rem;letter-spacing:1px;color:var(--gold)}
+  #bk-copy{background:var(--gold);color:var(--red-deep);border:0;border-radius:10px;padding:12px 14px;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap}
   .qrbox p.first{font-size:.8rem;opacity:.8;margin-top:12px}
   .qrbox p.first a{margin:0}
   .bar{position:fixed;left:0;right:0;bottom:0;background:var(--red-deep);border-top:3px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.35)}
@@ -136,7 +144,7 @@
     <div class="info-note">
       <div>🛍️ <b>Ambil sendiri</b> di gerai</div>
       <a id="maps" class="hidden" target="_blank" rel="noopener" style="display:block;margin-top:6px;background:var(--gold);color:var(--red-deep);text-align:center;padding:10px;border-radius:10px;font-weight:900;text-decoration:none">📍 Lokasi gerai (Google Maps)</a>
-      <div>💳 Bayar dengan <b>DuitNow QR</b> sahaja</div>
+      <div id="bayar-note">💳 Bayar dengan <b>DuitNow QR</b> atau <b>Bank Transfer</b></div>
     </div>
 
     <label for="nota">Nota (pilihan)</label>
@@ -144,12 +152,24 @@
   </div>
 
   <div>
-    <h2>Bayar dengan DuitNow QR</h2>
+    <h2>Cara Bayaran</h2>
     <div class="card qrbox">
-      <img src="img/duitnow-qr.jpg" alt="DuitNow QR Singgoh Betor Sini Enterprise">
-      <p>Imbas dengan apa-apa app bank atau e-wallet.</p>
-      <a href="img/duitnow-qr.jpg" download="DuitNow-QR-GSB.jpg">Muat turun QR</a>
-      <div class="receipt">
+      <div class="seg" id="bayar">
+        <label><input type="radio" name="bayar" value="qr"><span>📱 DuitNow QR</span></label>
+        <label id="opt-bank"><input type="radio" name="bayar" value="bank"><span>🏦 Bank Transfer</span></label>
+      </div>
+      <p id="bayar-hint" style="margin-top:12px">Pilih cara bayaran di atas.</p>
+      <div id="pay-qr" class="hidden" style="margin-top:14px">
+        <img src="img/duitnow-qr.jpg" alt="DuitNow QR Singgoh Betor Sini Enterprise">
+        <p>Imbas dengan apa-apa app bank atau e-wallet.</p>
+        <a href="img/duitnow-qr.jpg" download="DuitNow-QR-GSB.jpg">Muat turun QR</a>
+      </div>
+      <div id="pay-bank" class="hidden bank" style="margin-top:14px">
+        <div class="bk-row"><small>Bank</small><b id="bk-bank"></b></div>
+        <div class="bk-row"><small>Nama akaun</small><b id="bk-nama"></b></div>
+        <div class="bk-row acc"><div><small>No. akaun</small><b id="bk-akaun"></b></div><button type="button" id="bk-copy">📋 Salin</button></div>
+      </div>
+      <div class="receipt hidden" id="receipt-box">
         <div class="step">Selepas bayar, muat naik bukti pembayaran</div>
         <label class="pick">📎 Pilih bukti pembayaran<input type="file" id="resit" accept="image/*"></label>
         <div id="r-preview"></div>
@@ -239,19 +259,21 @@ $("#send").addEventListener("click", async () => {
   const telefon = $("#telefon").value.trim();
   const telDigits = telefon.replace(/\D/g, "");
   if(telDigits.length < 9 || telDigits.length > 13){ toast("Sila isi No. Telefon yang betul"); $("#telefon").focus(); return; }
+  const cara = payMethod();
+  if(!cara){ toast("Sila pilih cara bayaran"); $("#bayar").scrollIntoView({behavior:"smooth",block:"center"}); return; }
   if(!receipt){ toast("Sila muat naik bukti pembayaran"); $(".receipt").scrollIntoView({behavior:"smooth",block:"center"}); return; }
 
   const lines = all.filter(i => qty[i.id]).map(i =>
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
-          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: Ambil sendiri\nBayaran: DuitNow QR\n`;
+          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: Ambil sendiri\nBayaran: ${cara}\n`;
   try{ localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon})); }catch(e){}
   const ambil = pickupText();
   if(!ambil){ toast("Sila pilih masa ambil"); $("#ambil-masa").focus(); return; }
   msg += `Masa ambil: ${ambil}\n`;
   const notaUser = $("#nota").value.trim();
   if(notaUser) msg += `Nota: ${notaUser}\n`;
-  const nota = `⏰ Ambil: ${ambil}` + (notaUser ? ` · ${notaUser}` : "");
+  const nota = `⏰ Ambil: ${ambil} · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
 
   if(API_URL){
     // Simpan pesanan + bukti dalam Google Sheet/Drive, kemudian terus ke chat WhatsApp kedai
@@ -346,6 +368,27 @@ document.querySelectorAll('input[name="ambil"]').forEach(r => r.addEventListener
     $("#am-h").value = String(h % 12 || 12); $("#am-m").value = String(m).padStart(2,"0"); $("#am-p").value = "PM";
   }
 }));
+// ===== Cara bayaran =====
+const BANK = { bank: "", nama: "", akaun: "" };   // isi maklumat akaun bank di sini
+if(!BANK.akaun){ $("#opt-bank").classList.add("hidden"); $("#bayar-note").innerHTML = "💳 Bayar dengan <b>DuitNow QR</b>"; }
+$("#bk-bank").textContent = BANK.bank; $("#bk-nama").textContent = BANK.nama; $("#bk-akaun").textContent = BANK.akaun;
+function payMethod(){
+  const v = (document.querySelector('input[name="bayar"]:checked') || {}).value;
+  return v === "qr" ? "DuitNow QR" : v === "bank" ? "Bank Transfer" : "";
+}
+document.querySelectorAll('input[name="bayar"]').forEach(r => r.addEventListener("change", () => {
+  const v = document.querySelector('input[name="bayar"]:checked').value;
+  $("#pay-qr").classList.toggle("hidden", v !== "qr");
+  $("#pay-bank").classList.toggle("hidden", v !== "bank");
+  $("#receipt-box").classList.remove("hidden"); $("#bayar-hint").classList.add("hidden");
+}));
+$("#bk-copy").onclick = async () => {
+  const no = BANK.akaun.replace(/\D/g, "");
+  try{ await navigator.clipboard.writeText(no); }
+  catch(e){ const t = document.createElement("textarea"); t.value = no; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  $("#bk-copy").textContent = "✅ Disalin"; toast("No. akaun disalin: " + no);
+  setTimeout(() => $("#bk-copy").textContent = "📋 Salin", 2000);
+};
 // ===== Lokasi gerai =====
 const MAPS_URL = "";   // letak link Google Maps gerai di sini
 if(MAPS_URL){ $("#maps").href = MAPS_URL; $("#maps").classList.remove("hidden"); }
