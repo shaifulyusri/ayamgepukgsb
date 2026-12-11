@@ -369,9 +369,9 @@ document.querySelectorAll('input[name="ambil"]').forEach(r => r.addEventListener
   }
 }));
 // ===== Cara bayaran =====
-const BANK = { bank: "", nama: "", akaun: "" };   // isi maklumat akaun bank di sini
+const BANK = { bank: "CIMB Bank", nama: "", akaun: "8603921286" };   // isi maklumat akaun bank di sini
 if(!BANK.akaun){ $("#opt-bank").classList.add("hidden"); $("#bayar-note").innerHTML = "💳 Bayar dengan <b>DuitNow QR</b>"; }
-$("#bk-bank").textContent = BANK.bank; $("#bk-nama").textContent = BANK.nama; $("#bk-akaun").textContent = BANK.akaun;
+$("#bk-bank").textContent = BANK.bank; $("#bk-nama").textContent = BANK.nama; if(!BANK.nama) $("#bk-nama").parentElement.classList.add("hidden"); $("#bk-akaun").textContent = BANK.akaun;
 function payMethod(){
   const v = (document.querySelector('input[name="bayar"]:checked') || {}).value;
   return v === "qr" ? "DuitNow QR" : v === "bank" ? "Bank Transfer" : "";
