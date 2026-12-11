@@ -124,7 +124,6 @@
     <label>⏰ Masa ambil</label>
     <div class="seg" id="ambil">
       <label><input type="radio" name="ambil" value="asap" checked><span>Secepat mungkin</span></label>
-      <label><input type="radio" name="ambil" value="15"><span>15 minit</span></label>
       <label><input type="radio" name="ambil" value="30"><span>30 minit</span></label>
       <label><input type="radio" name="ambil" value="pilih"><span>Pilih masa</span></label>
     </div>
@@ -331,7 +330,7 @@ const jam = d => d.toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"
 function pickupText(){
   const v = (document.querySelector('input[name="ambil"]:checked') || {}).value;
   if(v === "asap") return "Secepat mungkin";
-  if(v === "15" || v === "30") return `Dalam ${v} minit (~${jam(new Date(Date.now() + v*60000))})`;
+  if(v === "30") return `Dalam ${v} minit (~${jam(new Date(Date.now() + v*60000))})`;
   const t = $("#ambil-masa").value;
   if(!t) return "";
   const [h, m] = t.split(":").map(Number); const d = new Date(); d.setHours(h, m, 0, 0);
