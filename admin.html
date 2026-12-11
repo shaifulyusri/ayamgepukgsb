@@ -94,6 +94,8 @@
   .modal .big{width:100%;border-radius:10px;background:#fff;margin-top:12px;min-height:120px;display:block}
   .modal.staff .big{pointer-events:none;-webkit-touch-callout:none;user-select:none}
   .modal .close{display:block;width:100%;margin-top:12px;padding:12px;border-radius:10px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:900}
+  .neworder{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1e8e3e;color:#fff;font-weight:900;padding:14px 20px;border-radius:14px;z-index:45;box-shadow:0 6px 18px rgba(0,0,0,.5);text-align:center;animation:pop .4s ease}
+  @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
   .busy{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:var(--red-deep);font-weight:900;padding:12px 18px;border-radius:12px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.4)}
   .hidden{display:none!important}
   /* Logo hidup: terapung 3D, bercahaya, kilauan */
@@ -182,6 +184,7 @@
   <div class="box" id="dbox"></div>
 </div>
 <div id="busy" class="busy hidden" role="status"></div>
+<div id="neworder" class="neworder hidden" role="alert"></div>
 
 <script src="config.js"></script>
 <script>
@@ -192,6 +195,38 @@ const rm = n => "RM" + Number(n||0).toLocaleString("ms-MY",{minimumFractionDigit
 const rm2 = n => "RM" + Number(n||0).toFixed(2);
 let PIN = localStorage.getItem("gsb_pin") || "";
 let ROLE = "staff", USER = "", PRICES = {};
+// ===== Bunyi order baru =====
+let seen = null, AC = null;
+function unlockAudio(){
+  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === "suspended") AC.resume(); }catch(e){}
+}
+document.addEventListener("pointerdown", unlockAudio, {passive:true});
+function ding(){
+  unlockAudio(); if(!AC) return;
+  const t0 = AC.currentTime;
+  [0, .25, .5, 1.0, 1.25, 1.5].forEach((d, i) => {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sine"; o.frequency.value = i % 3 === 2 ? 1320 : 880;
+    g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.6, t0 + d + .02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + .22);
+    o.connect(g); g.connect(AC.destination); o.start(t0 + d); o.stop(t0 + d + .25);
+  });
+  if(navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+}
+function checkNew(list){
+  const nos = list.map(o => o.no);
+  if(seen){
+    const fresh = list.filter(o => !seen.has(o.no) && o.status === "Baru");
+    if(fresh.length){
+      ding();
+      const b = $("#neworder");
+      b.innerHTML = `🔔 ${fresh.length > 1 ? fresh.length + " order baru!" : "Order baru!"}<br><small>${fresh.map(o => esc(o.no) + " · " + esc(o.nama)).join("<br>")}</small>`;
+      b.classList.remove("hidden"); clearTimeout(b._t); b._t = setTimeout(() => b.classList.add("hidden"), 8000);
+      b.onclick = () => b.classList.add("hidden");
+    }
+  }
+  seen = new Set(nos);
+}
 let SHOP = null;
 function renderShop(){
   const b = $("#shopbtn"); b.classList.remove("hidden","off","unk");
@@ -225,6 +260,7 @@ async function load(){
   try{
     const out = await api({});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    checkNew(out.orders || []);
     orders = out.orders; PRICES = out.prices || {}; USER = out.user || "";
     ROLE = out.role === "owner" ? "owner" : "staff";
     $("#who").textContent = `Log masuk: ${USER} (${isOwner() ? "Owner" : "Staf · lihat sahaja"})`;
@@ -232,7 +268,7 @@ async function load(){
     $("#stats").classList.toggle("two", !isOwner());
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     show("app"); render();
-    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 30 saat";
+    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
 }
 
@@ -633,7 +669,8 @@ $$(".install").forEach(b => b.addEventListener("click", async () => {
 }));
 window.addEventListener("appinstalled", () => $$(".install").forEach(x => x.classList.add("hidden")));
 
-function start(){ load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden && view === "orders") load(); }, 30000); }
+document.addEventListener("visibilitychange", () => { if(!document.hidden && PIN && API_URL) load(); });
+function start(){ load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 20000); }
 if(PIN || !API_URL) start(); else show("login");
 </script>
 </body>
