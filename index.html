@@ -65,6 +65,16 @@
   .qrbox img{width:100%;max-width:300px;border-radius:12px;display:block;margin:0 auto}
   .qrbox p{font-size:.88rem;margin-top:10px;opacity:.9}
   .qrbox a{display:inline-block;margin-top:10px;color:var(--gold);font-weight:700}
+  .receipt{margin-top:16px;padding-top:14px;border-top:1px solid rgba(245,183,0,.35);text-align:center}
+  .receipt .step{font-weight:900;color:var(--gold);font-size:.95rem;margin-bottom:8px}
+  .pick{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:var(--red-deep);font-weight:900;border-radius:12px;padding:12px 18px;cursor:pointer;font-size:1rem}
+  .pick input{position:absolute;opacity:0;width:1px;height:1px}
+  .pick:focus-within{outline:3px solid var(--cream)}
+  #r-preview{margin-top:12px}
+  #r-preview img{max-width:160px;max-height:220px;border-radius:10px;border:2px solid var(--gold);display:block;margin:0 auto}
+  #r-preview small{display:block;margin-top:6px;opacity:.85}
+  .qrbox p.first{font-size:.8rem;opacity:.8;margin-top:12px}
+  .qrbox p.first a{margin:0}
   .bar{position:fixed;left:0;right:0;bottom:0;background:var(--red-deep);border-top:3px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.35)}
   .bar .wrap{display:flex;align-items:center;gap:12px;padding:0}
   .total small{display:block;font-size:.75rem;opacity:.8}
@@ -117,8 +127,14 @@
     <h2>Bayar dengan DuitNow QR</h2>
     <div class="card qrbox">
       <img src="img/duitnow-qr.jpg" alt="DuitNow QR Singgoh Betor Sini Enterprise">
-      <p>Imbas dengan apa-apa app bank atau e-wallet.<br>Selepas bayar, hantar resit dalam chat WhatsApp yang sama.</p>
+      <p>Imbas dengan apa-apa app bank atau e-wallet.</p>
       <a href="img/duitnow-qr.jpg" download="DuitNow-QR-GSB.jpg">Muat turun QR</a>
+      <div class="receipt">
+        <div class="step">Selepas bayar, muat naik bukti pembayaran</div>
+        <label class="pick">📎 Pilih bukti pembayaran<input type="file" id="resit" accept="image/*"></label>
+        <div id="r-preview"></div>
+        <p class="first">Kali pertama order? <a href="https://wa.me/601135199411?text=Salam%2C%20saya%20nak%20order" target="_blank" rel="noopener">Tekan sini</a> untuk mula chat dengan kami dulu, supaya mudah jumpa chat kami nanti.</p>
+      </div>
     </div>
   </div>
 
@@ -134,7 +150,7 @@
     <div class="total"><small>Jumlah</small><b id="total">RM0</b></div>
     <button class="send" id="send">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>
-      Order melalui WhatsApp
+      Hantar Order &amp; Bukti Bayaran
     </button>
   </div>
 </div>
@@ -194,10 +210,11 @@ document.addEventListener("click", e => {
 });
 
 
-$("#send").addEventListener("click", () => {
+$("#send").addEventListener("click", async () => {
   if(total() === 0){ toast("Sila pilih menu dulu (tekan +)"); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
   const nama = $("#nama").value.trim();
   if(!nama){ toast("Sila isi nama anda"); $("#nama").focus(); return; }
+  if(!receipt){ toast("Sila muat naik bukti pembayaran"); $(".receipt").scrollIntoView({behavior:"smooth",block:"center"}); return; }
 
   const lines = all.filter(i => qty[i.id]).map(i =>
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
@@ -205,9 +222,56 @@ $("#send").addEventListener("click", () => {
           + `Nama: ${nama}\nCara: Ambil sendiri\nBayaran: DuitNow QR\n`;
   const nota = $("#nota").value.trim();
   if(nota) msg += `Nota: ${nota}\n`;
+  msg += `\n(Bukti pembayaran dilampirkan)`;
 
-  window.location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+  const data = {files: [receipt], text: msg};
+  if(navigator.canShare && navigator.canShare(data)){
+    // Hantar pesanan + gambar bukti pembayaran sekali gus
+    try{ await navigator.share(data); toast("Terima kasih! Pesanan dihantar 🙏"); }
+    catch(e){ if(e.name !== "AbortError") fallback(msg); }
+  } else {
+    fallback(msg);
+  }
 });
+// Pelayar yang tak boleh kongsi gambar: buka chat dengan teks, muat turun gambar untuk dilampirkan
+function fallback(msg){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(receipt); a.download = "bukti-pembayaran.jpg"; a.click();
+  window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
+  toast("Bukti pembayaran dimuat turun. Lampirkan melalui 📎 dalam chat.");
+}
+
+// ===== Resit: kecilkan gambar supaya jimat data =====
+let receipt = null; // File (JPEG yang dah dikecilkan)
+const kb = n => Math.round(n/1024) + " KB";
+async function shrink(file, maxSide = 1280, quality = 0.7){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", quality));
+    return new File([blob], "bukti-pembayaran.jpg", {type: "image/jpeg"});
+  } finally { URL.revokeObjectURL(url); }
+}
+$("#resit").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  const box = $("#r-preview");
+  if(!f){ return; }
+  if(!f.type.startsWith("image/")){ toast("Sila pilih fail gambar"); e.target.value = ""; return; }
+  box.innerHTML = "<small>Sedang memproses gambar…</small>";
+  try{
+    receipt = await shrink(f);
+    const src = URL.createObjectURL(receipt);
+    box.innerHTML = `<img src="${src}" alt="Bukti pembayaran"><small>✅ Bukti pembayaran sedia (${kb(f.size)} → ${kb(receipt.size)})</small>`;
+  }catch(err){
+    receipt = null; box.innerHTML = ""; toast("Gambar tak dapat dibaca, cuba gambar lain");
+  }
+});
+
 let toastT;
 function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2500); }
 update();
