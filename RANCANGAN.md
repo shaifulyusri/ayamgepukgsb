@@ -11,6 +11,9 @@
 - Menu: tambah / buang / tukar harga, butang Habis (owner & staf).
 - Cop luput: kad belum penuh hangus jika tiada pembelian 3 bulan. Senarai "Cop hampir luput" + WhatsApp ingatkan.
 - Senarai ahli + carian + Excel ahli.
+- Customer semak status order hari ini (sekali dengan kad).
+- Waktu buka & tutup automatik (owner pilih jam, AM/PM). Butang manual tetap boleh.
 
 ## Lain-lain
+- Anggaran masa tunggu: owner kata tak perlu.
 - Butang 📍 Maps: tunggu link Google Maps (MAPS_URL dalam index.html).

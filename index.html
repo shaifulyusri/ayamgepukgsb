@@ -475,7 +475,12 @@ function shopClosed(){
 }
 // Semak kedai buka atau tutup
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
-  .then(r => r.json()).then(o => { if(o && o.menu) setMenu(o.menu); if(o && o.open === false){ $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup"; } }).catch(()=>{});
+  .then(r => r.json()).then(o => {
+    if(o && o.menu) setMenu(o.menu);
+    const j = o && o.jadual, jam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
+    if(j && j.on) $("#closed small").textContent = j.buka === j.tutup ? "Order tak boleh dibuat. Sila cuba lagi nanti." : `Waktu order: ${jam(j.buka)} – ${jam(j.tutup)}. Sila cuba lagi nanti.`;
+    if(o && o.open === false){ $("#closed").hidden = false; $("#send").disabled = true; $("#send").textContent = "Kedai tutup"; }
+  }).catch(()=>{});
 function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2500); }
 if(API_URL) document.querySelector(".qrbox p.first").remove();
 // Sementara sistem belum disambungkan: pautan untuk owner memasang sistem
