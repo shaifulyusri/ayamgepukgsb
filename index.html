@@ -50,6 +50,7 @@
   .qty span{min-width:22px;text-align:center;font-weight:900;font-size:1.1rem}
   label{display:block;font-size:.85rem;font-weight:700;margin:12px 0 5px;color:var(--gold-soft)}
   input,textarea{width:100%;padding:12px;border-radius:10px;border:2px solid transparent;background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem}
+  #ambil-masa select{flex:1;padding:12px 8px;border-radius:10px;border:2px solid transparent;background:var(--cream);color:#2a0f08;font:inherit;font-size:1.05rem;font-weight:700}
   input:focus,textarea:focus{outline:none;border-color:var(--gold)}
   textarea{resize:vertical;min-height:60px}
   .seg{display:flex;gap:8px}
@@ -126,7 +127,11 @@
       <label><input type="radio" name="ambil" value="asap" checked><span>Secepat mungkin</span></label>
       <label><input type="radio" name="ambil" value="pilih"><span>Pilih masa</span></label>
     </div>
-    <input id="ambil-masa" type="time" class="hidden" style="margin-top:8px" aria-label="Pilih masa ambil">
+    <div id="ambil-masa" class="hidden" style="margin-top:8px;display:flex;gap:6px;align-items:center">
+      <select id="am-h" aria-label="Jam"><option>12</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select><b>:</b>
+      <select id="am-m" aria-label="Minit"><option>00</option><option>15</option><option>30</option><option>45</option></select>
+      <select id="am-p" aria-label="AM atau PM"><option value="PM">PM</option><option value="AM">AM</option></select>
+    </div>
 
     <div class="info-note">
       <div>🛍️ <b>Ambil sendiri</b> di gerai</div>
@@ -325,19 +330,21 @@ try{
   if(c){ if(c.nama && !$("#nama").value) $("#nama").value = c.nama; if(c.telefon && !$("#telefon").value) $("#telefon").value = c.telefon; }
 }catch(e){}
 // ===== Masa ambil =====
-const jam = d => d.toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit", hour12:true});
 function pickupText(){
   const v = (document.querySelector('input[name="ambil"]:checked') || {}).value;
   if(v === "asap") return "Secepat mungkin";
-  const t = $("#ambil-masa").value;
-  if(!t) return "";
-  const [h, m] = t.split(":").map(Number); const d = new Date(); d.setHours(h, m, 0, 0);
-  return jam(d);
+  return `${$("#am-h").value}:${$("#am-m").value} ${$("#am-p").value}`;
 }
 document.querySelectorAll('input[name="ambil"]').forEach(r => r.addEventListener("change", () => {
   const pilih = document.querySelector('input[name="ambil"]:checked').value === "pilih";
   $("#ambil-masa").classList.toggle("hidden", !pilih);
-  if(pilih && !$("#ambil-masa").value){ const d = new Date(Date.now() + 60*60000); $("#ambil-masa").value = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+  if(pilih && !$("#ambil-masa").dataset.set){
+    $("#ambil-masa").dataset.set = "1";
+    const d = new Date(Date.now() + 60*60000); let h = d.getHours(), m = Math.ceil(d.getMinutes()/15)*15;
+    if(m === 60){ m = 0; h = (h + 1) % 24; }
+    if(h < 12){ h = 12; m = 0; }   // utamakan PM
+    $("#am-h").value = String(h % 12 || 12); $("#am-m").value = String(m).padStart(2,"0"); $("#am-p").value = "PM";
+  }
 }));
 // ===== Lokasi gerai =====
 const MAPS_URL = "";   // letak link Google Maps gerai di sini
