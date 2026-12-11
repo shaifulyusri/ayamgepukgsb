@@ -532,7 +532,7 @@ function shopClosed(){
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
   .then(r => r.json()).then(o => {
     if(o && o.menu) setMenu(o.menu);
-    if(o && o.notis){ $("#notis").textContent = "📢 " + o.notis; $("#notis").classList.remove("hidden"); }
+    if(o && o.notis){ $("#notis").textContent = o.notis; $("#notis").classList.remove("hidden"); }
     const j = o && o.jadual, jam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h < 12 ? "AM" : "PM"}`; };
     const HARI = ["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"];
     if(o && o.cuti) $("#closed").firstChild.textContent = "📅 Hari ini CUTI.";
