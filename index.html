@@ -242,6 +242,7 @@ $("#send").addEventListener("click", async () => {
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
           + `Nama: ${nama}\nTelefon: ${telefon}\nCara: Ambil sendiri\nBayaran: DuitNow QR\n`;
+  try{ localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon})); }catch(e){}
   const ambil = pickupText();
   if(!ambil){ toast("Sila pilih masa ambil"); $("#ambil-masa").focus(); return; }
   msg += `Masa ambil: ${ambil}\n`;
@@ -320,6 +321,11 @@ $("#resit").addEventListener("change", async e => {
 });
 
 let toastT;
+// ===== Ingat nama & telefon (disimpan dalam telefon customer sahaja) =====
+try{
+  const c = JSON.parse(localStorage.getItem("gsb_cust") || "null");
+  if(c){ if(c.nama && !$("#nama").value) $("#nama").value = c.nama; if(c.telefon && !$("#telefon").value) $("#telefon").value = c.telefon; }
+}catch(e){}
 // ===== Masa ambil =====
 const jam = d => d.toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit", hour12:true});
 function pickupText(){
