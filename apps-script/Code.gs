@@ -77,7 +77,97 @@ const DEFAULT_MENU = [
   { id: "nasi", name: "Nasi", desc: "", price: 2, main: false, habis: false },
 ];
 const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar", "Item", "Telefon",
-                 "Cop Disahkan Oleh", "Masa Cop Disahkan", "Hadiah Diberi"];
+                 "Cop Disahkan Oleh", "Masa Cop Disahkan", "Hadiah Diberi", "ID POS", "No. POS", "Bayaran OK Oleh"];
+
+// ----- Sambungan ke GSB POS (Supabase): order online masuk Dapur "Online" -----
+// Owner simpan sendiri dalam Script Properties: posKey = secret key Supabase (sb_secret_...).
+// posBranch = nama cawangan dalam POS (jika kosong, guna POS_BRANCH di bawah).
+const POS_URL = "https://arevqjwhcskviffzaqxt.supabase.co";
+const POS_BRANCH = "GSB Ayam Gepuk";
+function posOn_(props) { return !!(props || PropertiesService.getScriptProperties()).getProperty("posKey"); }
+function pos_(method, path, body, prefer) {
+  const key = PropertiesService.getScriptProperties().getProperty("posKey");
+  if (!key) throw new Error("Kunci POS belum dipasang");
+  const h = { apikey: key };
+  if (/^eyJ/.test(key)) h.Authorization = "Bearer " + key;     // kunci lama (service_role)
+  if (prefer) h.Prefer = prefer;
+  const opt = { method: method, headers: h, muteHttpExceptions: true, contentType: "application/json" };
+  if (body !== undefined) opt.payload = JSON.stringify(body);
+  const r = UrlFetchApp.fetch(POS_URL + "/rest/v1/" + path, opt), code = r.getResponseCode(), txt = r.getContentText();
+  if (code >= 300) throw new Error("POS " + code + ": " + txt.slice(0, 200));
+  return txt ? JSON.parse(txt) : null;
+}
+function posBranch_(props) {                  // { id, prefix } cawangan untuk order online
+  const c = props.getProperty("posBranchId");
+  if (c) return JSON.parse(c);
+  const want = String(props.getProperty("posBranch") || POS_BRANCH).trim().toLowerCase();
+  const list = pos_("get", "branches?select=*&is_active=eq.true") || [];
+  const norm = function (x) { return String(x || "").trim().toLowerCase(); };
+  let b = list.filter(function (x) { return norm(x.name) === want; })[0]
+       || list.filter(function (x) { return norm(x.name).indexOf(want) >= 0 || want.indexOf(norm(x.name)) >= 0; })[0];
+  if (!b && list.length === 1) b = list[0];
+  if (!b) throw new Error("Cawangan '" + want + "' tak dijumpai dalam POS. Ada: " + list.map(function (x) { return x.name; }).join(", "));
+  const out = { id: b.id, prefix: b.receipt_prefix || "GSB", name: b.name };
+  props.setProperty("posBranchId", JSON.stringify(out));
+  return out;
+}
+function posMenu_(branchId) {                // nama menu (huruf kecil) -> { id, category }
+  const items = pos_("get", "menu_items?select=*") || [];
+  let cats = {};
+  try { (pos_("get", "categories?select=id,name") || []).forEach(function (c) { cats[c.id] = c.name; }); } catch (err) {}
+  const map = {};
+  items.forEach(function (m) {
+    const k = String(m.name || "").trim().toLowerCase();
+    if (!k || (map[k] && map[k].branch === branchId)) return;    // utamakan menu cawangan ini
+    map[k] = { id: m.id, category: cats[m.category_id] || null, branch: m.branch_id };
+  });
+  return map;
+}
+function posCara_(nota) { return /Bank Transfer/i.test(String(nota || "")) ? "transfer" : "duitnow_qr"; }
+// Hantar order (baris sheet) ke POS sebagai "Menunggu bayaran". Pulangkan id POS.
+function posInsert_(props, sh, row, r) {
+  if (r[14]) return String(r[14]);
+  const b = posBranch_(props);
+  let items = [];
+  try { items = r[9] ? JSON.parse(r[9]) : []; } catch (err) {}
+  const menu = posMenu_(b.id);
+  const ins = pos_("post", "orders", {
+    branch_id: b.id, source: "online", status: "pending_payment", payment_status: "unpaid", payment_method: posCara_(r[5]),
+    subtotal: Number(r[4]) || 0, discount: 0, total: Number(r[4]) || 0,
+    customer_name: String(r[2] || "") || null, customer_phone: String(r[10] || "").replace(/^'/, "") || null,
+    notes: ("🌐 Online " + r[1] + (r[5] ? " · " + r[5] : "")).slice(0, 500)
+  }, "return=representation");
+  const o = ins[0];
+  try {
+    pos_("post", "order_items", items.map(function (it) {
+      const m = menu[String(it.name).trim().toLowerCase()] || {};
+      return { order_id: o.id, menu_item_id: m.id || null, variant_id: null, name: it.name, variant: null,
+               category: m.category || null, qty: Number(it.qty) || 1, price: Number(it.price) || 0 };
+    }));
+  } catch (err) {
+    try { pos_("delete", "orders?id=eq." + o.id); } catch (e2) {}
+    throw err;
+  }
+  sh.getRange(row, 15, 1, 2).setValues([[o.id, b.prefix + "-" + o.order_no]]);
+  return o.id;
+}
+function posUpdate_(id, body) { pos_("patch", "orders?id=eq." + encodeURIComponent(id), body); }
+function posStatuses_(ids) {                 // id POS -> status POS (kosong jika gagal)
+  const out = {};
+  ids = ids.filter(function (x) { return /^[0-9a-f-]{36}$/i.test(String(x)); });
+  if (!ids.length || !posOn_()) return out;
+  try { (pos_("get", "orders?select=id,status&id=in.(" + ids.join(",") + ")") || []).forEach(function (o) { out[o.id] = o.status; }); } catch (err) {}
+  return out;
+}
+// Jalankan sekali dari editor Apps Script untuk uji sambungan POS (tiada order dibuat)
+function ujiPOS() {
+  const props = PropertiesService.getScriptProperties();
+  props.deleteProperty("posBranchId");
+  const b = posBranch_(props), menu = posMenu_(b.id);
+  const tak = menu_().filter(function (m) { return !menu[String(m.name).trim().toLowerCase()]; }).map(function (m) { return m.name; });
+  Logger.log("✅ Sambung OK. Cawangan: " + b.name + " (" + b.prefix + ")");
+  Logger.log(tak.length ? "⚠️ Menu online tiada dalam POS (nama berbeza): " + tak.join(", ") : "✅ Semua menu online sepadan dengan POS");
+}
 
 function json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -299,10 +389,10 @@ function doPost(e) {
       const sh = sheet_(), n = sh.getLastRow() - 1;
       const mains = mains_();
       let cop = 0, hadiah = false, tunggu = 0, last = 0;
-      const order = [], dari = Date.now() - 24 * 3600000;    // status order 24 jam terakhir (tanpa nama / butiran)
+      const order = [], posId = {}, dari = Date.now() - 24 * 3600000;    // status order 24 jam terakhir (tanpa nama / butiran)
       if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
         if (phoneKey_(r[10]) !== key) return;
-        if (!isOffline_(r[5]) && time_(r[0]) >= dari) order.push({ no: r[1], status: r[7], masa: time_(r[0]) });
+        if (!isOffline_(r[5]) && time_(r[0]) >= dari) { order.push({ no: r[1], status: r[7], masa: time_(r[0]) }); if (r[14]) posId[r[1]] = String(r[14]); }
         const c = copsOf_(r, mains);
         if (counts_(r, since)) {
           const tm = time_(r[0]);
@@ -313,6 +403,8 @@ function doPost(e) {
       });
       const now = Date.now(), hangus = cop - luput_(cop, last, now);
       cop -= hangus;
+      const ps = posStatuses_(Object.keys(posId).map(function (k) { return posId[k]; }));
+      order.forEach(function (o) { if (posId[o.no] && ps[posId[o.no]]) o.pos = ps[posId[o.no]]; });
       return json({ ok: true, cop: cop, hadiah: hadiah, tunggu: tunggu, luput: cop % 12 && last ? last + LUPUT_MS : 0, hangus: hangus,
                     order: order.reverse().slice(0, 5) });
     }
@@ -361,6 +453,11 @@ function doPost(e) {
       fileId = file.getId();
     }
     sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", fileId, JSON.stringify(items), "'" + telefon, "", "", ""]);
+    // Salinan ke GSB POS (Menunggu bayaran). Jika gagal, order tetap berjaya; owner boleh cuba lagi dengan "Bayaran OK".
+    if (!offline && posOn_(props)) {
+      try { const row = sh.getLastRow(); posInsert_(props, sh, row, sh.getRange(row, 1, 1, HEADERS.length).getValues()[0]); }
+      catch (err) { console.error("POS: " + err); }
+    }
     return json({ ok: true, no: no, total: total, url: url });
   } catch (err) {
     return json({ ok: false, error: String(err) });
@@ -556,7 +653,38 @@ function doGet(e) {
         return json({ ok: false, error: "Staf hanya boleh sahkan cop yang customer minta" });
       sh.getRange(row, 8).setValue(p.status);
       if (offline && p.status === "Diambil" && r[7] !== "Diambil") sh.getRange(row, 12, 1, 2).setValues([[who.name, new Date()]]);
-      return json({ ok: true });
+      // Selaraskan dengan GSB POS (jika order ini dah ada dalam POS)
+      let posErr = "";
+      if (r[14] && posOn_(props)) {
+        const iso = new Date().toISOString();
+        const upd = p.status === "Batal" ? { status: "cancelled" }
+                  : !r[16] ? null
+                  : p.status === "Siap" ? { status: "ready", ready_at: iso }
+                  : p.status === "Diambil" ? { status: "completed", completed_at: iso }
+                  : { status: "new" };
+        try { if (upd) posUpdate_(String(r[14]), upd); } catch (err) { posErr = "Status dalam POS tak dapat dikemas kini: " + err.message; }
+      }
+      return json({ ok: true, posErr: posErr });
+    } finally { lock.releaseLock(); }
+  }
+
+  // Owner sahkan bayaran order online: hantar ke Dapur GSB POS
+  if (p.action === "bayaranok") {
+    if (!owner) return json({ ok: false, error: "Hanya owner boleh sahkan bayaran" });
+    if (!posOn_(props)) return json({ ok: false, error: "Kunci POS belum dipasang dalam Apps Script" });
+    lock.waitLock(20000);
+    try {
+      const row = findRow_(sh, p.no);
+      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+      if (isOffline_(r[5]) || r[7] === "Batal") return json({ ok: false, error: "Order ini tak boleh dihantar ke Dapur" });
+      const id = posInsert_(props, sh, row, r);
+      posUpdate_(id, { status: "new", payment_status: "paid", paid_at: new Date().toISOString() });
+      const ok = who.name + " · " + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "d/M h:mm a");
+      sh.getRange(row, 17).setValue(ok);
+      return json({ ok: true, posNo: sh.getRange(row, 16).getValue(), posOk: ok });
+    } catch (err) {
+      return json({ ok: false, error: String(err.message || err) });
     } finally { lock.releaseLock(); }
   }
 
@@ -616,6 +744,7 @@ function doGet(e) {
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
+  base.pos = posOn_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));
 
@@ -638,7 +767,8 @@ function doGet(e) {
     try { items = r[9] ? JSON.parse(r[9]) : []; } catch (err) {}
     return { masa: t(r[0]), no: r[1], nama: r[2], pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8],
              items: items, telefon: String(r[10] || ""), sah: String(r[11] || ""), sahAt: t(r[12]), hadiah: String(r[13] || ""),
-             copN: copN[i], copEnd: copEnd[i], kira: kira[i], hangus: hangus[i] };
+             copN: copN[i], copEnd: copEnd[i], kira: kira[i], hangus: hangus[i],
+             posId: String(r[14] || ""), posNo: String(r[15] || ""), posOk: String(r[16] || "") };
   };
 
   // Laporan jualan (owner sahaja): semua pesanan antara from..to (milisaat)
@@ -656,5 +786,9 @@ function doGet(e) {
   const start = Math.max(0, n - 200);   // 200 pesanan terkini
   const recent = [];
   for (let i = n - 1; i >= start; i--) recent.push(toObj(rows[i], i));
+  // Status Dapur POS untuk order online 2 hari terakhir
+  const dari = Date.now() - 2 * 86400000;
+  const ps = posStatuses_(recent.filter(function (o) { return o.posId && Date.parse(o.masa) >= dari; }).map(function (o) { return o.posId; }));
+  recent.forEach(function (o) { if (ps[o.posId]) o.posSt = ps[o.posId]; });
   return json(Object.assign(base, { orders: recent }));
 }

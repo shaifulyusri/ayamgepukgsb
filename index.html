@@ -125,6 +125,7 @@
   .ks-ord small{display:block;opacity:.8;font-size:.75rem}
   .ks-ord b{text-align:right}
   .ks-ord.siap{background:#1e8e3e;border-color:#7dff9a;animation:pulseS 1.6s ease-in-out infinite}
+  .ks-ord.bayar{background:#1565c0;border-color:#90caf9} .ks-ord.masak{background:#e65100;border-color:#ffcc80} .ks-ord.batal{opacity:.6}
   @keyframes pulseS{50%{box-shadow:0 0 14px rgba(125,255,154,.8)}}
   .notis{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--gold);color:var(--red-deep);font-weight:900;text-align:center;line-height:1.35;overflow-wrap:anywhere}
   .perlu{border-radius:14px;outline:3px solid #ff2a1a!important;outline-offset:3px;animation:goyang .45s ease-in-out 1,nyala 1s ease-in-out .45s infinite}
@@ -637,7 +638,14 @@ $("#ks-go").addEventListener("click", async () => {
     if(k.bad){ out.innerHTML = '<p class="err">Sila isi No. Telefon yang betul</p>'; return; }
     let nama = ""; try{ const c = JSON.parse(localStorage.getItem("gsb_cust") || "null"); if(c && String(c.telefon).replace(/\D/g, "").endsWith(tel.replace(/\D/g, "").slice(-9))) nama = c.nama; }catch(e){}
     const ST = {Baru: "⏳ Sedang disediakan", Siap: "✅ Siap, boleh ambil", Diambil: "👍 Dah diambil", Batal: "✖ Dibatalkan"};
-    const ord = (k.order || []).map(o => `<div class="ks-ord ${o.status === "Siap" ? "siap" : ""}"><span>🧾 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})}</small></span><b>${ST[o.status] || gsbEsc(o.status)}</b></div>`).join("");
+    // Status ikut Dapur GSB POS jika ada
+    const PST = {pending_payment: ["⏳ Menunggu semakan bayaran", ""], new: ["💳 Bayaran diterima", "bayar"], in_progress: ["🍳 Sedang dibuat", "masak"],
+                 ready: ["✅ Siap, boleh ambil", "siap"], completed: ["👍 Selesai", ""], cancelled: ["✖ Dibatalkan", "batal"]};
+    const ord = (k.order || []).map(o => {
+      const p = o.status === "Batal" ? PST.cancelled : PST[o.pos];
+      const label = p ? p[0] : (ST[o.status] || gsbEsc(o.status)), cls = p ? p[1] : (o.status === "Siap" ? "siap" : "");
+      return `<div class="ks-ord ${cls}"><span>🧾 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})}</small></span><b>${label}</b></div>`;
+    }).join("");
     out.innerHTML = (ord ? `<p class="kadmsg" style="text-align:left">Order 24 jam terakhir:</p>${ord}` : `<p class="kadmsg">Tiada order dalam 24 jam terakhir.</p>`)
       + gsbKad(k.cop, nama, k.hadiah, k.luput, k.hangus) + (k.tunggu ? `<p class="kadmsg">⏳ +${k.tunggu} cop sedang menunggu pengesahan.</p>` : "");
   }catch(e){ out.innerHTML = '<p class="err">Tak dapat semak. Semak internet dan cuba lagi.</p>'; }

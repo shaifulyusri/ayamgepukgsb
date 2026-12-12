@@ -30,6 +30,12 @@
   "Tetapan kedai" kumpul 5 butang owner, kotak Ayam tinggal, kad pesanan kemas, menu di bawah skrin.
 - Logo atas app Rekod Pesanan tenang: tak berpusing, bayang lembut, kilauan halus setiap 7 saat.
 - App sentiasa muat skrin telefon: A−/A+ besarkan huruf sahaja (bukan zoom), had 85%–140%.
+- Order online masuk GSB POS (Supabase, cawangan "GSB Ayam Gepuk"): order baru masuk POS sebagai "Menunggu bayaran".
+  Owner tekan "🍳 Bayaran OK, hantar ke Dapur" dalam Rekod Pesanan, baru order muncul di Dapur (paparan Online)
+  dan dikira dalam jualan POS. Cara bayar ikut pilihan customer (DuitNow QR / Transfer).
+  Batal / Siap / Diambil dalam Rekod Pesanan turut dikemas kini dalam POS.
+  Customer semak order: status ikut POS (Menunggu semakan bayaran → Bayaran diterima → Sedang dibuat → Siap, boleh ambil → Selesai).
+  Kunci: secret key Supabase disimpan owner dalam Script Properties (posKey). Uji: jalankan fungsi ujiPOS dalam Apps Script.
 
 ## Owner tak mahu
 - Anggaran masa tunggu.
