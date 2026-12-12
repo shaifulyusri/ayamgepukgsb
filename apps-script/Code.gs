@@ -123,6 +123,13 @@ function posMenu_(branchId) {                // nama menu (huruf kecil) -> { id,
   });
   return map;
 }
+// Cari menu POS: ikut nama dulu, kemudian ikut keterangan set (contoh POS guna "Nasi + Ayam Gepuk + Kobis + Timun")
+function posFind_(menu, name) {
+  const k = function (x) { return String(x || "").trim().toLowerCase(); };
+  if (menu[k(name)]) return menu[k(name)];
+  const m = DEFAULT_MENU.concat(menu_()).filter(function (x) { return k(x.name) === k(name) && x.desc; })[0];
+  return (m && menu[k(m.desc)]) || null;
+}
 function posCara_(nota) { return /Bank Transfer/i.test(String(nota || "")) ? "transfer" : "duitnow_qr"; }
 // Hantar order (baris sheet) ke POS sebagai "Menunggu bayaran". Pulangkan id POS.
 function posInsert_(props, sh, row, r) {
@@ -140,7 +147,7 @@ function posInsert_(props, sh, row, r) {
   const o = ins[0];
   try {
     pos_("post", "order_items", items.map(function (it) {
-      const m = menu[String(it.name).trim().toLowerCase()] || {};
+      const m = posFind_(menu, it.name) || {};
       return { order_id: o.id, menu_item_id: m.id || null, variant_id: null, name: it.name, variant: null,
                category: m.category || null, qty: Number(it.qty) || 1, price: Number(it.price) || 0 };
     }));
@@ -164,9 +171,10 @@ function ujiPOS() {
   const props = PropertiesService.getScriptProperties();
   props.deleteProperty("posBranchId");
   const b = posBranch_(props), menu = posMenu_(b.id);
-  const tak = menu_().filter(function (m) { return !menu[String(m.name).trim().toLowerCase()]; }).map(function (m) { return m.name; });
+  const tak = menu_().filter(function (m) { return !posFind_(menu, m.name); }).map(function (m) { return m.name; });
   Logger.log("✅ Sambung OK. Cawangan: " + b.name + " (" + b.prefix + ")");
   Logger.log(tak.length ? "⚠️ Menu online tiada dalam POS (nama berbeza): " + tak.join(", ") : "✅ Semua menu online sepadan dengan POS");
+  if (tak.length) Logger.log("Menu dalam POS: " + Object.keys(menu).join(" | "));
 }
 
 function json(obj) {
