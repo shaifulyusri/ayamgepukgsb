@@ -38,7 +38,8 @@
   Kunci: secret key Supabase disimpan owner dalam Script Properties (posKey). Uji: jalankan fungsi ujiPOS dalam Apps Script.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
-- gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel). Siap, tunggu deploy 16 Dis 2026.
+- gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
+  + staf tak nampak jumlah QR/ShopeePay/Transfer dalam Duit kaunter (semua cawangan). Siap, tunggu deploy 16 Dis 2026.
   Fail: folder projek pos/gsb-pos-v21.zip. Bunyi "New order" di Dapur untuk order online dah ada sejak V19.
 - Rekod Pesanan tak ikut status POS secara automatik (owner tekan Siap sendiri). Owner tak minta ubah.
 
