@@ -99,6 +99,12 @@
   terakhir & kod promo dah guna setiap no. telefon, jadi cop GSB Club, kad customer & promo sekali guna tak berubah.
   Jualan Harian/Mingguan/Bulanan, pilih tarikh dalam Pesanan, Club, rekod & trip rider baca arkib bila tempoh sampai ke bulan lama.
   Order dalam arkib tak boleh diubah status, kecuali tanda hadiah. Pasang: pasangArkib. Uji (tiada apa diubah): ujiArkib. Arkib sekarang: arkibBulanan.
+- Susun semula skrin owner app Pesanan GSB (branch claude/susun-owner, BELUM LIVE; admin.html sahaja, susun atur je, tiada logik berubah):
+  tab bawah owner: Pesanan · Menu · Rider · Club · Jualan · ⚙️ Tetapan. Tetapan kedai keluar dari atas skrin ke tab Tetapan, dikumpul:
+  Kedai (waktu & cuti, pengumuman, banner, WhatsApp, lokasi) · Bayaran & promo · Penghantaran (caj & bayaran rider) · Staf & PIN owner
+  (dulu dalam Club) · Akaun rider + link app (dulu dalam Rider) · Saiz paparan. Butang 🔑 di header dibuang (Tukar PIN owner dalam Tetapan).
+  Suis Kedai & Penghantaran hanya di tab Pesanan dan Rider. Tab Rider: pilihan Hari ini/Semalam/Minggu/Bulan di atas, kad: peta, bayar,
+  order hantar, trip. Tulisan "Dah dibayar" lebih jelas. Skrin staf tak berubah (Pesanan, Club untuk Tab, Menu).
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
