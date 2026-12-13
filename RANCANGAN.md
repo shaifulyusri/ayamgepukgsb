@@ -100,6 +100,7 @@
   (hanya gambar hantar, bukan pick up), dengan masa. Hanya untuk no. order + no. telefon yang sama.
 - Rating keseluruhan rider (LIVE 14 Dis 2026): owner nampak ⭐ purata keseluruhan setiap rider (Tetapan → Akaun rider & tab Rider), selain rating
   setiap order. Rider nampak rating keseluruhan dia sendiri sahaja di kad atas app GSB Rider.
+- Link dalam Tetapan boleh terus ditekan (BELUM LIVE): link order online, link app staf dan link app rider dibuka terus bila ditekan.
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". LIVE 14 Dis 2026.

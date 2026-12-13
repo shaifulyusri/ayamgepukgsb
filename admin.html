@@ -518,7 +518,7 @@
         <button id="hargabtn" class="jadualbtn hidden" type="button">🛵 Caj hantar & bayaran rider</button>
       </div>
       <div class="card"><h3>🛒 Pesanan online</h3>
-        <p style="font-size:.85rem;margin-top:4px">📲 Link order online GSB untuk customer:<br><b id="orderlink" style="word-break:break-all"></b></p>
+        <p style="font-size:.85rem;margin-top:4px">📲 Link order online GSB untuk customer:<br><a id="orderlink" style="word-break:break-all;color:#1565c0;font-weight:900;text-decoration:underline" target="_blank" rel="noopener"></a></p>
         <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ordershare="1">📤 Kongsi link order online</button>
       </div>
       <div id="t-staf"></div>
@@ -1530,7 +1530,7 @@ function renderClub(){
 }
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
 function renderStaf(){
-  const ol = $("#orderlink"); if(ol) ol.textContent = new URL("./", location.href).href;
+  const ol = $("#orderlink"); if(ol){ ol.textContent = ol.href = new URL("./", location.href).href; }
   const el = $("#t-staf"); if(!el) return;
   el.innerHTML = `
     ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf & PIN owner</h3>
@@ -1539,7 +1539,7 @@ function renderStaf(){
       <input id="st-name" placeholder="Nama staf baru" maxlength="20" autocomplete="off">
       <input id="st-pin" placeholder="PIN staf (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
       <button class="bigbtn" style="margin-top:8px" data-addstaff="1">➕ Tambah staf</button>
-      <p style="font-size:.85rem;margin-top:4px">📲 Link app Pesanan GSB untuk staf:<br><b style="word-break:break-all">${esc(new URL("admin.html", location.href).href)}</b></p>
+      <p style="font-size:.85rem;margin-top:4px">📲 Link app Pesanan GSB untuk staf:<br><a href="${esc(new URL("admin.html", location.href).href)}" style="word-break:break-all;color:#1565c0;font-weight:900;text-decoration:underline" target="_blank" rel="noopener">${esc(new URL("admin.html", location.href).href)}</a></p>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-staffshare="1">📤 Kongsi link app staf</button>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ownerpin="1">🔑 Tukar PIN owner</button>
     </div>` : ""}`;
@@ -1971,7 +1971,7 @@ function renderAkaunRider(){
       <input id="rd-name" placeholder="Nama rider baru" maxlength="20" autocomplete="off">
       <input id="rd-pin" placeholder="PIN rider (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
       <button class="bigbtn" style="margin-top:8px" data-addrider="1">➕ Tambah rider</button>
-      <p style="font-size:.85rem;margin-top:4px">📲 Link app GSB Rider untuk rider:<br><b style="word-break:break-all">${esc(link)}</b></p>
+      <p style="font-size:.85rem;margin-top:4px">📲 Link app GSB Rider untuk rider:<br><a href="${esc(link)}" style="word-break:break-all;color:#1565c0;font-weight:900;text-decoration:underline" target="_blank" rel="noopener">${esc(link)}</a></p>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ridershare="1">📤 Kongsi link app GSB Rider</button>
     </div>`;
 }
