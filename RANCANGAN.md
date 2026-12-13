@@ -40,7 +40,7 @@
   Tak boleh batal cop, urus staf, Excel ahli atau Jualan. Live 14 Dis 2026 (Apps Script Version 5).
 - Senarai ahli & Excel ahli simpan SEMUA customer yang ada no. telefon (pangkalan data pelanggan), termasuk yang cop luput / tiada cop.
   Excel ada lajur Status: Aktif / Cop luput / Cop menunggu / Tiada cop. Live 14 Dis 2026.
-- Penghantaran + app GSB Rider (branch claude/gsb-rider, BELUM LIVE):
+- Penghantaran + app GSB Rider (LIVE 14 Dis 2026):
   Laman order: pilih Ambil sendiri / Hantar. Hantar = caj RM5 (owner boleh ubah), tiada minimum, kawasan Daerah Kuala Terengganu
   (+~1.5 km: tepi pantai, Pulau Duyung, Seberang Takir; Kuala Nerus/Gong Badak & Marang disekat). Pin GPS + alamat penuh.
   Pilihan Hantar hanya keluar bila suis "Penghantaran" owner BUKA dan ada sekurang-kurangnya 1 rider online (app GSB Rider dibuka, 3 minit).
@@ -58,48 +58,48 @@
   Gambar profil rider: Snap (kamera depan, bingkai muka gaya pasport: merah = belum sesuai, hijau = auto snap) atau Upload.
   Kedua-dua mesti lulus pengesanan muka (face-api tiny detector, lib/face, dalam telefon). Rider boleh padam gambar.
   Rider tak boleh Ambil order selagi profil (gambar muka, motor, plat) belum lengkap (disemak di server juga).
-- Kod promo (branch claude/gsb-rider, BELUM LIVE): owner cipta dalam Tetapan kedai → 🏷️ Kod promo. Jenis: potong RM, potong %,
+- Kod promo (LIVE 14 Dis 2026): owner cipta dalam Tetapan kedai → 🏷️ Kod promo. Jenis: potong RM, potong %,
   atau free hantar. Minimum order (harga makanan, tanpa caj hantar), suis ON/OFF, padam, kiraan dipakai.
   Customer taip kod di laman order; server semak semula. Promo ditanggung kedai: bayaran rider tetap RM5. POS: discount + discount_name.
   Tarikh tamat pilihan (hujung hari itu, waktu Malaysia). Setiap no. telefon boleh guna satu kod sekali sahaja.
-- Butang "⏰ Lambat sikit" dalam GSB Rider (branch claude/gsb-rider, BELUM LIVE): rider pilih sebab (jalan sesak / hujan / hal lain).
+- Butang "⏰ Lambat sikit" dalam GSB Rider (LIVE 14 Dis 2026): rider pilih sebab (jalan sesak / hujan / hal lain).
   Customer nampak "Rider lambat sikit kerana …" di status order; owner nampak tag ⏰ di order & tab Rider. Hilang bila Selesai / rider buang.
-- Notifikasi push GSB Rider (BELUM LIVE): telefon rider berbunyi untuk order Hantar baru (bila bayaran disahkan) walaupun app ditutup.
+- Notifikasi push GSB Rider (LIVE 14 Dis 2026): telefon rider berbunyi untuk order Hantar baru (bila bayaran disahkan) walaupun app ditutup.
   Web Push + kunci VAPID dijana sendiri oleh Apps Script (Script Properties "vapid"), tiada akaun Firebase. Android: Chrome.
   iPhone: iOS 16.4+ dan mesti buka dari ikon Skrin Utama. Kali pertama buka app: skrin "🔔 Benarkan notifikasi". Bunyi dalam app kekal.
   Rider yang ada notifikasi kira "online" (Hantar keluar) sampai tekan Keluar atau 6 jam selepas kali terakhir buka app.
-- Caj hantar & bayaran rider boleh ubah oleh owner (⚙️ Tetapan kedai → 🛵 Caj hantar & bayaran rider), asal RM5/RM5. BELUM LIVE.
+- Caj hantar & bayaran rider boleh ubah oleh owner (⚙️ Tetapan kedai → 🛵 Caj hantar & bayaran rider), asal RM5/RM5. LIVE 14 Dis 2026.
   Bayaran rider dikunci setiap trip masa Selesai (lajur "Bayaran Rider"), jadi kadar baru tak ubah rekod lama.
-- Tetapan rider (BELUM LIVE): gambar muka, jenis motor, no. plat, nama bank & no. akaun (wajib sebelum boleh Ambil order).
+- Tetapan rider (LIVE 14 Dis 2026): gambar muka, jenis motor, no. plat, nama bank & no. akaun (wajib sebelum boleh Ambil order).
   Bank & akaun hanya untuk owner (tab Rider, butang 📋 Salin), tak pernah dihantar kepada customer.
-- Bayar rider harian (BELUM LIVE): tab Rider → 💸 Bayar rider (Hari ini / Semalam): nama, trip, jumlah, bank + Salin, butang "✅ Dah bayar"
+- Bayar rider harian (LIVE 14 Dis 2026): tab Rider → 💸 Bayar rider (Hari ini / Semalam): nama, trip, jumlah, bank + Salin, butang "✅ Dah bayar"
   (butang "Silap tekan" jika tertekan). Disimpan ikut bulan (Script Properties "rbayar:yyyy-mm"). Rider nampak "✅ Dibayar RMx" / "⏳ Belum dibayar" di tab Rekod.
-- Gambar pick up & bukti hantar (BELUM LIVE): kamera telefon terus dibuka, gambar dikecilkan, rider semak pratonton dan tekan
+- Gambar pick up & bukti hantar (LIVE 14 Dis 2026): kamera telefon terus dibuka, gambar dikecilkan, rider semak pratonton dan tekan
   "✅ OK, simpan" (atau "🔄 Ambil semula"). Langkah tak boleh siap tanpa gambar. Owner nampak kedua-dua gambar + masa (lajur Masa Pick Up / Masa Hantar).
-- Akaun bank & DuitNow QR kedai (BELUM LIVE): owner tukar di ⚙️ Tetapan kedai → 🏦. Laman order guna nilai baru (asal: CIMB 8603921286).
-- Privasi rider (BELUM LIVE): app GSB Rider hanya terima order baru (tanpa no. telefon customer) + order rider itu sendiri.
+- Akaun bank & DuitNow QR kedai (LIVE 14 Dis 2026): owner tukar di ⚙️ Tetapan kedai → 🏦. Laman order guna nilai baru (asal: CIMB 8603921286).
+- Privasi rider (LIVE 14 Dis 2026): app GSB Rider hanya terima order baru (tanpa no. telefon customer) + order rider itu sendiri.
   Order, akaun bank, rekod & bayaran rider lain tak dihantar langsung (disemak di server). Rider boleh ubah tetapan sendiri bila-bila; owner nampak terus.
-- Kunci salah PIN ikut telefon (BELUM LIVE): 10 kali salah dari satu telefon = telefon itu sahaja dikunci 10 minit.
+- Kunci salah PIN ikut telefon (LIVE 14 Dis 2026): 10 kali salah dari satu telefon = telefon itu sahaja dikunci 10 minit.
   Pengaman: 100 salah dari mana-mana dalam 10 minit = semua dikunci sementara (serangan). App hantar id rawak telefon (gsb_dev).
-- PIN staf & rider nampak dalam app owner (BELUM LIVE): Club → Staf dan Rider → Akaun rider, disorok "••••••", tekan 👁 Lihat
+- PIN staf & rider nampak dalam app owner (LIVE 14 Dis 2026): Club → Staf dan Rider → Akaun rider, disorok "••••••", tekan 👁 Lihat
   (auto sorok selepas 15 saat). Hanya owner; staf & rider tak terima PIN orang lain dari server.
-- Hantar disorok sementara bila semua rider online penuh (BELUM LIVE): slot kosong (5 setiap rider online, tolak order dalam tangan)
+- Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
-- Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". BELUM LIVE.
-- Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
-- Stok dikongsi Online ↔ GSB POS (branch claude/stok-pos, BELUM LIVE; Apps Script sahaja, fail POS Netlify tak diubah):
+- Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". LIVE 14 Dis 2026.
+- Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. LIVE 14 Dis 2026.
+- Stok dikongsi Online ↔ GSB POS (LIVE 14 Dis 2026; Apps Script sahaja, fail POS Netlify tak diubah):
   stok ayam harian online kini tolak order online + jualan kaunter POS hari ini (set utama yang sepadan; item lain guna Script Property
   "posAyam", nama dipisah koma). Status Habis / Belum ada stok / Stok Barang 0 dalam POS = menu online HABIS ("HABIS dalam POS").
   Butang Habis/Ada dalam app Pesanan GSB tukar status POS juga. Ayam tinggal 0 → set utama Habis dalam POS; isi stok semula → Ada semula
   (Habis yang staf tekan sendiri dalam POS kekal). Bacaan POS di-cache 30 saat. Pilihan: jalankan pasangSemakStok (semakan setiap 5 minit).
   Uji: ujiStokPOS dalam editor Apps Script.
-- Arkib pesanan bulanan (branch claude/arkib-bulanan, BELUM LIVE; Apps Script sahaja): setiap 1 haribulan pukul 5 pagi, pesanan lebih lama
+- Arkib pesanan bulanan (LIVE 14 Dis 2026; Apps Script sahaja): setiap 1 haribulan pukul 5 pagi, pesanan lebih lama
   dari bulan lepas dipindah dari sheet "Pesanan" ke sheet "Arkib yyyy-mm" (satu sheet sebulan). Tiada pesanan dipadam: disalin & disemak dulu.
   "Pesanan" kekal simpan bulan ini + bulan lepas (SIMPAN_BULAN) supaya app Pesanan GSB laju. Sheet "Baki Arkib" simpan baki cop, hadiah kad
   terakhir & kod promo dah guna setiap no. telefon, jadi cop GSB Club, kad customer & promo sekali guna tak berubah.
   Jualan Harian/Mingguan/Bulanan, pilih tarikh dalam Pesanan, Club, rekod & trip rider baca arkib bila tempoh sampai ke bulan lama.
   Order dalam arkib tak boleh diubah status, kecuali tanda hadiah. Pasang: pasangArkib. Uji (tiada apa diubah): ujiArkib. Arkib sekarang: arkibBulanan.
-- Susun semula skrin owner app Pesanan GSB (branch claude/susun-owner, BELUM LIVE; admin.html sahaja, susun atur je, tiada logik berubah):
+- Susun semula skrin owner app Pesanan GSB (LIVE 14 Dis 2026; admin.html sahaja, susun atur je, tiada logik berubah):
   tab bawah owner: Pesanan · Menu · Rider · Club · Jualan · ⚙️ Tetapan. Tetapan kedai keluar dari atas skrin ke tab Tetapan, dikumpul:
   Kedai (waktu & cuti, pengumuman, banner, WhatsApp, lokasi) · Bayaran & promo · Penghantaran (caj & bayaran rider) · Staf & PIN owner
   (dulu dalam Club) · Akaun rider + link app (dulu dalam Rider) · Saiz paparan. Butang 🔑 di header dibuang (Tukar PIN owner dalam Tetapan).
