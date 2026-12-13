@@ -691,6 +691,13 @@ async function langgan(){                       // daftar telefon ini untuk noti
   }
   return true;
 }
+const INAPP = /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
+const langkahNotifR = () => `<ol style="margin:6px 0 0 18px;text-align:left;line-height:1.5;color:#333;font-weight:600">
+  ${INAPP ? `<li><b>Anda buka dalam browser WhatsApp/aplikasi lain.</b> Tekan ⋮ → <b>Open in Chrome</b> (iPhone: Safari), atau buka dari ikon GSB Rider.</li>` : ""}
+  <li><b>Chrome sekat laman ini:</b> tekan ikon 🔒 / ⚙ di sebelah alamat → <b>Permissions / Kebenaran</b> → <b>Notifications</b> → <b>Allow</b>.</li>
+  <li><b>Notifikasi telefon OFF:</b> Tetapan telefon → Apps → <b>Chrome</b> (dan <b>GSB Rider</b> jika ada) → Notifications → <b>ON</b>.</li>
+  ${IOS ? `<li><b>iPhone:</b> mesti buka dari ikon di Skrin Utama (Safari → Share → Add to Home Screen).</li>` : ""}
+  <li>Tutup app, buka semula, tekan 🔔 Benarkan notifikasi sekali lagi.</li></ol>`;
 function notifStatus(){
   if(!pushBoleh()) return IOS && !STANDALONE ? "ios" : "tiada";
   return Notification.permission;               // default / granted / denied
@@ -701,7 +708,7 @@ function skrinNotif(paksa){
   if(!paksa && (st !== "default" || localStorage.getItem("gsb_notif_tanya"))) return;
   const w = document.createElement("div"); w.className = "modal notifw"; w.id = "notifw";
   const isi = st === "ios" ? `<p>Pada iPhone, notifikasi hanya berfungsi bila GSB Rider dibuka dari <b>ikon di Skrin Utama</b>.</p><ol><li>Tekan butang <b>Share</b> (kotak anak panah ⬆️) di Safari</li><li>Pilih <b>Add to Home Screen</b></li><li>Buka GSB Rider dari ikon biru itu, kemudian tekan Benarkan</li></ol>`
-    : st === "denied" ? `<p>Notifikasi telah <b>disekat</b> untuk app ini. Untuk buka semula:</p><ol><li>Tekan lama ikon GSB Rider → <b>App info</b> (atau Tetapan telefon → Apps)</li><li><b>Notifications</b> → hidupkan <b>Allow</b></li><li>Buka semula GSB Rider</li></ol>`
+    : st === "denied" ? `<p>Notifikasi telah <b>disekat</b> di telefon ini. Cara buka semula:</p>${langkahNotifR()}`
     : st === "tiada" ? `<p>Telefon / browser ini tak sokong notifikasi. Guna Chrome (Android) atau tambah ke Skrin Utama (iPhone).</p>`
     : `<p>Bila ada <b>order Hantar baru</b>, telefon anda akan <b>berbunyi</b> walaupun app ditutup atau skrin dikunci.</p><p style="margin-top:6px">Tekan butang di bawah, kemudian pilih <b>Allow / Benarkan</b>.</p>`;
   w.innerHTML = `<div class="box" style="text-align:center"><div style="font-size:3.4rem">🔔</div><h3 style="justify-content:center">Benarkan notifikasi order</h3>
@@ -716,7 +723,7 @@ function skrinNotif(paksa){
   if(ok) ok.onclick = async () => {
     const m = w.querySelector("#nt-msg");
     const r = await Notification.requestPermission().catch(() => "denied");
-    if(r !== "granted"){ m.style.color = "var(--red)"; m.textContent = "Notifikasi tak dibenarkan. Anda masih boleh guna app, tapi telefon tak berbunyi bila app ditutup."; setTimeout(tutup, 3500); return; }
+    if(r !== "granted"){ ok.remove(); m.style.color = "var(--red)"; m.innerHTML = "❌ Telefon tak benarkan notifikasi. Betulkan dengan langkah ini:" + langkahNotifR(); return; }
     m.style.color = "var(--navy)"; m.textContent = "Mendaftar telefon…";
     try{ await langgan(); m.style.color = "var(--green)"; m.textContent = "✅ Siap! Telefon akan berbunyi bila ada order baru."; renderMini(); setTimeout(tutup, 1800); }
     catch(e){ m.style.color = "var(--red)"; m.textContent = "Tak dapat daftar notifikasi. Semak internet, cuba lagi di Profil."; }

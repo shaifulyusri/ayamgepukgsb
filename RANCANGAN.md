@@ -104,6 +104,9 @@
 - Padam automatik gambar rider lebih 2 bulan (BELUM LIVE): gambar pick up & hantar (bukan resit bayaran) dipindah ke Tong Sampah Drive
   bila order lebih 60 hari. Rekod order kekal, lajur gambar jadi "dipadam". Berjalan sendiri sekali sehari bila owner buka app
   (40 gambar setiap kali), atau Run padamGambarRider dalam editor untuk padam semua sekali gus.
+- Mesej notifikasi gagal dengan langkah ikut punca (BELUM LIVE): bila staf/owner/rider tekan benarkan notifikasi
+  tapi gagal, app tunjuk langkah betulkan (buka dalam Chrome bukan WhatsApp, buka sekatan site dalam Chrome,
+  hidupkan notifikasi Chrome dalam tetapan telefon, iPhone guna Add to Home Screen).
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". LIVE 14 Dis 2026.
