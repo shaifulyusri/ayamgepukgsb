@@ -187,6 +187,7 @@ const RIDER_ONLINE_S = 180;
 // Rider online = rider tekan "Sedang bertugas" dalam app GSB Rider (hijau). Merah "Tidak bertugas" = offline.
 // Auto jadi Tidak bertugas selepas TUGAS_MAX_MS (kalau rider lupa tutup).
 const TUGAS_MAX_MS = 12 * 3600000;
+const ACC_MAX_HANTAR = 150;                  // meter: lokasi customer GSB Rider mesti tepat (GPS), bukan anggaran
 function bertugas_(props, k) {
   const t = Number(props.getProperty("rtugas:" + k) || 0);
   return t > 0 && Date.now() - t < TUGAS_MAX_MS;
@@ -312,6 +313,32 @@ function pushRider_(props, no) {
     UrlFetchApp.fetchAll(req).forEach(function (res, i) {
       const c = res.getResponseCode();
       if (c === 404 || c === 410) props.deleteProperty("rpush:" + who[i]);       // langganan dah tamat
+      else if (c < 300) sent++;
+    });
+    return sent;
+  } catch (err) { return 0; }
+}
+
+// Bunyikan telefon owner & staf (app Pesanan GSB) bila ada order baru. Langganan disimpan "apush:<nama>".
+function pushStaf_(props) {
+  try {
+    const all = props.getProperties(), keys = Object.keys(all).filter(function (k) { return k.indexOf("apush:") === 0; });
+    if (!keys.length) return 0;
+    const v = vapid_(props), jwt = {}, req = [], who = [];
+    keys.forEach(function (k) {
+      const url = all[k];
+      if (!pushOk_(url)) return;
+      const aud = url.match(/^https:\/\/[^\/]+/)[0];
+      jwt[aud] = jwt[aud] || vapidJwt_(v, aud);
+      req.push({ url: url, method: "post", payload: "", muteHttpExceptions: true,
+                 headers: { TTL: "900", Urgency: "high", Topic: "order-baru", Authorization: "vapid t=" + jwt[aud] + ", k=" + v.pub } });
+      who.push(k);
+    });
+    if (!req.length) return 0;
+    let sent = 0;
+    UrlFetchApp.fetchAll(req).forEach(function (res, i) {
+      const c = res.getResponseCode();
+      if (c === 404 || c === 410) props.deleteProperty(who[i]);
       else if (c < 300) sent++;
     });
     return sent;
@@ -472,6 +499,8 @@ function rider_(p, who, props) {
   if (p.action === "tugas") {               // butang Sedang bertugas / Tidak bertugas
     if (p.on === "1") {
       if (!profilLengkap_(props, who.name)) return json({ ok: false, error: "Lengkapkan Tetapan rider dulu (gambar muka, motor, no. plat, bank & no. akaun)" });
+      const acc = Number(p.acc);
+      if (!(acc > 0 && acc <= ACC_MAX_HANTAR)) return json({ ok: false, tepat: true, error: "Perlukan lokasi tepat. Hidupkan lokasi tepat (Precise) di telefon, kemudian tekan Mula bertugas sekali lagi." });
       props.setProperty("rtugas:" + k, String(Date.now()));
     } else props.deleteProperty("rtugas:" + k);
     return json({ ok: true, tugas: bertugas_(props, k) });
@@ -1330,6 +1359,8 @@ function doPost(e) {
       if (!hantarAda_(props)) return json({ ok: false, hantarOff: true, error: "Maaf, penghantaran tak tersedia sekarang (semua rider sibuk). Sila pilih Ambil sendiri atau cuba sebentar lagi." });
       const lat = Number(d.lat), lng = Number(d.lng);
       if (!dalamKawasan_(lat, lng)) return json({ ok: false, luar: true, error: "Maaf, luar kawasan penghantaran" });
+      const acc = Number(d.acc);
+      if (!(acc > 0 && acc <= ACC_MAX_HANTAR)) return json({ ok: false, error: "GSB Rider perlukan lokasi tepat. Hidupkan lokasi tepat (Precise) di telefon dan tekan 📍 Guna lokasi saya sekali lagi." });
       alamat = clean_(d.alamat, 300);
       if (alamat.length < 8) return json({ ok: false, error: "Sila isi alamat penuh" });
       cara = "Hantar"; lok = lat.toFixed(6) + "," + lng.toFixed(6);
@@ -1377,6 +1408,7 @@ function doPost(e) {
       try { const row = sh.getLastRow(); posInsert_(props, sh, row, sh.getRange(row, 1, 1, HEADERS.length).getValues()[0]); }
       catch (err) { console.error("POS: " + err); }
     }
+    if (!offline) pushStaf_(props);           // bunyikan telefon owner & staf: order baru
     return json({ ok: true, no: no, total: total, url: url });
   } catch (err) {
     return json({ ok: false, error: String(err) });
@@ -1451,6 +1483,16 @@ function doGet(e) {
   const copPlus = owner || STAF_COP.some(function (n) { return String(n).trim().toLowerCase() === String(who.name).trim().toLowerCase(); });
   const since = copSince_(props);
   const lock = LockService.getScriptLock();
+
+  // ----- Notifikasi order baru (owner & staf) -----
+  if (p.action === "apush") {
+    const ak = "apush:" + String(who.name).toLowerCase();
+    if (p.off === "1") { props.deleteProperty(ak); return json({ ok: true, push: false }); }
+    const url = String(p.url || "");
+    if (!pushOk_(url)) return json({ ok: false, error: "Alamat notifikasi tak sah" });
+    props.setProperty(ak, url);
+    return json({ ok: true, push: true });
+  }
 
   // ----- PIN & staf (owner) -----
   if (p.action === "setpin") {
@@ -1784,6 +1826,8 @@ function doGet(e) {
   if (owner) { base.staff = names_(props); base.staffPin = staffPins_(props); base.riders = riderList_(props); base.promo = promos_(props); }
   base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.bankKedai = bankKedai_(props); base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;
+  try { base.vapid = vapid_(props).pub; } catch (err) {}
+  base.apush = !!props.getProperty("apush:" + String(who.name).toLowerCase());
   base.pos = posOn_(props);
   // Cop setiap order (ikut urutan masa, ikut no. telefon): copN = cop order ini, copEnd = jumlah cop selepas order ini
   // Biasa: baris "Pesanan" sahaja, mula dari baki arkib (laju). Laporan tempoh yang sampai ke bulan diarkib: baca arkib juga.

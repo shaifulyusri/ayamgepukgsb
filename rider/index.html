@@ -225,6 +225,19 @@ async function load(){
 // Status kedai (lihat sahaja; hanya owner boleh buka/tutup dalam Pesanan GSB)
 function jam12(hm){ const [h, m] = String(hm || "").split(":").map(Number); if(!isFinite(h)) return ""; return `${(h % 12) || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
 let TUGAS = false;
+const ACC_MAX = 150;   // meter: lokasi rider mesti tepat (GPS)
+function skrinTepat(jenis, acc){
+  const w = document.createElement("div"); w.className = "modal";
+  const tajuk = jenis === "anggaran" ? `Lokasi anda tidak tepat (anggaran ${acc >= 1000 ? (acc / 1000).toFixed(1) + " km" : Math.round(acc) + " m"})`
+    : jenis === "tolak" ? "Lokasi tidak dibenarkan" : "Lokasi tak dapat dikesan";
+  w.innerHTML = `<div class="box"><h3><span>📍 ${tajuk}</span><button type="button">✕ Tutup</button></h3>
+    <p style="line-height:1.5">Untuk <b>Mula bertugas</b>, GSB Rider perlukan <b>lokasi tepat</b> supaya customer dan owner nampak anda dengan betul.</p>
+    <ol style="margin:8px 0 8px 18px;line-height:1.5"><li><b>Android:</b> Tetapan telefon → Lokasi → <b>ON</b> → Kebenaran apl → GSB Rider / Chrome → <b>Benarkan</b> dan hidupkan <b>Gunakan lokasi tepat / Use precise location</b>.</li>
+    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>ON</b> → Safari Websites (atau GSB Rider) → <b>While Using</b> dan hidupkan <b>Precise Location</b>.</li></ol>
+    <p style="line-height:1.5">Bila telefon tanya, pilih <b>Tepat / Precise</b>. Kemudian tekan <b>▶ Mula bertugas</b> sekali lagi. Lebih tepat di luar rumah atau dekat tingkap.</p></div>`;
+  w.querySelector("h3 button").onclick = () => w.remove();
+  document.body.appendChild(w);
+}
 function renderTugas(){
   const el = $("#tugas"); el.hidden = false; el.className = "tugas-bar " + (TUGAS ? "on" : "off");
   el.innerHTML = TUGAS ? `<div>🟢 SEDANG BERTUGAS<small>Anda online · terima order & notifikasi</small></div><button type="button" id="tugasbtn">Tamat tugas</button>`
@@ -235,12 +248,20 @@ async function tukarTugas(){
   const on = !TUGAS;
   if(!on && ORDERS.some(o => o.mine && o.rs !== "selesai") && !confirm("Anda masih ada order dalam tangan. Tamat tugas juga? (Order itu tetap milik anda, sila hantar sampai selesai.)")) return;
   $("#tugasbtn").disabled = true;
+  let acc = 0;
+  if(on){                                   // mesti lokasi TEPAT (GPS), bukan anggaran
+    $("#tugasbtn").textContent = "📡 Semak lokasi…";
+    const g = await lokasiSemasa();
+    if(g.err || g.acc > ACC_MAX){ renderTugas(); skrinTepat(g.err || "anggaran", g.acc); return; }
+    acc = Math.round(g.acc);
+  }
   try{
-    const out = await api({action: "tugas", on: on ? "1" : "0"});
-    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    const out = await api({action: "tugas", on: on ? "1" : "0", acc});
+    if(!out.ok){ if(authFail(out)) return; if(out.tepat){ renderTugas(); skrinTepat("anggaran", acc); return; } throw new Error(out.error); }
     TUGAS = !!out.tugas; renderTugas();
     if(TUGAS && notifStatus() !== "granted") skrinNotif(false);
   }catch(e){ alert(e.message || "Gagal. Semak internet."); if(/Tetapan/.test(e.message || "")) openProfil(true); renderTugas(); }
+  finally{ const b = $("#tugasbtn"); if(b) b.disabled = false; }
 }
 function renderKedai(k){
   const el = $("#kedai"); if(!k){ el.hidden = true; return; }
@@ -763,7 +784,18 @@ function openProfil(first){
 }
 
 // ===== GPS: hantar lokasi bila ada order dalam tangan =====
-let lastSend = 0, watchId = null;
+let lastSend = 0, watchId = null, GPS_ERR = 0;
+// Lokasi semasa dari GPS yang sedang berjalan (tunggu sehingga 15 saat)
+async function lokasiSemasa(){
+  if(!navigator.geolocation) return {err: "gagal"};
+  mulaGps();
+  for(let i = 0; i < 30; i++){
+    if(GPS_ERR === 1) return {err: "tolak"};
+    if(ME && ME.t && Date.now() - ME.t < 30000 && (ME.acc <= ACC_MAX || i >= 6)) return {acc: ME.acc};   // beri GPS ~3 saat untuk jadi lebih tepat
+    await new Promise(r => setTimeout(r, 500));
+  }
+  return {err: GPS_ERR === 1 ? "tolak" : "gagal"};
+}
 function kirimLokasi(force){
   if(!ME || !mine().length) return;
   if(!force && Date.now() - lastSend < 5000) return;
@@ -774,11 +806,11 @@ function mulaGps(){
   if(!navigator.geolocation){ $("#gps-st").textContent = "⚠️ Telefon ini tak boleh beri lokasi."; return; }
   if(watchId != null) return;
   watchId = navigator.geolocation.watchPosition(p => {
-    const first = !ME; ME = {lat: p.coords.latitude, lng: p.coords.longitude};
+    const first = !ME; ME = {lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 99999, t: Date.now()}; GPS_ERR = 0;
     $("#gps-st").textContent = "📡 GPS aktif" + (mine().length ? " · lokasi dihantar setiap 5 saat" : "");
     if(first) render();
     kirimLokasi(false);
-  }, err => { $("#gps-st").textContent = err.code === 1 ? "⚠️ Sila benarkan Lokasi (Location) untuk app ini." : "⚠️ GPS belum dapat lokasi."; },
+  }, err => { GPS_ERR = err.code; $("#gps-st").textContent = err.code === 1 ? "⚠️ Sila benarkan Lokasi (Location) untuk app ini." : "⚠️ GPS belum dapat lokasi."; },
   {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
 }
 setInterval(() => kirimLokasi(false), 5000);

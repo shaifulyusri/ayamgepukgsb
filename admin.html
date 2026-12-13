@@ -1017,10 +1017,12 @@ async function load(){
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj ?? 5; BAYAR_R = out.bayarTrip ?? 5; BANK_K = out.bankKedai || null; RON = out.riderOnline || []; renderHantar();
     if(out.promo) PROMOS = out.promo; renderPromoBtn(); renderHargaBtn();
+    VAPID_A = out.vapid || ""; APUSH = !!out.apush;
     if(pickDate) await loadDay();
     await loadAll(false);
     checkCopLog();
     show("app"); render();
+    if(notifA() === "granted") langganA().catch(() => {}); else skrinNotifA();
     if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu(); else if(view === "rider") loadRider();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
@@ -2155,7 +2157,54 @@ $("#go").onclick = () => { PIN = $("#pin").value.trim(); if(!PIN) return; localS
 $("#pin").addEventListener("keydown", e => { if(e.key === "Enter") $("#go").click(); });
 
 // ===== Pasang sebagai app =====
-if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator && window.isSecureContext){
+  navigator.serviceWorker.register("sw.js");
+  navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "order-baru" && PIN) load(); });
+}
+// ===== Notifikasi order baru (owner & staf): telefon berbunyi walaupun app ditutup =====
+let VAPID_A = "", APUSH = false, notifTanyaSesi = false;
+const IOS_A = /iphone|ipad|ipod/i.test(navigator.userAgent), STANDALONE_A = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushBolehA = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const b64u8A = s => { const b = atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+function notifA(){ if(!pushBolehA()) return IOS_A && !STANDALONE_A ? "ios" : "tiada"; return Notification.permission; }
+async function langganA(){
+  if(!pushBolehA() || !VAPID_A || Notification.permission !== "granted") return false;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if(sub && localStorage.getItem("gsb_apush_k") !== VAPID_A){ await sub.unsubscribe().catch(() => {}); sub = null; }
+  if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u8A(VAPID_A)});
+  localStorage.setItem("gsb_apush_k", VAPID_A);
+  if(!APUSH || localStorage.getItem("gsb_apush_url") !== sub.endpoint){
+    const out = await api({action: "apush", url: sub.endpoint});
+    if(out.ok){ APUSH = true; localStorage.setItem("gsb_apush_url", sub.endpoint); }
+  }
+  return true;
+}
+function skrinNotifA(){
+  if(notifTanyaSesi || document.getElementById("notifa")) return;   // tanya setiap kali app dibuka sehingga dibenarkan
+  notifTanyaSesi = true;
+  const st = notifA();
+  const isi = st === "ios" ? `<p>Pada iPhone, notifikasi hanya berfungsi bila app Pesanan GSB dibuka dari <b>ikon di Skrin Utama</b>.</p><ol style="margin:6px 0 0 18px"><li>Tekan <b>Share</b> (kotak anak panah ⬆️) di Safari</li><li>Pilih <b>Add to Home Screen</b></li><li>Buka app dari ikon itu, kemudian tekan Benarkan</li></ol>`
+    : st === "denied" ? `<p>Notifikasi telah <b>disekat</b>. Untuk buka semula:</p><ol style="margin:6px 0 0 18px"><li>Tekan lama ikon Pesanan GSB → <b>App info</b> (atau Tetapan telefon → Apps)</li><li><b>Notifications</b> → hidupkan <b>Allow</b></li><li>Buka semula app</li></ol>`
+    : st === "tiada" ? `<p>Telefon / browser ini tak sokong notifikasi. Guna Chrome (Android) atau tambah ke Skrin Utama (iPhone).</p>`
+    : `<p>Bila ada <b>order baru</b>, telefon anda akan <b>berbunyi</b> walaupun app ditutup atau skrin dikunci.</p><p style="margin-top:6px">Tekan butang di bawah, kemudian pilih <b>Allow / Benarkan</b>.</p>`;
+  const w = document.createElement("div"); w.className = "modal"; w.id = "notifa";
+  w.innerHTML = `<div class="box" style="text-align:center"><div style="font-size:3.4rem">🔔</div><h3 style="margin:4px 0 8px">Wajib: benarkan notifikasi order</h3>
+    <div style="text-align:left;line-height:1.5">${isi}</div>
+    ${st === "default" ? '<button type="button" class="bigbtn" id="na-ok" style="margin-top:14px;font-size:1.1rem">🔔 Benarkan notifikasi</button>' : ""}
+    <button type="button" class="close" id="na-no">${st === "default" ? "Nanti dulu (akan ditanya lagi)" : "Tutup"}</button><small id="na-msg" style="display:block;font-weight:800;margin-top:8px"></small></div>`;
+  document.body.appendChild(w);
+  w.querySelector("#na-no").onclick = () => w.remove();
+  const ok = w.querySelector("#na-ok");
+  if(ok) ok.onclick = async () => {
+    const m = w.querySelector("#na-msg");
+    const r = await Notification.requestPermission().catch(() => "denied");
+    if(r !== "granted"){ m.textContent = "Notifikasi tak dibenarkan. Telefon tak akan berbunyi bila app ditutup."; setTimeout(() => w.remove(), 3500); return; }
+    m.textContent = "Mendaftar telefon…";
+    try{ await langganA(); m.textContent = "✅ Siap! Telefon akan berbunyi bila ada order baru."; setTimeout(() => w.remove(), 1800); }
+    catch(e){ m.textContent = "Tak dapat daftar notifikasi. Semak internet dan buka semula app."; }
+  };
+}
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $$(".install").forEach(b => b.classList.remove("hidden")); });
 $$(".install").forEach(b => b.addEventListener("click", async () => {
