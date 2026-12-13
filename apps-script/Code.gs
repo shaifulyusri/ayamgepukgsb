@@ -664,6 +664,126 @@ function ujiPOS() {
   if (tak.length) Logger.log("Menu dalam POS: " + Object.keys(menu).join(" | "));
 }
 
+// ===== Stok dikongsi Online <-> GSB POS (13 Dis 2026) =====
+// 1) Jualan KAUNTER POS hari ini turut menolak stok ayam online (1 set utama = 1 ayam).
+// 2) Status stok POS (Habis / Belum ada stok / Stok Barang 0) = menu online HABIS.
+// 3) Tekan Habis/Ada dalam app Pesanan GSB = status sama dalam POS.
+// 4) Stok ayam online habis (online + kaunter) = set utama ditanda Habis dalam POS. Isi stok semula = Ada semula.
+// Semua dibuat dari Apps Script ke Supabase; fail POS (Netlify) tak perlu diubah.
+// posAyam (Script Property, pilihan) = nama item POS lain yang guna 1 ayam, dipisah koma (cth. "Ayam Gepuk Sahaja, Ayam Penyet Sahaja").
+const STOK_POS_S = 30;                       // cache bacaan POS (saat)
+let stokPOSmemo_ = null;
+function posPeta_(props) {                   // id menu online -> id item POS, dan senarai id POS yang guna ayam (cache 10 minit)
+  const cache = CacheService.getScriptCache();
+  try { const c = JSON.parse(cache.get("posPeta") || "null"); if (c) return c; } catch (err) {}
+  const b = posBranch_(props), pm = posMenu_(b.id), out = { branch: b.id, menu: {}, ayam: [] };
+  menu_().forEach(function (m) {
+    const f = posFind_(pm, m.name);
+    if (!f) return;
+    out.menu[m.id] = f.id;
+    if (m.main && out.ayam.indexOf(f.id) < 0) out.ayam.push(f.id);
+  });
+  String(props.getProperty("posAyam") || "").split(",").forEach(function (n) {
+    const f = pm[String(n).trim().toLowerCase()];
+    if (f && out.ayam.indexOf(f.id) < 0) out.ayam.push(f.id);
+  });
+  cache.put("posPeta", JSON.stringify(out), 600);
+  return out;
+}
+function posHariJual_(branchId) {           // tarikh "hari jualan" POS (sama macam bizToday() dalam POS)
+  const now = Date.now(), my = function (t) { return new Date(t + 8 * 3600000).toISOString().slice(0, 10); };
+  let h = null;
+  try {
+    (pos_("get", "branch_hours?select=open_min,close_min,effective_date&branch_id=eq." + branchId + "&order=effective_date") || [])
+      .forEach(function (r) { if (String(r.effective_date) <= my(now)) h = r; });
+  } catch (err) {}
+  const off = h && h.open_min !== h.close_min && h.close_min < h.open_min ? Number(h.close_min) : 0;
+  return my(now - off * 60000);
+}
+function stokPOS_(props) {                   // { kaunter, habis: {idPOS:1}, ok } — bacaan POS, cache 30 saat
+  if (stokPOSmemo_) return stokPOSmemo_;
+  const kosong = { kaunter: 0, habis: {}, ok: false };
+  if (!posOn_(props)) return (stokPOSmemo_ = kosong);
+  const cache = CacheService.getScriptCache(), hari = hariStok_(Date.now());
+  try { const c = JSON.parse(cache.get("stokPOS") || "null"); if (c && c.hari === hari) return (stokPOSmemo_ = c); } catch (err) {}
+  try {
+    const pt = posPeta_(props), B = pt.branch, out = { hari: hari, kaunter: 0, habis: {}, ok: true };
+    const dari = new Date(mulaHari_(Date.now())).toISOString();
+    const ayam = {}; pt.ayam.forEach(function (id) { ayam[id] = 1; });
+    (pos_("get", "orders?select=order_items(menu_item_id,qty)&branch_id=eq." + B + "&source=eq.counter&payment_status=eq.paid&status=neq.cancelled&created_at=gte." + encodeURIComponent(dari)) || [])
+      .forEach(function (o) { (o.order_items || []).forEach(function (it) { if (ayam[it.menu_item_id]) out.kaunter += Number(it.qty) || 0; }); });
+    const hj = posHariJual_(B);
+    (pos_("get", "item_stock?select=menu_item_id,status,biz_date&branch_id=eq." + B) || []).forEach(function (s) {
+      if (s.status === "no_stock" || (s.status === "out" && String(s.biz_date) === hj)) out.habis[s.menu_item_id] = 1;
+    });
+    const qty = {};
+    (pos_("get", "stock_qty?select=menu_item_id,qty&branch_id=eq." + B) || []).forEach(function (s) {
+      qty[s.menu_item_id] = (qty[s.menu_item_id] || 0) + (Number(s.qty) || 0);
+    });
+    Object.keys(qty).forEach(function (id) { if (qty[id] <= 0) out.habis[id] = 1; });
+    cache.put("stokPOS", JSON.stringify(out), STOK_POS_S);
+    return (stokPOSmemo_ = out);
+  } catch (err) {
+    console.warn("stokPOS: " + err);
+    return (stokPOSmemo_ = kosong);
+  }
+}
+function stokPOSbaru_() { stokPOSmemo_ = null; CacheService.getScriptCache().remove("stokPOS"); }
+// Tetapkan status stok item POS: "out" (Habis hari ini) atau "ok" (Ada). "no_stock" dalam POS tak ditukar ke Ada dari sini.
+function posSetStok_(props, ids, status) {
+  if (!posOn_(props) || !ids.length) return;
+  const pt = posPeta_(props), B = pt.branch;
+  let now = {};
+  (pos_("get", "item_stock?select=menu_item_id,status&branch_id=eq." + B + "&menu_item_id=in.(" + ids.join(",") + ")") || [])
+    .forEach(function (s) { now[s.menu_item_id] = s.status; });
+  const hj = status === "out" ? posHariJual_(B) : null;
+  const rows = ids.filter(function (id) { return status === "out" ? (now[id] !== "no_stock" && now[id] !== "out") : now[id] === "out"; })
+                  .map(function (id) { return { menu_item_id: id, branch_id: B, status: status, biz_date: hj }; });
+  if (rows.length) pos_("post", "item_stock?on_conflict=menu_item_id,branch_id", rows, "resolution=merge-duplicates");
+  stokPOSbaru_();
+  return rows.map(function (r) { return r.menu_item_id; });   // id yang betul-betul ditukar
+}
+// Ayam online habis -> set utama Habis dalam POS (sekali sehari). Isi stok semula -> Ada semula dalam POS.
+function selaraAyamPOS_(props, a) {
+  if (!posOn_(props)) return;
+  let t = null;                                // { hari, ids } item POS yang Apps Script tanda Habis
+  try { t = JSON.parse(props.getProperty("posAyamHabis") || "null"); } catch (err) {}
+  const hari = hariStok_(Date.now()), tanda = !!t && t.hari === hari;
+  try {
+    if (a && a.baki <= 0 && !tanda) {
+      props.setProperty("posAyamHabis", JSON.stringify({ hari: hari, ids: [] }));     // tanda dulu supaya tak berulang
+      const ids = posSetStok_(props, posPeta_(props).ayam, "out");
+      props.setProperty("posAyamHabis", JSON.stringify({ hari: hari, ids: ids }));
+    } else if (tanda && (!a || a.baki > 0)) {
+      props.deleteProperty("posAyamHabis");
+      posSetStok_(props, t.ids || [], "ok");      // hanya pulihkan yang kita tanda (Habis yang staf tekan dalam POS kekal)
+    } else if (t && !tanda) props.deleteProperty("posAyamHabis");   // hari lama: POS dah buang Habis sendiri
+  } catch (err) { console.warn("selaraAyamPOS: " + err); }
+}
+// Pemicu masa (setiap 5 minit) supaya POS dapat tanda Habis walaupun tiada siapa buka app. Pasang sekali: jalankan pasangSemakStok.
+function semakStokPOS() {
+  const props = PropertiesService.getScriptProperties();
+  stokPOSbaru_();
+  ayam_(props);
+}
+function pasangSemakStok() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "semakStokPOS") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("semakStokPOS").timeBased().everyMinutes(5).create();
+  Logger.log("✅ Semakan stok POS dipasang (setiap 5 minit)");
+}
+// Jalankan dari editor untuk uji (tiada apa ditukar)
+function ujiStokPOS() {
+  const props = PropertiesService.getScriptProperties();
+  CacheService.getScriptCache().remove("posPeta"); stokPOSbaru_();
+  const pt = posPeta_(props), s = stokPOS_(props), menu = menu_();
+  Logger.log("Menu online -> POS: " + menu.map(function (m) { return m.name + (pt.menu[m.id] ? " ✅" : " ❌ tiada dalam POS"); }).join(" | "));
+  Logger.log("Item POS dikira guna ayam: " + pt.ayam.length);
+  Logger.log("Ayam terjual hari ini: online " + terjual_() + ", kaunter POS " + s.kaunter);
+  Logger.log("Menu online yang HABIS ikut POS: " + (menu.filter(function (m) { return s.habis[pt.menu[m.id]]; }).map(function (m) { return m.name; }).join(", ") || "tiada"));
+  const a = ayam_(props);
+  Logger.log(a ? "Stok ayam hari ini: " + a.stok + ", baki " + a.baki : "Stok ayam: tiada had");
+}
+
 function json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -784,13 +904,22 @@ function terjual_() {                       // bilangan set utama (ayam) terjual
   });
   return out;
 }
-function ayam_(props) {                     // { stok, baki } atau null jika tiada had
+function ayam_(props) {                     // { stok, baki, online, kaunter } atau null jika tiada had
   const s = stok_(props);
-  return s == null ? null : { stok: s, baki: Math.max(0, s - terjual_()) };
+  if (s == null) { selaraAyamPOS_(props, null); return null; }
+  const on = terjual_(), kn = stokPOS_(props).kaunter;              // order online + jualan kaunter POS
+  const a = { stok: s, baki: Math.max(0, s - on - kn), online: on, kaunter: kn };
+  selaraAyamPOS_(props, a);
+  return a;
 }
-function menuStok_(props) {                 // menu + baki ayam pada setiap set utama
-  const menu = menu_(), a = ayam_(props);
-  if (a) menu.forEach(function (m) { if (m.main) { m.stok = a.stok; m.baki = a.baki; } });
+function menuStok_(props) {                 // menu + baki ayam pada setiap set utama + status Habis dari POS
+  const menu = menu_(), a = ayam_(props), sp = stokPOS_(props);
+  let pt = null;
+  if (sp.ok) try { pt = posPeta_(props); } catch (err) {}
+  menu.forEach(function (m) {
+    if (a && m.main) { m.stok = a.stok; m.baki = a.baki; }
+    if (pt && sp.habis[pt.menu[m.id]] && !m.habis) { m.habis = true; m.habisPOS = true; }
+  });
   return menu;
 }
 function prices_() {
@@ -1219,6 +1348,7 @@ function doGet(e) {
     if (!owner) return json({ ok: false, error: "Hanya owner boleh ubah menu" });
     let list;
     try { list = JSON.parse(String(p.menu || "")); } catch (err) { return json({ ok: false, error: "Menu tidak sah" }); }
+    if (Array.isArray(list)) list.forEach(function (m) { if (m && m.habisPOS) m.habis = false; });   // Habis dari POS tak disimpan sebagai Habis online
     const out = checkMenu_(list);
     if (typeof out === "string") return json({ ok: false, error: out });
     props.setProperty("menu", JSON.stringify(out));
@@ -1232,7 +1362,10 @@ function doGet(e) {
       if (!m) return json({ ok: false, error: "Menu tak dijumpai" });
       m.habis = p.habis === "1";
       props.setProperty("menu", JSON.stringify(menu));
-      return json({ ok: true, menu: menuStok_(props) });
+      let posErr = "";
+      try { const pt = posOn_(props) && posPeta_(props); if (pt && pt.menu[m.id]) posSetStok_(props, [pt.menu[m.id]], m.habis ? "out" : "ok"); }
+      catch (err) { posErr = "Status dalam POS tak dapat ditukar: " + String(err).slice(0, 120); }
+      return json({ ok: true, menu: menuStok_(props), posErr: posErr });
     } finally { lock.releaseLock(); }
   }
   if (p.action === "setstok") {      // owner & staf isi stok ayam hari ini ("" = tiada had)
@@ -1242,6 +1375,7 @@ function doGet(e) {
       if (v !== "" && !(n >= 0 && n <= 9999 && n % 1 === 0)) return json({ ok: false, error: "Stok mesti nombor 0 hingga 9999" });
       if (v === "") props.deleteProperty("stok");
       else props.setProperty("stok", JSON.stringify({ hari: hariStok_(Date.now()), n: n }));
+      stokPOSbaru_();
       return json({ ok: true, menu: menuStok_(props), ayam: ayam_(props) });
     } finally { lock.releaseLock(); }
   }
