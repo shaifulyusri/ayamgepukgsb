@@ -204,6 +204,7 @@
   .bukti2 figure{flex:1;margin:0;text-align:center;font-size:.75rem}
   .bukti2 img{width:100%;height:120px;object-fit:cover;border-radius:8px;border:2px solid var(--gold);background:#fff;display:block;cursor:zoom-in}
   .rnav{display:flex;gap:6px;margin:4px 0 8px;flex-wrap:wrap}
+  .rnav.rtop{margin:0 0 12px}
   .rnav button{flex:1;border:2px solid var(--gold)!important;background:transparent!important;color:var(--red-deep)!important;border-radius:999px!important;padding:7px 8px!important;font-size:.82rem}
   .rnav button.on{background:var(--gold)!important;color:var(--red-deep)!important}
   .club .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(245,183,0,.25);font-size:.9rem}
@@ -298,8 +299,12 @@
   .setbtn small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:rgba(255,247,234,.6);font-weight:600;font-size:.8rem}
   .setbtn i{font-style:normal;transition:transform .2s}
   .setbtn.on i{transform:rotate(90deg)}
-  #tetapan{display:grid;gap:6px;margin-top:6px}
-  #tetapan .jadualbtn{margin:0;border:0;border-radius:12px;padding:11px 14px;text-align:left;background:rgba(255,255,255,.1);color:var(--cream);font-weight:700}
+  /* Tab Tetapan (owner) */
+  .tgrp .jadualbtn{display:flex;align-items:center;gap:8px;margin:6px 0 0;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:12px 14px;text-align:left;background:rgba(0,0,0,.03);color:inherit;font-weight:700;font-size:.92rem}
+  .tgrp .jadualbtn::after{content:"›";margin-left:auto;font-weight:900;opacity:.5}
+  .tgrp .sizebar{margin-top:4px}
+  #app:not(.v-orders):not(.v-rider) .hero.top1{display:none}
+  .paybox .st{color:#1e8e3e} .paybox.ok{border-color:#1e8e3e} .paybox .undo{border-color:rgba(0,0,0,.25)}
   /* Ringkasan */
   .stats{gap:10px;margin:12px 0}
   .stat,button.stat{background:var(--paper);border:0;border-radius:18px;padding:12px 10px;text-align:left;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.08)}
@@ -423,7 +428,6 @@
     <div class="logo3d"><img src="img/logo-clear.png" alt="Gerai Singgoh Betor"></div>
     <h1>Rekod Pesanan<small id="who"></small></h1>
     <button class="install hidden" type="button" aria-label="Pasang app">📲</button>
-    <button id="pinbtn" class="owner-only hidden" aria-label="Tetapan PIN">🔑</button>
     <button id="wake" class="hidden" aria-label="Skrin sentiasa menyala">💡</button>
     <button id="refresh" aria-label="Muat semula">↻</button>
     <button id="logout">Keluar</button>
@@ -432,24 +436,14 @@
     <div class="hero top1">
     <button id="shopbtn" class="shop unk hidden" type="button"></button>
     <button id="hantarbtn" class="hantarbtn hidden" type="button"></button>
-    <button id="tetapanbtn" class="setbtn hidden" type="button" aria-expanded="false">⚙️ Tetapan kedai <small>waktu · promo · pengumuman · banner · WhatsApp · lokasi</small><i>›</i></button>
-    <div id="tetapan" class="hidden">
-    <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
-    <button id="promobtn" class="jadualbtn hidden" type="button">🏷️ Kod promo</button>
-    <button id="hargabtn" class="jadualbtn hidden" type="button">🛵 Caj hantar & bayaran rider</button>
-    <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
-    <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
-    <button id="wabtn" class="jadualbtn hidden" type="button"></button>
-    <button id="bankbtn" class="jadualbtn hidden" type="button">🏦 Akaun bank & DuitNow QR kedai</button>
-    <button id="mapsbtn" class="jadualbtn hidden" type="button"></button>
-    </div>
     </div>
     <div class="nav">
       <button data-view="orders" class="on"><i>🧾</i>Pesanan</button>
-      <button data-view="sales" class="owner-only hidden"><i>📊</i>Jualan</button>
-      <button data-view="club" class="cop-only hidden"><i>👑</i>Club<span id="clubbadge" class="navbadge hidden"></span></button>
-      <button data-view="rider" class="owner-only hidden"><i>🛵</i>Rider</button>
       <button data-view="menu"><i>🍗</i>Menu</button>
+      <button data-view="rider" class="owner-only hidden"><i>🛵</i>Rider</button>
+      <button data-view="club" class="cop-only hidden"><i>👑</i>Club<span id="clubbadge" class="navbadge hidden"></span></button>
+      <button data-view="sales" class="owner-only hidden"><i>📊</i>Jualan</button>
+      <button data-view="tetapan" class="owner-only hidden"><i>⚙️</i>Tetapan</button>
     </div>
 
     <!-- ===== Pesanan ===== -->
@@ -506,6 +500,29 @@
 
     <!-- ===== Rider (owner) ===== -->
     <section id="v-rider" class="hidden club" style="margin-top:14px"></section>
+
+    <!-- ===== Tetapan (owner) ===== -->
+    <section id="v-tetapan" class="hidden club" style="margin-top:14px">
+      <div class="card tgrp"><h3>🏪 Kedai</h3>
+        <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
+        <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
+        <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
+        <button id="wabtn" class="jadualbtn hidden" type="button"></button>
+        <button id="mapsbtn" class="jadualbtn hidden" type="button"></button>
+      </div>
+      <div class="card tgrp"><h3>💳 Bayaran & promo</h3>
+        <button id="bankbtn" class="jadualbtn hidden" type="button">🏦 Akaun bank & DuitNow QR kedai</button>
+        <button id="promobtn" class="jadualbtn hidden" type="button">🏷️ Kod promo</button>
+      </div>
+      <div class="card tgrp"><h3>🛵 Penghantaran</h3>
+        <button id="hargabtn" class="jadualbtn hidden" type="button">🛵 Caj hantar & bayaran rider</button>
+      </div>
+      <div id="t-staf"></div>
+      <div id="t-rider"></div>
+      <div class="card tgrp"><h3>📱 Paparan app</h3>
+        <div class="sizebar">Saiz paparan: <button type="button" data-sz="-1">A−</button><button type="button" data-sz="0">Asal</button><button type="button" data-sz="1">A+</button></div>
+      </div>
+    </section>
 
     <!-- ===== Menu ===== -->
     <section id="v-menu" class="hidden" style="margin-top:14px"></section>
@@ -871,8 +888,6 @@ async function saveMaps(u){
 }
 function renderNotis(){
   renderWa(); renderMaps();
-  $("#tetapanbtn").classList.toggle("hidden", !isOwner() || !V2);
-  if(!isOwner() || !V2) $("#tetapan").classList.add("hidden");
   $("#bannerbtn").classList.toggle("hidden", !isOwner() || !V2);
   $("#bankbtn").classList.toggle("hidden", !isOwner() || !V2);
   const b = $("#notisbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
@@ -1504,7 +1519,14 @@ function renderClub(){
         : `<p style="opacity:.8">Belum ada rekod.</p>`}
       ${allOrders ? "" : `<p style="opacity:.7;font-size:.8rem">Memuatkan semua rekod…</p>`}
     </div>
-    ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf</h3>
+`;
+  localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
+}
+// Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
+function renderStaf(){
+  const el = $("#t-staf"); if(!el) return;
+  el.innerHTML = `
+    ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf & PIN owner</h3>
       <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap staf ada nama & PIN sendiri. Nama staf tercatat dalam Log Cop. Staf hanya boleh sahkan cop yang customer minta di gerai, tanda hadiah dan tanda menu habis.</p>
       ${STAFF.length ? STAFF.map(n => { const sp = (STAFF_PIN.find(x => x.name === n) || {}).pin; return `<div class="row"><div class="w">👤 <b>${esc(n)}</b>${sp ? `<br>${pinTag(sp)}` : ""}</div><button class="del" data-delstaff="${esc(n)}">🗑 Buang</button></div>`; }).join("") : `<p style="opacity:.8">Belum ada staf.</p>`}
       <input id="st-name" placeholder="Nama staf baru" maxlength="20" autocomplete="off">
@@ -1512,7 +1534,6 @@ function renderClub(){
       <button class="bigbtn" style="margin-top:8px" data-addstaff="1">➕ Tambah staf</button>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ownerpin="1">🔑 Tukar PIN owner</button>
     </div>` : ""}`;
-  localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
 }
 function clubClick(t){
   const am = t.closest("[data-ahli]"); if(am && !t.closest("button")){ openMember(am.dataset.ahli); return true; }
@@ -1549,7 +1570,7 @@ async function addStaff(){
   try{
     const out = await api({action:"addstaff", name, newpin: np});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    STAFF = out.staff; STAFF_PIN = out.staffPin || STAFF_PIN; renderClub(); alert(`✅ Staf "${name}" ditambah. Beri PIN kepada dia secara peribadi.`);
+    STAFF = out.staff; STAFF_PIN = out.staffPin || STAFF_PIN; renderClub(); renderStaf(); alert(`✅ Staf "${name}" ditambah. Beri PIN kepada dia secara peribadi.`);
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
@@ -1558,7 +1579,7 @@ async function delStaff(name){
   try{
     const out = await api({action:"delstaff", name});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    STAFF = out.staff; STAFF_PIN = out.staffPin || STAFF_PIN; renderClub();
+    STAFF = out.staff; STAFF_PIN = out.staffPin || STAFF_PIN; renderClub(); renderStaf();
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
 }
 async function ownerPin(){
@@ -1882,7 +1903,6 @@ async function loadPeta(){
 }
 function renderRider(){
   const el = $("#v-rider"), [, , label] = tempohRider();
-  const link = new URL("rider/", location.href).href;
   const T = RT || {rider: [], order: [], bayar: 5};
   const jum = T.rider.reduce((s, r) => s + r.trip, 0);
   el.innerHTML = `
@@ -1892,6 +1912,7 @@ function renderRider(){
       <div id="rlist" style="margin-top:6px"></div>
       <small style="opacity:.75">Peta dikemas kini setiap 10 saat. Lokasi rider hanya ada bila app GSB Rider dibuka.</small>
     </div>
+    <div class="rnav rtop">${[["hari","Hari ini"],["semalam","Semalam"],["minggu","Minggu ini"],["bulan","Bulan ini"]].map(([k, l]) => `<button data-rtempoh="${k}" class="${rTempoh === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="card"><h3>💸 Bayar rider · ${label}</h3>
       ${!T.sehari ? `<p style="opacity:.85;font-size:.9rem">Pilih <b>Hari ini</b> atau <b>Semalam</b> untuk tanda "Dah bayar". ${T.rider.length ? "Jumlah dibayar tempoh ini: " + rm(T.rider.reduce((a, r) => a + (r.dibayar || 0), 0)) : ""}</p>`
         : T.rider.filter(r => r.bayar > 0 || r.dibayar > 0).length ? T.rider.filter(r => r.bayar > 0 || r.dibayar > 0).map(r => {
@@ -1903,7 +1924,6 @@ function renderRider(){
         : `<p style="opacity:.8">Tiada trip selesai ${label.toLowerCase()}.</p>`}
     </div>
     <div class="card"><h3>📦 Order hantar · ${label}</h3>
-      <div class="rnav">${[["hari","Hari ini"],["semalam","Semalam"],["minggu","Minggu ini"],["bulan","Bulan ini"]].map(([k, l]) => `<button data-rtempoh="${k}" class="${rTempoh === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${T.order.length ? T.order.map(o => `<div class="row" data-ropen="${esc(o.no)}"><div class="w"><b>${esc(o.nama)}</b> <small>· ${esc(o.no)} · ${esc(fmtTime(o.masa))}</small><br>
           <small>🏠 ${esc(o.alamat)}</small><br>
           <small>${o.rider ? "👤 " + esc(o.rider) + " · " : "⏳ Belum ada rider · "}${o.rs ? (RS_L[o.rs] || esc(o.rs)) : ""}${o.masaRider ? " · " + esc(fmtTime(o.masaRider)) : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}${o.fotoPickup ? " · 📦📷" : ""}${o.fotoHantar ? " · 🏠📷" : ""}</small>${o.lambat ? "<br>" + lbTag(o) : ""}</div>
@@ -1913,8 +1933,15 @@ function renderRider(){
       ${T.rider.length ? `<table><thead><tr><th>Rider</th><th class="r">Trip</th><th class="r">Bayaran</th><th class="r">Rating</th></tr></thead><tbody>
         ${T.rider.map(r => `<tr><td>${esc(r.name)}</td><td class="r">${r.trip}</td><td class="r">${rm(r.bayar)}</td><td class="r">${r.nRating ? "⭐ " + r.rating + ` <small>(${r.nRating})</small>` : "-"}</td></tr>`).join("")}
         <tr class="sum"><td>Jumlah</td><td class="r">${jum}</td><td class="r">${rm(T.rider.reduce((a, r) => a + (r.bayar || 0), 0))}</td><td></td></tr></tbody></table>
-        <small style="opacity:.75">1 trip = 1 order selesai dihantar · kadar sekarang RM${T.bayar ?? 5} setiap trip (ubah di ⚙️ Tetapan kedai)</small>` : `<p style="opacity:.8">Belum ada rider.</p>`}
-    </div>
+        <small style="opacity:.75">1 trip = 1 order selesai dihantar · kadar sekarang RM${T.bayar ?? 5} setiap trip (ubah di ⚙️ Tetapan)</small>` : `<p style="opacity:.8">Belum ada rider.</p>`}
+    </div>`;
+  rPeta = null; drawPeta(); renderAkaunRider();
+}
+// Akaun rider (dipindah dari tab Rider ke tab Tetapan; isi sama)
+function renderAkaunRider(){
+  const el = $("#t-rider"); if(!el || !isOwner()) return;
+  const link = new URL("rider/", location.href).href;
+  el.innerHTML = `
     <div class="card"><h3>👥 Akaun rider</h3>
       <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap rider ada nama & PIN sendiri. Rider isi gambar, jenis motor dan no. plat sendiri dalam app GSB Rider.</p>
       ${RIDERS.length ? RIDERS.map(r => { const p = (RP || []).find(x => x.name === r.name) || {};
@@ -1926,7 +1953,6 @@ function renderRider(){
       <p style="font-size:.85rem;margin-top:4px">📲 Link app GSB Rider untuk rider:<br><b style="word-break:break-all">${esc(link)}</b></p>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ridershare="1">📤 Kongsi link app GSB Rider</button>
     </div>`;
-  rPeta = null; drawPeta();
 }
 function drawPeta(){
   const box = $("#rpeta"); if(!box || !window.L) return;
@@ -2036,13 +2062,15 @@ async function delRider(name){
 }
 
 function setView(v){
-  view = v; $("#app").classList.toggle("v-orders", v === "orders");
+  view = v; $("#app").classList.toggle("v-orders", v === "orders"); $("#app").classList.toggle("v-rider", v === "rider");
   $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   $("#v-orders").classList.toggle("hidden", v !== "orders");
   $("#v-sales").classList.toggle("hidden", v !== "sales");
   $("#v-club").classList.toggle("hidden", v !== "club");
   $("#v-menu").classList.toggle("hidden", v !== "menu");
   $("#v-rider").classList.toggle("hidden", v !== "rider");
+  $("#v-tetapan").classList.toggle("hidden", v !== "tetapan");
+  if(v === "tetapan"){ renderStaf(); renderAkaunRider(); if(!RP) loadRider(); }
   if(v === "rider") loadRider(true); else riderStop();
   if(v === "sales") loadReport();
   if(v === "club"){ renderClub(); loadAll(true).then(() => { if(view === "club") renderClub(); }); }
@@ -2065,6 +2093,7 @@ document.addEventListener("click", e => {
   const ac = t.closest("button[data-addcopfor]"); if(ac){ const m = memberList().find(x => x.key === ac.dataset.addcopfor); closeDetail(); addCop(m); return; }
   if(t.closest("#v-club") && clubClick(t)) return;
   if(t.closest("#v-rider") && riderClick(t)) return;
+  if(t.closest("#v-tetapan") && (clubClick(t) || riderClick(t))) return;
   if(t.closest("#v-menu") && menuClick(t)) return;
   const del = t.closest("button[data-del]"); if(del){ deleteOrder(del.dataset.del); return; }
   const dl = t.closest("button[data-dl]"); if(dl){ downloadProof(dl.dataset.dl); return; }
@@ -2090,10 +2119,6 @@ $("#shopbtn").onclick = async () => {
     SHOP = out.open; renderShop();
   }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
 };
-$("#tetapanbtn").onclick = () => {
-  const t = $("#tetapan"), open = t.classList.toggle("hidden") === false;
-  $("#tetapanbtn").classList.toggle("on", open); $("#tetapanbtn").setAttribute("aria-expanded", String(open));
-};
 $("#mapsbtn").onclick = () => { if(isOwner()) openMaps(); };
 $("#hantarbtn").onclick = () => toggleHantar();
 $("#promobtn").onclick = () => { if(isOwner()) openPromo(); };
@@ -2103,7 +2128,6 @@ $("#bannerbtn").onclick = () => { if(isOwner()) openBanner(); };
 $("#bankbtn").onclick = () => { if(isOwner()) openBank(); };
 $("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };
 $("#jadualbtn").onclick = () => { if(isOwner()) openJadual(); };
-$("#pinbtn").onclick = () => { setView("club"); setTimeout(() => { const el = $("#staffbox"); if(el) el.scrollIntoView({behavior:"smooth"}); }, 50); };
 $("#prev").onclick = () => shift(-1);
 $("#next").onclick = () => shift(1);
 $("#detail").addEventListener("contextmenu", e => { if(!isOwner()) e.preventDefault(); });
