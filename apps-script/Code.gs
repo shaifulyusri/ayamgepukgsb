@@ -89,12 +89,13 @@ const DEFAULT_MENU = [
 const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar", "Item", "Telefon",
                  "Cop Disahkan Oleh", "Masa Cop Disahkan", "Hadiah Diberi", "ID POS", "No. POS", "Bayaran OK Oleh",
                  "Cara", "Alamat", "Lokasi Customer", "Rider", "Status Rider", "Masa Rider",
-                 "Gambar Pick Up", "Gambar Hantar", "Rating Rider", "Bayaran Rider"];
+                 "Gambar Pick Up", "Gambar Hantar", "Rating Rider", "Bayaran Rider", "Masa Pick Up", "Masa Hantar"];
 
 // ===== Penghantaran (Hantar) & app GSB Rider =====
 // Lajur (indeks 0): 17 Cara ("Hantar"), 18 Alamat, 19 "lat,lng", 20 Rider, 21 Status Rider (pickup/hantar/selesai), 22 Masa Rider,
 //                  23 ID gambar pick up, 24 ID gambar hantar (Drive, folder bukti), 25 Rating rider (1-5) dari customer,
 //                  26 Bayaran rider (RM) untuk trip ini, dikunci masa Selesai (kadar baru tak ubah rekod lama)
+//                  27 Masa gambar pick up, 28 Masa gambar bukti hantar
 const BAYAR_TRIP = 5;                       // RM bayaran rider setiap trip (asal; owner boleh ubah dalam app)
 const CAJ_HANTAR = 5;                       // RM caj hantar customer (asal; owner boleh ubah dalam app)
 function harga_(props, k, asal) { const v = Number(props.getProperty(k)); return props.getProperty(k) !== null && isFinite(v) && v >= 0 ? v : asal; }
@@ -280,7 +281,8 @@ function pushRider_(props, no) {
   } catch (err) { return 0; }
 }
 
-// Senarai rider: [{name, pin, motor, plat}]. Gambar disimpan berasingan (rfoto:nama).
+// Senarai rider: [{name, pin, motor, plat, bank, akaun}]. Gambar disimpan berasingan (rfoto:nama).
+// Bank & no. akaun: untuk owner transfer bayaran sahaja. TIDAK sekali-kali dihantar kepada customer.
 function riders_(props) {
   try { return JSON.parse(props.getProperty("riderList") || "[]"); } catch (err) { return []; }
 }
@@ -290,6 +292,30 @@ function riderInfo_(props, name) {        // untuk customer: tiada no. telefon /
   if (!name) return null;
   return { nama: String(name), motor: r ? r.motor || "" : "", plat: r ? r.plat || "" : "", foto: props.getProperty("rfoto:" + k) || "" };
 }
+function riderBank_(props, name) {           // untuk rider sendiri & owner sahaja
+  const k = String(name || "").toLowerCase(), r = riders_(props).filter(function (x) { return x.name.toLowerCase() === k; })[0] || {};
+  return { bank: r.bank || "", akaun: r.akaun || "" };
+}
+function profilLengkap_(props, name) {
+  const pf = riderInfo_(props, name), b = riderBank_(props, name);
+  return !!(pf.foto && pf.motor && pf.plat && b.bank && b.akaun);
+}
+// Bayaran harian rider yang owner dah transfer. Disimpan ikut bulan (had saiz Script Properties):
+// "rbayar:yyyy-mm" = [{ r: nama huruf kecil, d: "yyyy-mm-dd", rm, t }]
+function bayaranBulan_(props, ym) { try { return JSON.parse(props.getProperty("rbayar:" + ym) || "[]"); } catch (err) { return []; } }
+function bayaranRider_(props, d1, d2) {      // semua rekod bayaran antara tarikh d1..d2 (yyyy-mm-dd)
+  const out = []; let y = Number(d1.slice(0, 4)), m = Number(d1.slice(5, 7));
+  for (let i = 0; i < 24; i++) {
+    const ym = y + "-" + (m < 10 ? "0" : "") + m;
+    if (ym > d2.slice(0, 7)) break;
+    bayaranBulan_(props, ym).forEach(function (x) { if (x.d >= d1 && x.d <= d2) out.push(x); });
+    if (++m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+function tarikhMY_(ms) { return new Date(Number(ms) + 8 * 3600000).toISOString().slice(0, 10); }
+// Tempoh from..to (tengah malam telefon) -> tarikh pertama & terakhir (guna tengah hari supaya tak terlajak hari)
+function hariTempoh_(from, to) { return [tarikhMY_(Number(from) + 43200000), tarikhMY_(Math.max(Number(from) + 43200000, Number(to) - 43200000))]; }
 function pinDipakai_(props, pin) {
   return pin === props.getProperty("ownerPin") || !!PINS[pin] || staff_(props).some(function (s) { return s.pin === pin; })
       || riders_(props).some(function (r) { return r.pin === pin; });
@@ -378,6 +404,7 @@ function riderTrip_(props, sh, from, to) {
     }
     list.push({ no: r[1], masa: new Date(time_(r[0])).toISOString(), nama: r[2], alamat: r[18], lok: r[19], rider: String(r[20] || ""), rs: String(r[21] || ""),
                 masaRider: r[22] ? new Date(time_(r[22])).toISOString() : "", fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "",
+                masaPickup: r[27] ? new Date(time_(r[27])).toISOString() : "", masaHantar: r[28] ? new Date(time_(r[28])).toISOString() : "",
                 lambat: r[21] && r[21] !== "selesai" ? lambat_(r[1]) : null });
   });
   return { bayar: bayarTrip_(props), rider: Object.keys(per).map(function (k) { const x = per[k]; return { name: x.name, trip: x.trip, bayar: Math.round((x.bayar || 0) * 100) / 100,
@@ -435,7 +462,9 @@ function rider_(p, who, props) {
       if (tm >= from && tm < to) list.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], alamat: r[18], rating: r[25] || "", foto: String(r[24] || ""), bayar: bayarRow_(props, r) });
     });
     const jum = Math.round(list.reduce(function (a, o) { return a + o.bayar; }, 0) * 100) / 100;
-    return json({ ok: true, trip: list.length, bayar: bayarTrip_(props), pendapatan: jum, order: list.reverse() });
+    const hr = hariTempoh_(from, to), dibayar = bayaranRider_(props, hr[0], hr[1]).filter(function (b) { return b.r === k; })
+      .map(function (b) { return { tarikh: b.d, rm: b.rm, masa: new Date(b.t).toISOString() }; });
+    return json({ ok: true, trip: list.length, bayar: bayarTrip_(props), pendapatan: jum, order: list.reverse(), dibayar: dibayar });
   }
   if (p.action === "img") {                 // gambar bukti order rider ini sahaja
     const id = String(p.id || ""), n = sh.getLastRow() - 1;
@@ -448,16 +477,18 @@ function rider_(p, who, props) {
   }
   if (p.action === "profil") {
     const motor = clean_(p.motor, 40), plat = clean_(p.plat, 15).toUpperCase(), foto = String(p.foto || "");
+    const bank = clean_(p.bank, 40), akaun = String(p.akaun || "").replace(/[^\d]/g, "");
+    if (p.akaun !== undefined && akaun && !(akaun.length >= 6 && akaun.length <= 20)) return json({ ok: false, error: "No. akaun bank tak sah (6 hingga 20 nombor)" });
     if (foto && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(foto) || foto.length > 8500)) return json({ ok: false, error: "Gambar terlalu besar. Cuba gambar lain." });
     lock.waitLock(20000);
     try {
       const list = riders_(props);
-      list.forEach(function (r) { if (r.name.toLowerCase() === k) { r.motor = motor; r.plat = plat; } });
+      list.forEach(function (r) { if (r.name.toLowerCase() === k) { r.motor = motor; r.plat = plat; if (p.bank !== undefined) r.bank = bank; if (p.akaun !== undefined) r.akaun = akaun; } });
       props.setProperty("riderList", JSON.stringify(list));
       if (foto) props.setProperty("rfoto:" + k, foto);
       else if (p.buangfoto === "1") props.deleteProperty("rfoto:" + k);
     } finally { lock.releaseLock(); }
-    return json({ ok: true, profil: riderInfo_(props, who.name) });
+    return json({ ok: true, profil: Object.assign(riderInfo_(props, who.name), riderBank_(props, who.name)) });
   }
   if (p.action === "rstatus") {
     const s = String(p.s || "");
@@ -473,8 +504,7 @@ function rider_(p, who, props) {
       if (cur === "selesai") return json({ ok: false, error: "Order ini dah selesai" });
       if (!milik) {                            // ambil order baru: mesti dah bayar & had 5 order serentak
         if (s !== "ambil" && s !== "pickup") return json({ ok: false, error: "Tekan Ambil order dulu" });
-        const pf = riderInfo_(props, who.name);
-        if (!pf.foto || !pf.motor || !pf.plat) return json({ ok: false, error: "Lengkapkan profil dulu (gambar muka, motor, no. plat)" });
+        if (!profilLengkap_(props, who.name)) return json({ ok: false, error: "Lengkapkan Tetapan rider dulu (gambar muka, motor, no. plat, bank & no. akaun)" });
         if (!(r[16] || r[7] === "Siap" || r[7] === "Diambil")) return json({ ok: false, error: "Bayaran belum disahkan owner" });
         if (aktifRider_(sh, k) >= MAX_ORDER_RIDER) return json({ ok: false, error: "Had " + MAX_ORDER_RIDER + " order serentak. Hantar order yang ada dulu." });
       }
@@ -483,7 +513,7 @@ function rider_(p, who, props) {
         return json({ ok: false, error: "Tekan Pick up dulu" });
       if (s === "lepas") {
         if (cur !== "ambil" && cur !== "pickup") return json({ ok: false, error: "Hanya boleh lepaskan sebelum mula menghantar" });
-        sh.getRange(row, 21, 1, 4).setValues([["", "", "", ""]]);
+        sh.getRange(row, 21, 1, 4).setValues([["", "", "", ""]]); sh.getRange(row, 28).setValue("");
         return json({ ok: true });
       }
       let fotoId = "";
@@ -492,6 +522,7 @@ function rider_(p, who, props) {
         if (!g || p.gambar.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Sila ambil gambar dulu" });
         fotoId = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(g[1]), "image/jpeg", r[1] + "-" + (s === "pickup" ? "pickup" : "hantar") + ".jpg")).getId();
         sh.getRange(row, s === "pickup" ? 24 : 25).setValue(fotoId);
+        sh.getRange(row, s === "pickup" ? 28 : 29).setValue(new Date());
       }
       sh.getRange(row, 21, 1, 3).setValues([[who.name, s, new Date()]]);
       if (s === "selesai") {
@@ -527,7 +558,7 @@ function rider_(p, who, props) {
     o.dapur = ps[o.posId] || ""; delete o.posId;
   });
   let vapid = ""; try { vapid = vapid_(props).pub; } catch (err) {}
-  return json({ ok: true, user: who.name, profil: riderInfo_(props, who.name), orders: out.reverse(), vapid: vapid, push: !!props.getProperty("rpush:" + k),
+  return json({ ok: true, user: who.name, profil: Object.assign(riderInfo_(props, who.name), riderBank_(props, who.name)), orders: out.reverse(), vapid: vapid, push: !!props.getProperty("rpush:" + k),
                 kedai: kedaiRider_(props) });
 }
 
@@ -969,7 +1000,7 @@ function doPost(e) {
       props.setProperty("promo", JSON.stringify(pl));
     }
     sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", fileId, JSON.stringify(items), "'" + telefon, "", "", "",
-                  "", "", "", cara, alamat, lok, "", "", "", "", "", "", ""]);
+                  "", "", "", cara, alamat, lok, "", "", "", "", "", "", "", "", ""]);
     // Salinan ke GSB POS (Menunggu bayaran). Jika gagal, order tetap berjaya; owner boleh cuba lagi dengan "Bayaran OK".
     if (!offline && posOn_(props)) {
       try { const row = sh.getLastRow(); posInsert_(props, sh, row, sh.getRange(row, 1, 1, HEADERS.length).getValues()[0]); }
@@ -1002,7 +1033,7 @@ function saveStaff_(props, list) {
   props.setProperty("staffList", JSON.stringify(list.filter(function (s) { return !(legacy && s.pin === legacy); })));
 }
 const names_ = function (props) { return staff_(props).map(function (s) { return s.name; }); };
-const riderList_ = function (props) { return riders_(props).map(function (r) { return { name: r.name, motor: r.motor || "", plat: r.plat || "" }; }); };
+const riderList_ = function (props) { return riders_(props).map(function (r) { return { name: r.name, motor: r.motor || "", plat: r.plat || "", bank: r.bank || "", akaun: r.akaun || "" }; }); };  // owner sahaja
 
 function findRow_(sh, no) {
   const n = sh.getLastRow() - 1;
@@ -1099,7 +1130,32 @@ function doGet(e) {
   }
   if (p.action === "ridertrip") {
     if (!owner) return json({ ok: false, error: "Hanya owner" });
-    return json(Object.assign({ ok: true }, riderTrip_(props, sheet_(), Number(p.from), Number(p.to))));
+    const T = riderTrip_(props, sheet_(), Number(p.from), Number(p.to)), hr = hariTempoh_(p.from, p.to), d1 = hr[0], d2 = hr[1], B = bayaranRider_(props, d1, d2);
+    T.rider.forEach(function (r) {
+      const k = r.name.toLowerCase(), b = riderBank_(props, r.name);
+      r.bank = b.bank; r.akaun = b.akaun;
+      r.dibayar = Math.round(B.filter(function (x) { return x.r === k; }).reduce(function (a, x) { return a + Number(x.rm); }, 0) * 100) / 100;
+    });
+    T.sehari = d1 === d2; T.tarikh = d1;
+    return json(Object.assign({ ok: true }, T));
+  }
+  if (p.action === "riderbayar") {          // owner tanda "Dah bayar" rider untuk satu hari (atau batal)
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    const k = String(p.name || "").toLowerCase(), d = String(p.tarikh || ""), rm = Math.round(Number(p.rm) * 100) / 100;
+    if (!riders_(props).some(function (r) { return r.name.toLowerCase() === k; })) return json({ ok: false, error: "Rider tak dijumpai" });
+    if (!/^20\d\d-\d\d-\d\d$/.test(d)) return json({ ok: false, error: "Tarikh tak sah" });
+    lock.waitLock(20000);
+    try {
+      const ym = d.slice(0, 7);
+      let B = bayaranBulan_(props, ym);
+      if (p.undo === "1") B = B.filter(function (x) { return !(x.r === k && x.d === d); });
+      else {
+        if (!(rm > 0 && rm <= 9999)) return json({ ok: false, error: "Jumlah tak sah" });
+        B.push({ r: k, d: d, rm: rm, t: Date.now() });
+      }
+      props.setProperty("rbayar:" + ym, JSON.stringify(B));
+    } finally { lock.releaseLock(); }
+    return json({ ok: true });
   }
   if (p.action === "setpromo") {
     if (!owner) return json({ ok: false, error: "Hanya owner" });
@@ -1355,6 +1411,7 @@ function doGet(e) {
              posId: String(r[14] || ""), posNo: String(r[15] || ""), posOk: String(r[16] || ""),
              cara: String(r[17] || ""), alamat: String(r[18] || ""), lok: String(r[19] || ""), rider: String(r[20] || ""), rs: String(r[21] || ""),
              fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "",
+             masaPickup: t(r[27]), masaHantar: t(r[28]),
              lambat: isHantar_(r) && r[21] && r[21] !== "selesai" && r[7] !== "Batal" ? lambat_(r[1]) : null };
   };
 

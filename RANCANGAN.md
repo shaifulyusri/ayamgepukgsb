@@ -70,6 +70,12 @@
   Rider yang ada notifikasi kira "online" (Hantar keluar) sampai tekan Keluar atau 6 jam selepas kali terakhir buka app.
 - Caj hantar & bayaran rider boleh ubah oleh owner (⚙️ Tetapan kedai → 🛵 Caj hantar & bayaran rider), asal RM5/RM5. BELUM LIVE.
   Bayaran rider dikunci setiap trip masa Selesai (lajur "Bayaran Rider"), jadi kadar baru tak ubah rekod lama.
+- Tetapan rider (BELUM LIVE): gambar muka, jenis motor, no. plat, nama bank & no. akaun (wajib sebelum boleh Ambil order).
+  Bank & akaun hanya untuk owner (tab Rider, butang 📋 Salin), tak pernah dihantar kepada customer.
+- Bayar rider harian (BELUM LIVE): tab Rider → 💸 Bayar rider (Hari ini / Semalam): nama, trip, jumlah, bank + Salin, butang "✅ Dah bayar"
+  (boleh Batal). Disimpan ikut bulan (Script Properties "rbayar:yyyy-mm"). Rider nampak "✅ Dibayar RMx" / "⏳ Belum dibayar" di tab Rekod.
+- Gambar pick up & bukti hantar (BELUM LIVE): kamera telefon terus dibuka, gambar dikecilkan, rider semak pratonton dan tekan
+  "✅ OK, simpan" (atau "🔄 Ambil semula"). Langkah tak boleh siap tanpa gambar. Owner nampak kedua-dua gambar + masa (lajur Masa Pick Up / Masa Hantar).
 - Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)

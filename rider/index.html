@@ -60,6 +60,10 @@
   .kedai-bar{margin:10px -14px -12px;display:flex;align-items:center;gap:8px;justify-content:center;padding:9px 12px;font-weight:900;font-size:.98rem;color:#fff;text-align:center}
   .kedai-bar[hidden]{display:none} .kedai-bar.buka{background:#1e8e3e} .kedai-bar.tutup{background:#c62828}
   .kedai-bar small{font-weight:700;opacity:.9;font-size:.8rem}
+  .bankbox{display:grid;gap:4px;background:#f0f6ff;border:2px solid #d4e3fb;border-radius:14px;padding:10px}
+  .bankbox small{opacity:.75;font-weight:700}
+  .paid{margin:0 12px 10px;padding:9px;border-radius:12px;font-weight:900;font-size:.92rem}
+  .paid.ok{background:#d8f5df;color:#11652b} .paid.belum{background:#fff1c2;color:#7a5200}
   .chip.lb{background:#fff1c2;color:#7a5200}
   .acts .b-lambat{border:2px solid #f0c44c;background:#fffaf0;color:#7a5200;border-radius:12px;padding:10px 12px;font-weight:900}
   .acts .b-lambat.on{background:#ffe08a}
@@ -117,7 +121,7 @@
   <header><div class="row">
     <img src="icon-any-192.png" alt="">
     <h1>GSB Rider<small id="who"></small></h1>
-    <button id="profbtn" type="button">👤 Profil</button>
+    <button id="profbtn" type="button">⚙️ Tetapan</button>
     <button id="refresh" type="button" aria-label="Muat semula">↻</button>
     <button id="logout" type="button">Keluar</button>
   </div><div class="kedai-bar" id="kedai" role="status" hidden></div></header>
@@ -206,7 +210,7 @@ async function load(){
     if(TAB === "selesai" || !REKOD) loadRekod();
     if(notifStatus() === "granted") langgan().catch(() => {});
     else if(!document.querySelector(".modal")) skrinNotif(false);   // kali pertama buka app: minta benarkan notifikasi
-    if(PROFIL && (!PROFIL.motor || !PROFIL.plat || !PROFIL.foto) && !sessionStorage.getItem("gsb_prof_ask") && !document.getElementById("notifw")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
+    if(PROFIL && !lengkap() && !sessionStorage.getItem("gsb_prof_ask") && !document.getElementById("notifw")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY", {hour: "2-digit", minute: "2-digit"}) + " · auto setiap 30 saat";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Tekan ↻"; }
 }
@@ -218,9 +222,13 @@ function renderKedai(k){
   el.hidden = false; el.className = "kedai-bar " + (k.buka ? "buka" : "tutup");
   el.innerHTML = `${k.buka ? "🟢 KEDAI BUKA" : "🔴 KEDAI TUTUP"} <small>· ${esc(ikut)}</small>`;
 }
+const lengkap = () => !!(PROFIL && PROFIL.foto && PROFIL.motor && PROFIL.plat && PROFIL.bank && PROFIL.akaun);
+const BANKS = ["Maybank", "CIMB Bank", "Bank Islam", "Bank Rakyat", "Public Bank", "RHB Bank", "Hong Leong Bank", "AmBank", "BSN", "Affin Bank",
+               "Alliance Bank", "Agrobank", "Bank Muamalat", "MBSB Bank", "OCBC Bank", "UOB Bank", "HSBC Bank", "Standard Chartered", "Al Rajhi Bank", "Kuwait Finance House", "GXBank", "AEON Bank", "Boost Bank"];
 function renderMini(){
   const p = PROFIL || {};
   $("#mini").innerHTML = `${p.foto ? `<img src="${esc(p.foto)}" alt="">` : '<div class="ph">🛵</div>'}<div><b>${esc(USER)}</b><small>${p.motor ? "🏍️ " + esc(p.motor) : "Motor belum diisi"}</small></div>${p.plat ? `<span class="plat">${esc(p.plat)}</span>` : `<button class="b-ambil" style="border:0;border-radius:10px;padding:8px 10px;font-weight:900" onclick="openProfil()">Isi profil</button>`}`;
+  if(p.plat && !lengkap()) $("#mini").insertAdjacentHTML("beforeend", `<button class="b-ambil" style="border:0;border-radius:10px;padding:8px 10px;font-weight:900;margin-left:6px" onclick="openProfil(true)">Isi bank</button>`);
 }
 
 // ===== Jarak & susunan hantar (paling dekat dulu, dari lokasi semasa) =====
@@ -308,6 +316,14 @@ async function loadRekod(){
 }
 // Kadar bayaran setiap trip (jika semua trip sama kadar); 0 jika bercampur (owner ubah kadar di tengah tempoh)
 function kadarSama(R){ const k = [...new Set((R.order || []).map(o => o.bayar ?? R.bayar))]; return k.length <= 1 ? (k[0] ?? R.bayar) : 0; }
+// Status bayaran dari owner (owner tekan "Dah bayar" dalam app Pesanan GSB)
+function statusBayar(R){
+  const paid = (R.dibayar || []).reduce((a, b) => a + Number(b.rm), 0);
+  if(!paid) return `<div class="paid belum">⏳ Belum dibayar oleh owner</div>`;
+  const tg = (R.dibayar || []).map(b => new Date(b.tarikh + "T00:00:00").toLocaleDateString("ms-MY", {day: "numeric", month: "short"})).join(", ");
+  const baki = Math.round((R.pendapatan - paid) * 100) / 100;
+  return `<div class="paid ok">✅ Dibayar ${rm(paid)} <small style="font-weight:700">(${esc(tg)})</small>${baki > 0 ? `<br><span style="color:#7a5200">⏳ Baki belum dibayar ${rm(baki)}</span>` : ""}</div>`;
+}
 function renderRekod(){
   const [, , label] = tempoh();
   $("#petaBtnBox").innerHTML = `<div class="tabs" style="position:static;padding:0;margin-bottom:8px">${[["hari","Hari ini"],["semalam","Semalam"],["minggu","Minggu"],["bulan","Bulan"]].map(([k, l]) => `<button data-rt="${k}" class="${rTempoh === k ? "on" : ""}" style="font-size:.82rem">${l}</button>`).join("")}</div>`;
@@ -319,6 +335,7 @@ function renderRekod(){
         <div><b style="font-size:1.8rem;color:var(--navy)">${R.trip}</b><br><small>Order selesai</small></div>
         <div><b style="font-size:1.8rem;color:var(--green)">${rm(R.pendapatan)}</b><br><small>Pendapatan${kadarSama(R) ? ` (RM${kadarSama(R)} × trip)` : ""}</small></div>
       </div></div>
+      ${R.trip ? statusBayar(R) : ""}
       ${R.trip ? `<div class="acts"><button class="b-selesai big" data-penyata="kongsi">📤 Hantar penyata ke owner (WhatsApp)</button><button class="b-lain" data-penyata="img">⬇ Gambar</button><button class="b-lain" data-penyata="pdf">⬇ PDF</button></div>` : ""}</div>` +
     (R.order.length ? R.order.map(o => `<div class="card siap"><div class="top"><span class="no">${esc(o.no)}</span><small>${new Date(o.masa).toLocaleString("ms-MY", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})}</small><span class="km" style="color:var(--green)">+${rm(o.bayar ?? R.bayar)}</span></div>
       <div class="bd"><div>👤 <b>${esc(o.nama)}</b>${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}</div><div class="alamat">🏠 ${esc(o.alamat)}</div>
@@ -407,7 +424,7 @@ document.addEventListener("click", async e => {
   if(t){
     const no = t.dataset.no, act = t.dataset.act;
     if(act === "pickup" || act === "selesai"){ camFor = {no, act}; $("#cam").value = ""; $("#cam").click(); return; }
-    if(act === "ambil" && !(PROFIL && PROFIL.foto && PROFIL.motor && PROFIL.plat)){ alert("Lengkapkan profil dulu (gambar muka, motor, no. plat)."); openProfil(true); return; }
+    if(act === "ambil" && !lengkap()){ alert("Lengkapkan Tetapan rider dulu (gambar muka, motor, no. plat, bank & no. akaun)."); openProfil(true); return; }
     if(act === "lepas" && !confirm("Lepaskan order " + no + "? Rider lain boleh ambil.")) return;
     await setStatus(no, act);
     return;
@@ -545,11 +562,25 @@ $("#cam").addEventListener("change", async e => {
   const f = e.target.files[0], job = camFor; camFor = null;
   if(!f || !job) return;
   busy("Mengecilkan gambar…");
-  try{
-    const g = await kecil(f, 1000, .6);
-    await setStatus(job.no, job.act, g);
-  }catch(err){ busy(""); alert("Gambar tak dapat dibaca. Cuba lagi."); }
+  let g;
+  try{ g = await kecil(f, 1000, .6); }catch(err){ busy(""); alert("Gambar tak dapat dibaca. Cuba lagi."); return; }
+  busy(""); semakGambar(job, g);
 });
+// Pratonton gambar: rider semak dulu, tekan OK untuk simpan (atau ambil semula)
+function semakGambar(job, g){
+  const pick = job.act === "pickup";
+  const w = document.createElement("div"); w.className = "modal";
+  w.innerHTML = `<div class="box"><h3><span>${pick ? "📦 Gambar pick up" : "🏠 Gambar bukti hantar"} · ${esc(job.no)}</span></h3>
+    <img src="${g}" alt="" style="width:100%;max-height:58vh;object-fit:contain;border-radius:12px;background:#111">
+    <p class="note" style="margin:8px 0">${pick ? "Pastikan semua makanan order ini nampak dalam gambar." : "Pastikan makanan & pintu / rumah customer nampak."} Gambar dah dikecilkan (${Math.round(g.length * 0.75 / 1024)} KB).</p>
+    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px">
+      <button type="button" data-g="semula" style="border:2px solid var(--navy);background:none;color:var(--navy);border-radius:12px;padding:14px;font-weight:900">🔄 Ambil semula</button>
+      <button type="button" data-g="ok" style="border:0;background:var(--green);color:#fff;border-radius:12px;padding:14px;font-weight:900;font-size:1.05rem">✅ OK, simpan</button>
+    </div></div>`;
+  document.body.appendChild(w);
+  w.querySelector('[data-g="semula"]').onclick = () => { w.remove(); camFor = job; $("#cam").value = ""; $("#cam").click(); };
+  w.querySelector('[data-g="ok"]').onclick = () => { w.remove(); setStatus(job.no, job.act, g); };
+}
 
 // ===== Peta =====
 function openPeta(no){
@@ -650,8 +681,8 @@ function skrinNotif(paksa){
 function openProfil(first){
   const p = PROFIL || {}; let foto = null;
   const w = document.createElement("div"); w.className = "modal";
-  w.innerHTML = `<div class="box"><h3><span>👤 Profil rider</span><button type="button">✕ Tutup</button></h3>
-    ${first ? '<p class="note">Sila isi profil dulu: <b>gambar muka</b>, jenis motor dan no. plat. Anda tak boleh ambil order selagi profil belum lengkap. Customer nampak gambar, nama, motor dan no. plat (no. telefon anda tak ditunjuk).</p>' : ""}
+  w.innerHTML = `<div class="box"><h3><span>⚙️ Tetapan rider</span><button type="button">✕ Tutup</button></h3>
+    ${first ? '<p class="note">Sila lengkapkan dulu: <b>gambar muka</b>, jenis motor, no. plat, <b>bank & no. akaun</b>. Anda tak boleh ambil order selagi belum lengkap. Customer nampak gambar, nama, motor dan no. plat sahaja (no. telefon & akaun bank anda TAK ditunjuk).</p>' : ""}
     <div class="prof">
       <div class="ft"><span id="pf-img">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : '<div class="ph">🛵</div>'}</span>
         <div style="display:grid;gap:6px"><button type="button" class="pick" id="pf-snap" style="border:0">🤳 Snap gambar muka</button><label class="pick" style="background:#e8eef8;color:var(--navy)">📁 Upload gambar<input type="file" accept="image/*" id="pf-file"></label>
@@ -659,8 +690,12 @@ function openProfil(first){
       <small id="pf-msg" style="font-weight:800">Gambar mesti nampak muka anda dengan jelas. Sistem semak muka dulu.</small>
       <div><label for="pf-motor">Jenis motor</label><input id="pf-motor" maxlength="40" placeholder="Contoh: Honda Wave 125 merah" value="${esc(p.motor || "")}"></div>
       <div><label for="pf-plat">No. plat motor</label><input id="pf-plat" maxlength="15" placeholder="Contoh: TAB 1234" style="text-transform:uppercase" value="${esc(p.plat || "")}"></div>
+      <div class="bankbox"><b>🏦 Akaun bank untuk terima bayaran</b><small>Hanya owner nampak, untuk transfer bayaran harian anda.</small>
+        <label for="pf-bank">Nama bank</label><input id="pf-bank" list="pf-banks" maxlength="40" placeholder="Pilih / taip nama bank" value="${esc(p.bank || "")}" autocomplete="off">
+        <datalist id="pf-banks">${BANKS.map(b => `<option value="${b}">`).join("")}</datalist>
+        <label for="pf-akaun">No. akaun bank</label><input id="pf-akaun" inputmode="numeric" maxlength="24" placeholder="Contoh: 163012345678" value="${esc(p.akaun || "")}" autocomplete="off"></div>
       <button type="button" id="pf-notif" style="border:2px solid #e1e8f5;background:#f5f8ff;color:var(--navy);border-radius:12px;padding:11px;font-weight:900">${notifStatus() === "granted" ? "🔔 Notifikasi: AKTIF (cuba bunyi)" : "🔕 Notifikasi: belum aktif · tekan untuk benarkan"}</button>
-      <button class="save" type="button">💾 Simpan profil</button>
+      <button class="save" type="button">💾 Simpan tetapan</button>
     </div></div>`;
   document.body.appendChild(w);
   w.querySelector("h3 button").onclick = () => w.remove();
@@ -687,13 +722,16 @@ function openProfil(first){
   if(del) del.onclick = () => { if(!confirm("Padam gambar profil? Anda kena letak gambar muka baru sebelum boleh ambil order.")) return; foto = null; buang = true; w.querySelector("#pf-img").innerHTML = '<div class="ph">🛵</div>'; del.remove(); };
   w.querySelector(".save").onclick = async () => {
     const motor = w.querySelector("#pf-motor").value.trim(), plat = w.querySelector("#pf-plat").value.trim().toUpperCase();
+    const bank = w.querySelector("#pf-bank").value.trim(), akaun = w.querySelector("#pf-akaun").value.replace(/\D/g, "");
     if(!motor || !plat){ alert("Sila isi jenis motor dan no. plat"); return; }
+    if(!bank){ alert("Sila pilih nama bank"); return; }
+    if(akaun.length < 6 || akaun.length > 20){ alert("No. akaun bank tak sah (6 hingga 20 nombor)"); return; }
     if(!foto && (buang || !(PROFIL && PROFIL.foto))){ alert("Sila ambil gambar muka anda dulu"); return; }
-    busy("Menyimpan profil…");
+    busy("Menyimpan tetapan…");
     try{
-      const out = await post({action: "profil", motor, plat, ...(foto ? {foto} : buang ? {buangfoto: "1"} : {})});
+      const out = await post({action: "profil", motor, plat, bank, akaun, ...(foto ? {foto} : buang ? {buangfoto: "1"} : {})});
       if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-      PROFIL = out.profil; renderMini(); w.remove(); busy("✅ Profil disimpan"); setTimeout(() => busy(""), 1500);
+      PROFIL = out.profil; renderMini(); w.remove(); busy("✅ Tetapan disimpan"); setTimeout(() => busy(""), 1500);
     }catch(err){ busy(""); alert("Gagal: " + (err.message || "semak internet")); }
   };
 }
