@@ -538,7 +538,7 @@ $("#send").addEventListener("click", async () => {
       const out = await res.json();
       if(out.closed){ shopClosed(); return; }
       if(out.luar){ toast("Maaf, luar kawasan penghantaran"); $("#hantar-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
-      if(out.hantarOff){ setHantar(false); toast("Maaf, penghantaran ditutup sekarang. Sila pilih Ambil sendiri."); $("#cara-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
+      if(out.hantarOff){ setHantar(false); toast(out.error || "Maaf, penghantaran tak tersedia sekarang. Sila pilih Ambil sendiri."); $("#cara-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok && /alamat/i.test(out.error || "")){ toast(out.error); $("#alamat").focus(); return; }
       if(out.promoErr){ PROMO = null; update(); $("#promo-msg").style.color = "#ff8a7a"; $("#promo-msg").textContent = "❌ " + out.error; toast(out.error); $("#promo-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.kurang){ setMenu(out.menu); toast("Maaf, stok tak cukup: " + out.kurang.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
