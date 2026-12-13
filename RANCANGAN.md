@@ -107,10 +107,10 @@
 - Mesej notifikasi gagal dengan langkah ikut punca (LIVE 14 Dis 2026): bila staf/owner/rider tekan benarkan notifikasi
   tapi gagal, app tunjuk langkah betulkan (buka dalam Chrome bukan WhatsApp, buka sekatan site dalam Chrome,
   hidupkan notifikasi Chrome dalam tetapan telefon, iPhone guna Add to Home Screen).
-- Satu akaun rider untuk satu telefon (BELUM LIVE): telefon yang terbaru login kekal, telefon lama terkeluar sendiri
+- Satu akaun rider untuk satu telefon (LIVE 14 Dis 2026, Apps Script versi 12): telefon yang terbaru login kekal, telefon lama terkeluar sendiri
   dengan mesej "Akaun ini telah login di telefon lain". Notifikasi order hanya ke telefon terbaru.
-- Paparan header GSB RIDER disamakan dengan app Pesanan GSB, dan app ikut saiz tulisan telefon (BELUM LIVE).
-- Nama app "GSB RIDER" huruf besar semua: ikon, tajuk, dan semua teks di app rider, Pesanan dan laman order (BELUM LIVE).
+- Paparan header GSB RIDER disamakan dengan app Pesanan GSB, dan app ikut saiz tulisan telefon (LIVE 14 Dis 2026).
+- Nama app "GSB RIDER" huruf besar semua: ikon, tajuk, dan semua teks di app rider, Pesanan dan laman order (LIVE 14 Dis 2026).
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". LIVE 14 Dis 2026.
