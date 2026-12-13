@@ -83,9 +83,9 @@
   Pengaman: 100 salah dari mana-mana dalam 10 minit = semua dikunci sementara (serangan). App hantar id rawak telefon (gsb_dev).
 - PIN staf & rider nampak dalam app owner (LIVE 14 Dis 2026): Club → Staf dan Rider → Akaun rider, disorok "••••••", tekan 👁 Lihat
   (auto sorok selepas 15 saat). Hanya owner; staf & rider tak terima PIN orang lain dari server.
-- PIN staf dan PIN rider boleh sama (BELUM LIVE): app Rekod Pesanan semak PIN owner & staf sahaja, app GSB Rider semak PIN rider sahaja.
+- PIN staf dan PIN rider boleh sama (LIVE 14 Dis 2026): app Rekod Pesanan semak PIN owner & staf sahaja, app GSB Rider semak PIN rider sahaja.
   Staf dengan staf, rider dengan rider tetap mesti lain. PIN owner tetap tak boleh dikongsi sesiapa.
-- Butang "📤 Kongsi link app staf" dalam ⚙️ Tetapan → Staf (BELUM LIVE): kongsi link admin.html ke WhatsApp, macam link app rider.
+- Butang "📤 Kongsi link app staf" dalam ⚙️ Tetapan → Staf (LIVE 14 Dis 2026): kongsi link admin.html ke WhatsApp, macam link app rider.
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". LIVE 14 Dis 2026.
