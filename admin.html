@@ -190,6 +190,7 @@
   .paybox .bk b{letter-spacing:1px;font-size:1.05rem}
   .paybox button[data-salin],.salin-s{border:0;border-radius:10px;padding:9px 12px;font-weight:900;background:#1565c0;color:#fff}
   .salin-s{padding:3px 8px;font-size:.78rem}
+  .pintag{display:inline-block;margin-top:4px;font-size:.85rem} .pintag b{letter-spacing:2px;font-size:1rem}
   .paybox .paybtn{width:100%;margin-top:4px;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;background:#1e8e3e;color:#fff;font-size:1rem}
   .paybox .st{font-weight:900;color:#7dff9a;display:flex;justify-content:space-between;align-items:center}
   .paybox .undo{border:1px solid rgba(255,255,255,.4);background:none;color:inherit;border-radius:8px;padding:4px 10px;font-size:.8rem}
@@ -563,7 +564,7 @@ function checkNew(list){
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
 let HANTAR = null, RIDERS = [], CAJ_H = 5, BAYAR_R = 5, RON = [], PROMOS = null;
-let POS = false, allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", WA_NO = "", MAPS = "", MENU = null, STAFF = [], LUPUT = 90;
+let POS = false, allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", WA_NO = "", MAPS = "", MENU = null, STAFF = [], STAFF_PIN = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
 const fmtD = t => new Date(t).toLocaleDateString("ms-MY", {day:"numeric", month:"short", year:"numeric"});
@@ -988,7 +989,7 @@ async function load(){
     checkNew(out.orders || []);
     orders = out.orders; PRICES = out.prices || {}; USER = out.user || "";
     ROLE = out.role === "owner" ? "owner" : "staff"; COPPLUS = !!out.copPlus;
-    V2 = out.v >= 2; POS = !!out.pos; if(out.menu && !menuDirty) MENU = out.menu; STAFF = out.staff || []; LUPUT = out.luputHari || 90;
+    V2 = out.v >= 2; POS = !!out.pos; if(out.menu && !menuDirty) MENU = out.menu; STAFF = out.staff || []; STAFF_PIN = out.staffPin || []; LUPUT = out.luputHari || 90;
     $("#who").textContent = `👤 ${USER}${isOwner() || USER === "Owner" ? "" : " · Staf"}`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
     $$(".cop-only").forEach(x => x.classList.toggle("hidden", !canCop()));
@@ -1505,7 +1506,7 @@ function renderClub(){
     </div>
     ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf</h3>
       <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap staf ada nama & PIN sendiri. Nama staf tercatat dalam Log Cop. Staf hanya boleh sahkan cop yang customer minta di gerai, tanda hadiah dan tanda menu habis.</p>
-      ${STAFF.length ? STAFF.map(n => `<div class="row"><div class="w">👤 <b>${esc(n)}</b></div><button class="del" data-delstaff="${esc(n)}">🗑 Buang</button></div>`).join("") : `<p style="opacity:.8">Belum ada staf.</p>`}
+      ${STAFF.length ? STAFF.map(n => { const sp = (STAFF_PIN.find(x => x.name === n) || {}).pin; return `<div class="row"><div class="w">👤 <b>${esc(n)}</b>${sp ? `<br>${pinTag(sp)}` : ""}</div><button class="del" data-delstaff="${esc(n)}">🗑 Buang</button></div>`; }).join("") : `<p style="opacity:.8">Belum ada staf.</p>`}
       <input id="st-name" placeholder="Nama staf baru" maxlength="20" autocomplete="off">
       <input id="st-pin" placeholder="PIN staf (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
       <button class="bigbtn" style="margin-top:8px" data-addstaff="1">➕ Tambah staf</button>
@@ -1548,7 +1549,7 @@ async function addStaff(){
   try{
     const out = await api({action:"addstaff", name, newpin: np});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    STAFF = out.staff; renderClub(); alert(`✅ Staf "${name}" ditambah. Beri PIN kepada dia secara peribadi.`);
+    STAFF = out.staff; STAFF_PIN = out.staffPin || STAFF_PIN; renderClub(); alert(`✅ Staf "${name}" ditambah. Beri PIN kepada dia secara peribadi.`);
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
@@ -1557,7 +1558,7 @@ async function delStaff(name){
   try{
     const out = await api({action:"delstaff", name});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    STAFF = out.staff; renderClub();
+    STAFF = out.staff; STAFF_PIN = out.staffPin || STAFF_PIN; renderClub();
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
 }
 async function ownerPin(){
@@ -1916,7 +1917,7 @@ function renderRider(){
       <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap rider ada nama & PIN sendiri. Rider isi gambar, jenis motor dan no. plat sendiri dalam app GSB Rider.</p>
       ${RIDERS.length ? RIDERS.map(r => { const p = (RP || []).find(x => x.name === r.name) || {};
         return `<div class="row">${p.foto ? `<img class="rfoto" src="${esc(p.foto)}" alt="">` : '<div class="rfoto">🛵</div>'}<div class="w"><b>${esc(r.name)}</b><br><small>${r.motor ? "🏍️ " + esc(r.motor) : "Profil belum diisi"}</small> ${r.plat ? `<span class="plat">${esc(r.plat)}</span>` : ""}
-          <br><small>${r.akaun ? `🏦 ${esc(r.bank)} · <b>${esc(r.akaun)}</b> <button type="button" class="salin-s" data-salin="${esc(r.akaun)}">📋 Salin</button>` : "🏦 Akaun bank belum diisi"}</small></div><button class="del" data-delrider="${esc(r.name)}">🗑 Buang</button></div>`; }).join("") : `<p style="opacity:.8">Belum ada rider.</p>`}
+          <br><small>${r.akaun ? `🏦 ${esc(r.bank)} · <b>${esc(r.akaun)}</b> <button type="button" class="salin-s" data-salin="${esc(r.akaun)}">📋 Salin</button>` : "🏦 Akaun bank belum diisi"}</small>${r.pin ? `<br>${pinTag(r.pin)}` : ""}</div><button class="del" data-delrider="${esc(r.name)}">🗑 Buang</button></div>`; }).join("") : `<p style="opacity:.8">Belum ada rider.</p>`}
       <input id="rd-name" placeholder="Nama rider baru" maxlength="20" autocomplete="off">
       <input id="rd-pin" placeholder="PIN rider (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
       <button class="bigbtn" style="margin-top:8px" data-addrider="1">➕ Tambah rider</button>
@@ -1986,6 +1987,15 @@ function riderClick(t){
   }
   return false;
 }
+// PIN staf / rider (owner sahaja): disorok, tekan 👁 untuk lihat
+const pinTag = pin => `<span class="pintag">🔑 PIN: <b data-pinval="${esc(pin)}">••••••</b> <button type="button" class="salin-s" data-lihatpin="1">👁 Lihat</button></span>`;
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-lihatpin]"); if(!b) return;
+  e.stopPropagation();
+  const v = b.parentElement.querySelector("[data-pinval]"), buka = v.textContent.startsWith("•");
+  v.textContent = buka ? v.dataset.pinval : "••••••"; b.textContent = buka ? "🙈 Sorok" : "👁 Lihat";
+  if(buka) setTimeout(() => { if(v.isConnected){ v.textContent = "••••••"; b.textContent = "👁 Lihat"; } }, 15000);
+}, true);
 async function salin(t){
   try{ await navigator.clipboard.writeText(t); }
   catch(e){ const x = document.createElement("textarea"); x.value = t; document.body.appendChild(x); x.select(); document.execCommand("copy"); x.remove(); }

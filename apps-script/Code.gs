@@ -1048,6 +1048,8 @@ function nextNo_(props) {
 }
 
 // Senarai staf: [{name, pin}] (PIN staf lama dikekalkan dengan nama "Staf")
+// PIN staf untuk owner sahaja (owner boleh beritahu staf yang lupa PIN)
+function staffPins_(props) { return staff_(props).map(function (s) { return { name: s.name, pin: s.pin }; }); }
 function staff_(props) {
   let list = [];
   try { list = JSON.parse(props.getProperty("staffList") || "[]"); } catch (err) {}
@@ -1059,7 +1061,7 @@ function saveStaff_(props, list) {
   props.setProperty("staffList", JSON.stringify(list.filter(function (s) { return !(legacy && s.pin === legacy); })));
 }
 const names_ = function (props) { return staff_(props).map(function (s) { return s.name; }); };
-const riderList_ = function (props) { return riders_(props).map(function (r) { return { name: r.name, motor: r.motor || "", plat: r.plat || "", bank: r.bank || "", akaun: r.akaun || "" }; }); };  // owner sahaja
+const riderList_ = function (props) { return riders_(props).map(function (r) { return { name: r.name, motor: r.motor || "", plat: r.plat || "", bank: r.bank || "", akaun: r.akaun || "", pin: r.pin }; }); };  // owner sahaja (termasuk PIN)
 
 function findRow_(sh, no) {
   const n = sh.getLastRow() - 1;
@@ -1121,13 +1123,13 @@ function doGet(e) {
     if (name.toLowerCase() === "owner" || list.some(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })) return json({ ok: false, error: "Nama ini sudah ada. Guna nama lain." });
     list.push({ name: name, pin: np });
     saveStaff_(props, list);
-    return json({ ok: true, staff: names_(props) });
+    return json({ ok: true, staff: names_(props), staffPin: staffPins_(props) });
   }
   if (p.action === "delstaff") {
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     if (p.name === "Staf" && props.getProperty("staffPin")) props.deleteProperty("staffPin");
     else saveStaff_(props, staff_(props).filter(function (s) { return s.name !== p.name; }));
-    return json({ ok: true, staff: names_(props) });
+    return json({ ok: true, staff: names_(props), staffPin: staffPins_(props) });
   }
 
   // ----- Rider & penghantaran (owner) -----
@@ -1416,7 +1418,7 @@ function doGet(e) {
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
-  if (owner) { base.staff = names_(props); base.riders = riderList_(props); base.promo = promos_(props); }
+  if (owner) { base.staff = names_(props); base.staffPin = staffPins_(props); base.riders = riderList_(props); base.promo = promos_(props); }
   base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.bankKedai = bankKedai_(props); base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;
   base.pos = posOn_(props);

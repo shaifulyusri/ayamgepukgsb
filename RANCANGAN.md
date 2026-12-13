@@ -81,6 +81,8 @@
   Order, akaun bank, rekod & bayaran rider lain tak dihantar langsung (disemak di server). Rider boleh ubah tetapan sendiri bila-bila; owner nampak terus.
 - Kunci salah PIN ikut telefon (BELUM LIVE): 10 kali salah dari satu telefon = telefon itu sahaja dikunci 10 minit.
   Pengaman: 100 salah dari mana-mana dalam 10 minit = semua dikunci sementara (serangan). App hantar id rawak telefon (gsb_dev).
+- PIN staf & rider nampak dalam app owner (BELUM LIVE): Club → Staf dan Rider → Akaun rider, disorok "••••••", tekan 👁 Lihat
+  (auto sorok selepas 15 saat). Hanya owner; staf & rider tak terima PIN orang lain dari server.
 - Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
