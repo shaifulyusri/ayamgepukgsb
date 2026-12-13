@@ -121,7 +121,10 @@ function dalamKawasan_(lat, lng) {
 function hariIni_() { return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); }
 function promoDahGuna_(kod, telefon) {      // no. telefon ini dah pernah guna kod ini? (sekali guna, terus dikira)
   const key = phoneKey_(telefon), sh = sheet_(), n = sh.getLastRow() - 1;
-  if (!key || n < 1) return false;
+  if (!key) return false;
+  const b = baki_()[key];                     // order lama yang dah diarkib
+  if (b && b.promo.indexOf(kod) >= 0) return true;
+  if (n < 1) return false;
   const tag = JSON.stringify("Promo " + kod);
   return sh.getRange(2, 1, n, 11).getValues().some(function (r) {
     return String(r[9] || "").indexOf(tag) >= 0 && phoneKey_(r[10]) === key;
@@ -391,9 +394,9 @@ function riderPeta_(props, sh) {
 }
 // Owner: trip rider dalam tempoh (from..to milisaat) untuk kira bayaran
 function riderTrip_(props, sh, from, to) {
-  const n = sh.getLastRow() - 1, per = {}, list = [];
+  const per = {}, list = [];
   riders_(props).forEach(function (r) { per[r.name.toLowerCase()] = { name: r.name, trip: 0, rating: 0, nRating: 0 }; });
-  if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
+  barisTempoh_(sh, from - 86400000, to).forEach(function (r) {
     if (!isHantar_(r) || r[7] === "Batal") return;
     const tm = time_(r[22] || r[0]);
     if (!(tm >= from && tm < to) && !(r[21] && r[21] !== "selesai" && time_(r[0]) >= from - 86400000 && time_(r[0]) < to)) return;
@@ -455,8 +458,8 @@ function rider_(p, who, props) {
     return json({ ok: true });
   }
   if (p.action === "rekod") {              // rekod order selesai rider ini + pendapatan (trip x RM5)
-    const from = Number(p.from) || 0, to = Number(p.to) || Date.now() + 86400000, n = sh.getLastRow() - 1, list = [];
-    if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
+    const from = Number(p.from) || 0, to = Number(p.to) || Date.now() + 86400000, list = [];
+    barisTempoh_(sh, from - 86400000, to).forEach(function (r) {
       if (!isHantar_(r) || r[21] !== "selesai" || String(r[20] || "").toLowerCase() !== k) return;
       const tm = time_(r[22]);
       if (tm >= from && tm < to) list.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], alamat: r[18], rating: r[25] || "", foto: String(r[24] || ""), bayar: bayarRow_(props, r) });
@@ -467,10 +470,9 @@ function rider_(p, who, props) {
     return json({ ok: true, trip: list.length, bayar: bayarTrip_(props), pendapatan: jum, order: list.reverse(), dibayar: dibayar });
   }
   if (p.action === "img") {                 // gambar bukti order rider ini sahaja
-    const id = String(p.id || ""), n = sh.getLastRow() - 1;
-    const milik = n > 0 && sh.getRange(2, 1, n, HEADERS.length).getValues().some(function (r) {
-      return String(r[20] || "").toLowerCase() === k && (String(r[23]) === id || String(r[24]) === id);
-    });
+    const id = String(p.id || "");
+    const mine = function (r) { return String(r[20] || "").toLowerCase() === k && (String(r[23]) === id || String(r[24]) === id); };
+    const milik = !!id && (barisPesanan_(sh, 0).some(mine) || barisArkib_(0, Infinity).some(mine));
     if (!id || !milik) return json({ ok: false, error: "Tiada akses" });
     const b = DriveApp.getFileById(id).getBlob();
     return json({ ok: true, type: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) });
@@ -823,6 +825,190 @@ function folder_() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
 }
 
+// ===== Arkib bulanan (13 Dis 2026) =====
+// Setiap 1 haribulan, pesanan lama dipindah dari sheet "Pesanan" ke sheet "Arkib yyyy-mm" (satu sheet sebulan),
+// supaya app Pesanan GSB kekal laju. TIADA pesanan dipadam: semua baris disalin dulu, disemak, baru dibuang dari "Pesanan".
+// "Pesanan" sentiasa simpan bulan ini + SIMPAN_BULAN bulan sebelumnya.
+// Baki cop GSB Club, hadiah kad terakhir & kod promo yang dah dipakai setiap no. telefon disimpan dalam sheet "Baki Arkib",
+// supaya cop customer, kad & promo sekali guna tak berubah. Laporan Jualan / Rider / Club baca arkib bila tempoh perlu.
+// Pasang sekali: jalankan pasangArkib dari editor. Uji dulu (tiada apa diubah): jalankan ujiArkib.
+const SIMPAN_BULAN = 1;
+const BAKI_SHEET = "Baki Arkib";
+const BAKI_HEADERS = ["Telefon", "Cop", "Masa Cop Terakhir", "Hadiah Kad Terakhir", "No. Order Kad Penuh", "Promo Dipakai", "Masa Cop Terakhir (tarikh)"];
+function bulanMY_(ms) { return isFinite(ms) ? new Date(Number(ms) + 8 * 3600000).toISOString().slice(0, 7) : ""; }
+function mulaBulanMY_(ym) { return Date.parse(ym + "-01T00:00:00+08:00"); }
+function bulanTambah_(ym, n) {
+  const t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n, m = t % 12 + 1;
+  return Math.floor(t / 12) + "-" + (m < 10 ? "0" : "") + m;
+}
+function arkibT_(props) { return Number((props || PropertiesService.getScriptProperties()).getProperty("arkibT") || 0); }  // masa order terakhir yang dah masuk arkib
+function arkibSheets_() {                    // [{ ym, sh }] ikut bulan (lama dulu)
+  return ss_().getSheets().map(function (s) { const m = /^Arkib (\d{4}-\d{2})$/.exec(s.getName()); return m ? { ym: m[1], sh: s } : null; })
+    .filter(Boolean).sort(function (a, b) { return a.ym < b.ym ? -1 : 1; });
+}
+function arkibSheet_(ym) {
+  const ss = ss_(), name = "Arkib " + ym;
+  let s = ss.getSheetByName(name);
+  if (!s) {
+    s = ss.insertSheet(name);
+    s.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
+    s.setFrozenRows(1);
+  }
+  return s;
+}
+function barisArkib_(dari, hingga) {         // semua baris arkib bagi bulan yang bertindih dengan dari..hingga (ms)
+  const a = bulanMY_(Math.max(0, Number(dari) || 0)), b = isFinite(hingga) ? bulanMY_(Number(hingga) - 1) : "9999";
+  let out = [];
+  arkibSheets_().forEach(function (x) {
+    if (x.ym < a || x.ym > b) return;
+    const n = x.sh.getLastRow() - 1;
+    if (n > 0) out = out.concat(x.sh.getRange(2, 1, n, HEADERS.length).getValues());
+  });
+  return out;
+}
+function barisPesanan_(sh, T) {              // baris "Pesanan" (tanpa baris yang dah masuk arkib jika arkib terhenti separuh jalan)
+  const n = sh.getLastRow() - 1;
+  const rows = n > 0 ? sh.getRange(2, 1, n, HEADERS.length).getValues() : [];
+  return T ? rows.filter(function (r) { return !(time_(r[0]) <= T); }) : rows;
+}
+function barisTempoh_(sh, from, to) {         // baris Pesanan + arkib jika tempoh from..to sampai ke bulan yang dah diarkib
+  const T = arkibT_(), rows = barisPesanan_(sh, T);
+  return T && !(Number(from) > T) ? barisArkib_(from, Math.min(Number(to) || Infinity, T + 1)).concat(rows) : rows;
+}
+function bakiSheet_(buat) {
+  const ss = ss_();
+  let s = ss.getSheetByName(BAKI_SHEET);
+  if (!s && buat) {
+    s = ss.insertSheet(BAKI_SHEET);
+    s.getRange(1, 1, 1, BAKI_HEADERS.length).setValues([BAKI_HEADERS]).setFontWeight("bold");
+    s.setFrozenRows(1);
+  }
+  return s;
+}
+let bakiMemo_ = null;
+function baki_() {                           // { telefon: { c: cop, t: masa cop terakhir, h: hadiah kad terakhir, hn: no. order kad penuh, promo: [kod] } }
+  if (bakiMemo_) return bakiMemo_;
+  const s = bakiSheet_(false), out = {};
+  const n = s ? s.getLastRow() - 1 : 0;
+  if (n > 0) s.getRange(2, 1, n, 6).getValues().forEach(function (r) {
+    const k = phoneKey_(r[0]);
+    if (!k) return;
+    let pr = []; try { pr = JSON.parse(r[5] || "[]"); } catch (err) {}
+    out[k] = { c: Number(r[1]) || 0, t: Number(r[2]) || 0, h: String(r[3] || ""), hn: String(r[4] || ""), promo: Array.isArray(pr) ? pr : [] };
+  });
+  return (bakiMemo_ = out);
+}
+function tulisBaki_(B) {
+  const s = bakiSheet_(true), keys = Object.keys(B).sort();
+  if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, BAKI_HEADERS.length).clearContent();
+  if (keys.length) s.getRange(2, 1, keys.length, BAKI_HEADERS.length).setValues(keys.map(function (k) {
+    const b = B[k];
+    return ["'" + k, b.c, b.t, b.h, b.hn, JSON.stringify(b.promo), b.t ? new Date(b.t) : ""];
+  }));
+  bakiMemo_ = null;
+}
+function promoDalam_(r) {                    // kod promo yang dipakai dalam order ini
+  let items = []; try { items = JSON.parse(r[9] || "[]"); } catch (err) {}
+  return items.filter(function (i) { return i && /^Promo /.test(String(i.name)); }).map(function (i) { return String(i.name).slice(6); });
+}
+// Kira cop setiap baris (ikut masa, ikut no. telefon), bermula dari baki arkib (seed) jika ada
+function kiraCop_(rows, since, seed) {
+  const mains = mains_(), seen = {}, out = { copN: [], copEnd: [], kira: [], hangus: [] };
+  if (seed) Object.keys(seed).forEach(function (k) { seen[k] = { c: seed[k].c, t: seed[k].t }; });
+  rows.forEach(function (r, i) {
+    const key = phoneKey_(r[10]);
+    out.copN[i] = key ? copsOf_(r, mains) : 0;
+    out.kira[i] = !!key && counts_(r, since);
+    const st = key ? (seen[key] || { c: 0, t: 0 }) : { c: 0, t: 0 }, tm = time_(r[0]);
+    const c = luput_(st.c, st.t, tm);
+    out.hangus[i] = st.c - c;                 // cop luput sebelum order ini
+    out.copEnd[i] = c + out.copN[i];          // jumlah cop jika order ini dikira
+    if (out.kira[i]) seen[key] = { c: out.copEnd[i], t: tm };
+  });
+  return out;
+}
+function tiadaOrder_(no) {
+  const f = cariOrder_(String(no || ""));
+  return json({ ok: false, error: f && f.arkib ? "Order ini dah dipindah ke arkib (" + f.sh.getName() + ") dan tak boleh diubah lagi" : "Pesanan tak dijumpai" });
+}
+// Cari order dalam "Pesanan", kemudian dalam arkib: { sh, row } atau null
+function cariOrder_(no) {
+  const sh = sheet_(), row = findRow_(sh, no);
+  if (row) return { sh: sh, row: row, arkib: false };
+  const list = arkibSheets_().reverse();
+  for (let i = 0; i < list.length; i++) { const r = findRow_(list[i].sh, no); if (r) return { sh: list[i].sh, row: r, arkib: true }; }
+  return null;
+}
+function rancangArkib_(sh) {                  // { cutoff, rows, k } k = bilangan baris awal yang akan diarkib
+  const cutoff = mulaBulanMY_(bulanTambah_(bulanMY_(Date.now()), -SIMPAN_BULAN)), n = sh.getLastRow() - 1;
+  const rows = n > 0 ? sh.getRange(2, 1, n, HEADERS.length).getValues() : [];
+  let k = 0;
+  while (k < rows.length && time_(rows[k][0]) < cutoff) k++;
+  return { cutoff: cutoff, rows: rows, k: k };
+}
+// Dijalankan oleh pemicu setiap 1 haribulan (atau tekan Run dari editor)
+function arkibBulanan() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const props = PropertiesService.getScriptProperties(), sh = sheet_(), since = copSince_(props), mains = mains_();
+    const P = rancangArkib_(sh), rows = P.rows, k = P.k;
+    if (!k) { Logger.log("Tiada pesanan lama untuk diarkib"); return; }
+    // 1) Salin ke "Arkib yyyy-mm" (format, gambar & no. telefon kekal). Baris yang dah ada dalam arkib tak disalin lagi.
+    const bulan = {};
+    for (let i = 0; i < k;) {
+      const ym = bulanMY_(time_(rows[i][0])), ar = arkibSheet_(ym), ada = {}, m = ar.getLastRow() - 1;
+      let j = i; while (j < k && bulanMY_(time_(rows[j][0])) === ym) j++;
+      if (m > 0) ar.getRange(2, 2, m, 1).getValues().forEach(function (x) { ada[x[0]] = 1; });
+      let s = i; while (s < j && ada[rows[s][1]]) s++;
+      if (s < j) {
+        const dest = ar.getLastRow() + 1, perlu = dest + (j - s) - 1 - ar.getMaxRows();
+        if (perlu > 0) ar.insertRowsAfter(ar.getMaxRows(), perlu);
+        sh.getRange(s + 2, 1, j - s, HEADERS.length).copyTo(ar.getRange(dest, 1, j - s, HEADERS.length));
+      }
+      bulan[ym] = ar; i = j;
+    }
+    SpreadsheetApp.flush();
+    // 2) Semak: setiap order mesti ada dalam arkib sebelum dibuang dari "Pesanan"
+    const ada = {};
+    Object.keys(bulan).forEach(function (ym) { const ar = bulan[ym], m = ar.getLastRow() - 1; if (m > 0) ar.getRange(2, 2, m, 1).getValues().forEach(function (x) { ada[x[0]] = 1; }); });
+    const hilang = rows.slice(0, k).filter(function (r) { return !ada[r[1]]; });
+    if (hilang.length) throw new Error("Arkib tak lengkap (" + hilang.length + " order). Tiada apa dibuang dari Pesanan.");
+    // 3) Kemas kini baki cop / hadiah / promo setiap no. telefon
+    const T = arkibT_(props), B = JSON.parse(JSON.stringify(baki_()));
+    rows.slice(0, k).forEach(function (r) {
+      const tm = time_(r[0]), key = phoneKey_(r[10]);
+      if ((T && tm <= T) || !key) return;
+      const b = B[key] = B[key] || { c: 0, t: 0, h: "", hn: "", promo: [] };
+      promoDalam_(r).forEach(function (kod) { if (b.promo.indexOf(kod) < 0) b.promo.push(kod); });
+      if (counts_(r, since)) {
+        const c = luput_(b.c, b.t, tm), add = copsOf_(r, mains);
+        if (Math.floor((c + add) / 12) > Math.floor(c / 12)) { b.h = String(r[13] || ""); b.hn = String(r[1]); }
+        b.c = c + add; b.t = tm;
+      }
+    });
+    tulisBaki_(B);
+    props.setProperty("arkibT", String(Math.max(T, time_(rows[k - 1][0]))));
+    // 4) Buang dari "Pesanan" (semua dah selamat dalam arkib)
+    sh.deleteRows(2, k);
+    props.setProperty("arkibHingga", String(P.cutoff));
+    Logger.log("✅ " + k + " pesanan dipindah ke arkib: " + Object.keys(bulan).map(function (ym) { return "Arkib " + ym; }).join(", "));
+  } finally { lock.releaseLock(); }
+}
+function pasangArkib() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "arkibBulanan") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("arkibBulanan").timeBased().onMonthDay(1).atHour(5).inTimezone("Asia/Kuala_Lumpur").create();
+  Logger.log("✅ Arkib bulanan dipasang (setiap 1 haribulan, pukul 5 pagi). Untuk arkib sekarang juga, jalankan arkibBulanan.");
+}
+function ujiArkib() {                         // tiada apa diubah: tunjuk apa yang akan dipindah
+  const P = rancangArkib_(sheet_()), bil = {};
+  P.rows.slice(0, P.k).forEach(function (r) { const ym = bulanMY_(time_(r[0])); bil[ym] = (bil[ym] || 0) + 1; });
+  Logger.log("Pesanan dalam sheet Pesanan: " + P.rows.length);
+  Logger.log("Akan dipindah (sebelum " + new Date(P.cutoff).toISOString().slice(0, 10) + "): " + P.k + (P.k ? " → " + Object.keys(bil).map(function (ym) { return "Arkib " + ym + " (" + bil[ym] + ")"; }).join(", ") : ""));
+  Logger.log("Kekal dalam Pesanan: " + (P.rows.length - P.k));
+  Logger.log("Sheet arkib sedia ada: " + (arkibSheets_().map(function (x) { return x.sh.getName() + " (" + (x.sh.getLastRow() - 1) + ")"; }).join(", ") || "tiada"));
+}
+
 // ----- Banner laman order (owner tukar dari app) -----
 function isOwnerPin_(props, pin) {
   pin = String(pin || "");
@@ -1027,11 +1213,11 @@ function doPost(e) {
     if (d.action === "kad") {
       const key = phoneKey_(d.telefon);
       if (!key) return json({ ok: false, error: "No. telefon tidak sah" });
-      const sh = sheet_(), n = sh.getLastRow() - 1;
+      const sh = sheet_(), b0 = baki_()[key];
       const mains = mains_();
-      let cop = 0, hadiah = false, tunggu = 0, last = 0;
+      let cop = b0 ? b0.c : 0, hadiah = !!(b0 && b0.h), tunggu = 0, last = b0 ? b0.t : 0;    // mula dari baki arkib
       const order = [], posId = {}, dari = Date.now() - 24 * 3600000;    // status order 24 jam terakhir (tanpa nama / butiran)
-      if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
+      barisPesanan_(sh, arkibT_(props)).forEach(function (r) {
         if (phoneKey_(r[10]) !== key) return;
         if (!isOffline_(r[5]) && time_(r[0]) >= dari) {
           const o = { no: r[1], status: r[7], masa: time_(r[0]), bayar: !!r[16] };
@@ -1401,7 +1587,7 @@ function doGet(e) {
     lock.waitLock(20000);
     try {
       const row = findRow_(sh, p.no);
-      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      if (!row) return tiadaOrder_(p.no);
       const fileId = sh.getRange(row, 9).getValue();
       if (fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch (err) {} }  // ke Trash Drive (boleh dipulihkan 30 hari)
       sh.deleteRow(row);
@@ -1415,7 +1601,7 @@ function doGet(e) {
     lock.waitLock(20000);
     try {
       const row = findRow_(sh, p.no);
-      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      if (!row) return tiadaOrder_(p.no);
       const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
       const offline = isOffline_(r[5]);
       // Staf hanya boleh sahkan / tolak permintaan cop yang customer hantar sendiri di gerai
@@ -1446,7 +1632,7 @@ function doGet(e) {
     lock.waitLock(20000);
     try {
       const row = findRow_(sh, p.no);
-      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      if (!row) return tiadaOrder_(p.no);
       const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
       if (isOffline_(r[5]) || r[7] === "Batal") return json({ ok: false, error: "Order ini tak boleh dihantar ke Dapur" });
       const id = posInsert_(props, sh, row, r);
@@ -1466,7 +1652,7 @@ function doGet(e) {
     lock.waitLock(20000);
     try {
       const row = findRow_(sh, p.no);
-      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      if (!row) return tiadaOrder_(p.no);
       const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
       if (isOffline_(r[5])) return json({ ok: false, error: "Ini cop di gerai: guna butang Sahkan cop" });
       if (p.undo === "1") { sh.getRange(row, 12, 1, 2).setValues([["", ""]]); return json({ ok: true, sah: "" }); }
@@ -1498,17 +1684,26 @@ function doGet(e) {
   if (p.action === "hadiah") {
     lock.waitLock(20000);
     try {
-      const row = findRow_(sh, p.no);
-      if (!row) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      const f = cariOrder_(String(p.no || ""));      // order lama yang dah diarkib pun boleh
+      if (!f) return json({ ok: false, error: "Pesanan tak dijumpai" });
+      const hs = f.sh, row = f.row;
+      // Order dalam arkib yang penuhkan kad terakhir customer: kemas kini baki supaya kad customer sama
+      const bakiHadiah = function (val) {
+        if (!f.arkib) return;
+        const r = hs.getRange(row, 1, 1, 11).getValues()[0], key = phoneKey_(r[10]), B = JSON.parse(JSON.stringify(baki_()));
+        if (key && B[key] && B[key].hn === String(r[1])) { B[key].h = val; tulisBaki_(B); }
+      };
       if (p.undo === "1") {
         if (!owner) return json({ ok: false, error: "Hanya owner" });
-        sh.getRange(row, 14).setValue("");
+        hs.getRange(row, 14).setValue("");
+        bakiHadiah("");
         return json({ ok: true, hadiah: "" });
       }
-      const cur = sh.getRange(row, 14).getValue();
+      const cur = hs.getRange(row, 14).getValue();
       if (cur) return json({ ok: true, hadiah: String(cur) });
       const val = who.name + " · " + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "dd/MM/yyyy HH:mm");
-      sh.getRange(row, 14).setValue(val);
+      hs.getRange(row, 14).setValue(val);
+      bakiHadiah(val);
       return json({ ok: true, hadiah: val });
     } finally { lock.releaseLock(); }
   }
@@ -1519,22 +1714,15 @@ function doGet(e) {
   base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;
   base.pos = posOn_(props);
-  const n = sh.getLastRow() - 1;
-  if (n < 1) return json(Object.assign(base, { orders: [] }));
-
   // Cop setiap order (ikut urutan masa, ikut no. telefon): copN = cop order ini, copEnd = jumlah cop selepas order ini
-  const rows = sh.getRange(2, 1, n, HEADERS.length).getValues();
-  const mains = mains_(), seen = {}, copEnd = [], copN = [], kira = [], hangus = [];
-  rows.forEach(function (r, i) {
-    const key = phoneKey_(r[10]);
-    copN[i] = key ? copsOf_(r, mains) : 0;
-    kira[i] = !!key && counts_(r, since);
-    const st = key ? (seen[key] || { c: 0, t: 0 }) : { c: 0, t: 0 }, tm = time_(r[0]);
-    const c = luput_(st.c, st.t, tm);
-    hangus[i] = st.c - c;                   // cop luput sebelum order ini
-    copEnd[i] = c + copN[i];                // jumlah cop jika order ini dikira
-    if (kira[i]) seen[key] = { c: copEnd[i], t: tm };
-  });
+  // Biasa: baris "Pesanan" sahaja, mula dari baki arkib (laju). Laporan tempoh yang sampai ke bulan diarkib: baca arkib juga.
+  const T = arkibT_(props), lama = p.action === "report" && T && !(Number(p.from) > T);
+  let rows = barisPesanan_(sh, T);
+  if (lama) rows = barisArkib_(0, Number(p.to)).concat(rows);
+  const n = rows.length;
+  if (n < 1) return json(Object.assign(base, { orders: [] }));
+  const K = kiraCop_(rows, since, lama ? null : baki_());
+  const copEnd = K.copEnd, copN = K.copN, kira = K.kira, hangus = K.hangus;
   const t = function (v) { return v instanceof Date ? v.toISOString() : String(v || ""); };
   const toObj = function (r, i) {
     let items = [];

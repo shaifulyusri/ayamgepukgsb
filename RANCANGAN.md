@@ -83,6 +83,12 @@
   Butang Habis/Ada dalam app Pesanan GSB tukar status POS juga. Ayam tinggal 0 → set utama Habis dalam POS; isi stok semula → Ada semula
   (Habis yang staf tekan sendiri dalam POS kekal). Bacaan POS di-cache 30 saat. Pilihan: jalankan pasangSemakStok (semakan setiap 5 minit).
   Uji: ujiStokPOS dalam editor Apps Script.
+- Arkib pesanan bulanan (branch claude/arkib-bulanan, BELUM LIVE; Apps Script sahaja): setiap 1 haribulan pukul 5 pagi, pesanan lebih lama
+  dari bulan lepas dipindah dari sheet "Pesanan" ke sheet "Arkib yyyy-mm" (satu sheet sebulan). Tiada pesanan dipadam: disalin & disemak dulu.
+  "Pesanan" kekal simpan bulan ini + bulan lepas (SIMPAN_BULAN) supaya app Pesanan GSB laju. Sheet "Baki Arkib" simpan baki cop, hadiah kad
+  terakhir & kod promo dah guna setiap no. telefon, jadi cop GSB Club, kad customer & promo sekali guna tak berubah.
+  Jualan Harian/Mingguan/Bulanan, pilih tarikh dalam Pesanan, Club, rekod & trip rider baca arkib bila tempoh sampai ke bulan lama.
+  Order dalam arkib tak boleh diubah status, kecuali tanda hadiah. Pasang: pasangArkib. Uji (tiada apa diubah): ujiArkib. Arkib sekarang: arkibBulanan.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
