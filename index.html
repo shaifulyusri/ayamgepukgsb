@@ -226,10 +226,10 @@
       <label>🚚 Cara terima order</label>
       <div class="seg" id="cara">
         <label><input type="radio" name="cara" value="ambil" checked><span>🛍️ Ambil sendiri</span></label>
-        <label><input type="radio" name="cara" value="hantar"><span>🛵 Hantar (+RM<b id="caj-tag">5</b>)</span></label>
+        <label><input type="radio" name="cara" value="hantar"><span>🛵 GSB Rider (+RM<b id="caj-tag">5</b>)</span></label>
       </div>
       <div id="hantar-box" class="hidden">
-        <small style="display:block;margin-bottom:8px;font-weight:700">🛵 Hantar dalam kawasan <b>Kuala Terengganu</b> sahaja. Caj <b>RM<span class="caj">5</span></b>.</small>
+        <small style="display:block;margin-bottom:8px;font-weight:700">🛵 GSB Rider dalam kawasan <b>Kuala Terengganu</b> sahaja. Caj <b>RM<span class="caj">5</span></b>.</small>
         <button type="button" class="gps" id="gps">📍 Guna lokasi saya</button>
         <div id="peta-hantar" class="hidden" aria-label="Peta lokasi penghantaran"></div>
         <span class="pin-msg" id="pin-msg">Tekan butang di atas. Lepas tu, seret pin 🏠 ke rumah anda jika tak tepat.</span>
@@ -511,7 +511,7 @@ $("#send").addEventListener("click", async () => {
   if(isHantar()) lines.push(`• Caj penghantaran — ${rm(CAJ)}`);
   if(promoDiskaun()) lines.push(`• Promo ${PROMO.kod} — -${rm(promoDiskaun())}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
-          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? "Hantar" : "Ambil sendiri"}\nBayaran: ${cara}\n`
+          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? "GSB Rider" : "Ambil sendiri"}\nBayaran: ${cara}\n`
           + (isHantar() ? `Alamat: ${$("#alamat").value.trim()}\nPin lokasi: https://maps.google.com/?q=${PIN_HANTAR.lat.toFixed(6)},${PIN_HANTAR.lng.toFixed(6)}\n` : "");
   try{
     localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon}));
@@ -522,7 +522,7 @@ $("#send").addEventListener("click", async () => {
   msg += `Masa ${isHantar() ? "hantar" : "ambil"}: ${ambil}\n`;
   const notaUser = $("#nota").value.trim();
   if(notaUser) msg += `Nota: ${notaUser}\n`;
-  const nota = (isHantar() ? `🛵 Hantar: ${ambil}` : `⏰ Ambil: ${ambil}`) + ` · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
+  const nota = (isHantar() ? `🛵 GSB Rider: ${ambil}` : `⏰ Ambil: ${ambil}`) + ` · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
 
   if(!(await confirmOrder(all.filter(i => qty[i.id]), nama, telefon, ambil, cara, notaUser))) return;
 
@@ -782,7 +782,7 @@ function caraUI(){
   const h = isHantar();
   $("#hantar-box").classList.toggle("hidden", !h);
   $("#masa-lbl").textContent = h ? "⏰ Masa hantar" : "⏰ Masa ambil";
-  $("#cara-note").innerHTML = h ? `🛵 <b>Hantar</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)` : "🛍️ <b>Ambil sendiri</b> di gerai";
+  $("#cara-note").innerHTML = h ? `🛵 <b>GSB Rider</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)` : "🛍️ <b>Ambil sendiri</b> di gerai";
   update();
   if(h && PETA) setTimeout(() => PETA.invalidateSize(), 50);
 }
@@ -931,7 +931,7 @@ $("#ks-go").addEventListener("click", async () => {
     const ord = (k.order || []).map(o => {
       if(o.hantar){
         const t = tahap(o), lbl = t < 0 ? "✖ Dibatalkan" : LANGKAH[t - 1][0] + " " + LANGKAH[t - 1][1];
-        return `<div class="ks-ord ${t < 0 ? "batal" : t === 6 ? "bayar" : t === 7 ? "" : t >= 4 ? "siap" : t === 3 ? "masak" : ""}"><span>🛵 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})} · Hantar</small></span><b>${lbl}${t >= 0 ? `<button type="button" class="jbtn" data-jejak="${gsbEsc(o.no)}">${t === 6 ? "🗺️ Lihat rider live" : t === 7 ? "⭐ Lihat / beri rating" : "📋 Lihat status penuh"}</button>` : ""}</b></div>`;
+        return `<div class="ks-ord ${t < 0 ? "batal" : t === 6 ? "bayar" : t === 7 ? "" : t >= 4 ? "siap" : t === 3 ? "masak" : ""}"><span>🛵 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})} · GSB Rider</small></span><b>${lbl}${t >= 0 ? `<button type="button" class="jbtn" data-jejak="${gsbEsc(o.no)}">${t === 6 ? "🗺️ Lihat rider live" : t === 7 ? "⭐ Lihat / beri rating" : "📋 Lihat status penuh"}</button>` : ""}</b></div>`;
       }
       const p = o.status === "Batal" ? PST.cancelled : PST[o.pos];
       const label = p ? p[0] : (ST[o.status] || gsbEsc(o.status)), cls = p ? p[1] : (o.status === "Siap" ? "siap" : "");

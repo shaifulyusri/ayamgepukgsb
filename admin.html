@@ -1796,7 +1796,7 @@ function openHarga(){
   $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">🛵 Caj hantar & bayaran rider</h3>
     <label for="hg-caj" style="display:block;margin-top:8px;font-weight:800">Caj hantar customer (RM)</label>
     <input id="hg-caj" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${CAJ_H}" style="${inp}">
-    <small style="opacity:.85">Ditambah pada jumlah order Hantar di laman order. 0 = percuma.</small>
+    <small style="opacity:.85">Ditambah pada jumlah order GSB Rider di laman order. 0 = percuma.</small>
     <label for="hg-bayar" style="display:block;margin-top:12px;font-weight:800">Bayaran rider setiap trip (RM)</label>
     <input id="hg-bayar" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${BAYAR_R}" style="${inp}">
     <small style="opacity:.85">Untuk kiraan trip & penyata rider. Promo tak potong bayaran rider. Kadar baru hanya untuk trip yang selesai selepas ini; rekod lama kekal.</small>
@@ -1828,11 +1828,11 @@ async function savePromo(list){
 const RS_L = {ambil: "✋ Rider dah ambil", pickup: "📦 Dah pick up", hantar: "🛵 Sedang menghantar", selesai: "✅ Dah dihantar"};
 const LB_L = {sesak: "jalan sesak", hujan: "hujan", lain: "hal di jalan"};
 const lbTag = o => o && o.lambat ? `<span class="lbtag">⏰ Rider lambat · ${esc(LB_L[o.lambat.s] || "hal di jalan")}</span>` : "";
-const hantarTag = o => o.cara === "Hantar" ? `<span class="htag">🛵 Hantar${o.rider ? " · " + esc(o.rider) : ""}${o.rs ? " · " + (RS_L[o.rs] || esc(o.rs)) : " · menunggu rider"}</span>${lbTag(o)}` : "";
+const hantarTag = o => o.cara === "Hantar" ? `<span class="htag">🛵 GSB Rider${o.rider ? " · " + esc(o.rider) : ""}${o.rs ? " · " + (RS_L[o.rs] || esc(o.rs)) : " · menunggu rider"}</span>${lbTag(o)}` : "";
 function hantarInfo(o){
   const lok = String(o.lok || "");
   const cj = (o.items || []).find(i => i.name === "Caj penghantaran");
-  return `<div class="alamat-h">🛵 <b>Hantar</b> · ${cj ? `caj RM${cj.price} termasuk` : "caj hantar percuma"}<br>🏠 ${esc(o.alamat)}
+  return `<div class="alamat-h">🛵 <b>GSB Rider</b> · ${cj ? `caj RM${cj.price} termasuk` : "caj hantar percuma"}<br>🏠 ${esc(o.alamat)}
     ${lok ? `<br><a href="https://www.google.com/maps?q=${esc(lok)}" target="_blank" rel="noopener" style="color:#90caf9;font-weight:900">📍 Lihat pin lokasi customer</a>` : ""}
     <br>👤 Rider: <b>${o.rider ? esc(o.rider) : "belum ada"}</b>${o.rs ? " · " + (RS_L[o.rs] || "") : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}${o.lambat ? "<br>" + lbTag(o) : ""}</div>
     ${o.fotoPickup || o.fotoHantar ? `<div class="bukti2">${o.fotoPickup ? `<figure><img data-bukti="${esc(o.fotoPickup)}" alt="Gambar pick up">📦 Pick up${o.masaPickup ? " · " + esc(fmtTime(o.masaPickup)) : ""}</figure>` : ""}${o.fotoHantar ? `<figure><img data-bukti="${esc(o.fotoHantar)}" alt="Gambar bukti hantar">🏠 Bukti hantar${o.masaHantar ? " · " + esc(fmtTime(o.masaHantar)) : ""}</figure>` : ""}</div>` : ""}`;
@@ -1841,13 +1841,13 @@ function renderHantar(){
   const b = $("#hantarbtn");
   if(!isOwner() || HANTAR === null){ b.classList.add("hidden"); return; }
   b.classList.remove("hidden"); b.classList.toggle("off", !HANTAR);
-  b.innerHTML = `🛵 Penghantaran ${HANTAR ? "BUKA" : "TUTUP"}<small>${!HANTAR ? "Pilihan Hantar disorok di laman order · tekan untuk buka"
-    : RON.length ? RON.length + " rider online · customer boleh pilih Hantar (RM" + CAJ_H + ") · tekan untuk tutup"
-    : "⚠️ Tiada rider online, jadi Hantar disorok dulu · tekan untuk tutup"}</small>`;
+  b.innerHTML = `🛵 Penghantaran ${HANTAR ? "BUKA" : "TUTUP"}<small>${!HANTAR ? "Pilihan GSB Rider disorok di laman order · tekan untuk buka"
+    : RON.length ? RON.length + " rider online · customer boleh pilih GSB Rider (RM" + CAJ_H + ") · tekan untuk tutup"
+    : "⚠️ Tiada rider online, jadi GSB Rider disorok dulu · tekan untuk tutup"}</small>`;
 }
 async function toggleHantar(){
   if(!isOwner() || HANTAR === null) return;
-  if(!confirm(HANTAR ? "TUTUP penghantaran? Pilihan Hantar akan hilang dari laman order." : "BUKA penghantaran? Customer boleh pilih Hantar (RM" + CAJ_H + ", dalam Kuala Terengganu).")) return;
+  if(!confirm(HANTAR ? "TUTUP penghantaran? Pilihan GSB Rider akan hilang dari laman order." : "BUKA penghantaran? Customer boleh pilih GSB Rider (RM" + CAJ_H + ", dalam Kuala Terengganu).")) return;
   try{
     const out = await api({action: "sethantar", on: HANTAR ? "0" : "1"});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
@@ -1886,7 +1886,7 @@ function renderRider(){
   const T = RT || {rider: [], order: [], bayar: 5};
   const jum = T.rider.reduce((s, r) => s + r.trip, 0);
   el.innerHTML = `
-    <p style="margin:0 0 10px;font-weight:800;font-size:.9rem">🟢 ${(RP || []).filter(r => r.online || r.bg).length} rider online${HANTAR && !(RP || []).some(r => r.online || r.bg) ? " · pilihan Hantar disorok sampai ada rider buka app GSB Rider" : ""}${!HANTAR ? " · Penghantaran TUTUP (tekan butang biru di atas untuk buka)" : ""}</p>
+    <p style="margin:0 0 10px;font-weight:800;font-size:.9rem">🟢 ${(RP || []).filter(r => r.online || r.bg).length} rider online${HANTAR && !(RP || []).some(r => r.online || r.bg) ? " · pilihan GSB Rider disorok sampai ada rider buka app GSB Rider" : ""}${!HANTAR ? " · Penghantaran TUTUP (tekan butang biru di atas untuk buka)" : ""}</p>
     <div class="card"><h3>🗺️ Rider sekarang</h3>
       <div id="rpeta"></div>
       <div id="rlist" style="margin-top:6px"></div>
