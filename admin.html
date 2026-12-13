@@ -1474,7 +1474,8 @@ function memberList(){
     else if(copReq(o) || (isOffline(o) && o.status === "Baru")) m.tunggu += copsOf(o);
     map.set(key, m);
   });
-  return [...map.values()].filter(m => m.cop || m.tunggu).map(m => {
+  // Semua customer yang ada no. telefon kekal dalam senarai (pangkalan data pelanggan), walaupun cop dah luput
+  return [...map.values()].map(m => {
     const after = luput(m.cop, m.lastCop, Date.now()); m.hangus = m.cop - after; m.cop = after;
     m.luputAt = m.cop % CARD && m.lastCop ? m.lastCop + LUPUT_MS() : 0;
     m.hariLagi = m.luputAt ? Math.ceil((m.luputAt - Date.now()) / 86400000) : null;
@@ -1488,7 +1489,7 @@ function ahliRows(){
   if(q) list = list.filter(m => m.nama.toLowerCase().includes(q) || (qd.length >= 3 && m.key.includes(qd.replace(/^60/, "0"))));
   if(!list.length) return `<p style="opacity:.8;margin-top:8px">${q ? "Tiada ahli dijumpai." : "Belum ada ahli."}</p>`;
   return list.slice(0, q ? 100 : 30).map(m => `<div class="row" data-ahli="${esc(m.key)}"><div class="w">
-      <b>${esc(m.nama)}</b> <span class="tierb t-${m.tier}">${TIERS[m.tier].nama}</span>${m.belum ? ` <span class="stampb full">🎁 ${m.belum} belum tebus</span>` : ""}${m.hariLagi !== null && m.hariLagi <= 14 ? ` <span class="stampb req">⏰ luput ${m.hariLagi} hari</span>` : ""}${m.hangus ? ` <span class="stampb">⌛ ${m.hangus} cop luput</span>` : ""}<br>
+      <b>${esc(m.nama)}</b> <span class="tierb t-${m.tier}">${TIERS[m.tier].nama}</span>${m.belum ? ` <span class="stampb full">🎁 ${m.belum} belum tebus</span>` : ""}${m.hariLagi !== null && m.hariLagi <= 14 ? ` <span class="stampb req">⏰ luput ${m.hariLagi} hari</span>` : ""}${m.hangus ? ` <span class="stampb">⌛ ${m.hangus} cop luput</span>` : !m.cop && !m.tunggu ? ` <span class="stampb">Tiada cop</span>` : ""}<br>
       <small>${esc(m.telefon)} · Kad ke-${m.kad}: ${m.cur}/${CARD} · Jumlah ${m.cop} cop${m.tunggu ? ` · ⏳ +${m.tunggu} menunggu` : ""}</small></div><span style="color:var(--gold);font-weight:900">›</span></div>`).join("")
     + (!q && list.length > 30 ? `<p style="opacity:.7;font-size:.8rem;margin-top:6px">Tunjuk 30 ahli terkini. Guna carian untuk cari ahli lain.</p>` : "");
 }
@@ -1502,9 +1503,9 @@ async function exportAhli(){
     const ws = wb.addWorksheet("Ahli GSB Club", {views: [{showGridLines: false, state: "frozen", ySplit: 1}]});
     ws.columns = [{header:"Nama", key:"nama", width:20}, {header:"Telefon", key:"tel", width:15}, {header:"Tahap", key:"tier", width:9}, {header:"Kad ke", key:"kad", width:8},
       {header:"Cop kad semasa", key:"cur", width:14}, {header:"Jumlah cop", key:"cop", width:11}, {header:"Hadiah layak", key:"h", width:12}, {header:"Hadiah diberi", key:"d", width:12},
-      {header:"Belum tebus", key:"b", width:11}, {header:"Cop menunggu", key:"t", width:13}, {header:"Pembelian terakhir", key:"last", width:18}, {header:"Cop luput pada", key:"lp", width:15}];
+      {header:"Belum tebus", key:"b", width:11}, {header:"Cop menunggu", key:"t", width:13}, {header:"Pembelian terakhir", key:"last", width:18}, {header:"Cop luput pada", key:"lp", width:15}, {header:"Status", key:"st", width:13}];
     list.forEach(m => ws.addRow({nama: m.nama, tel: m.telefon, tier: TIERS[m.tier].nama, kad: m.kad, cur: m.cur, cop: m.cop, h: m.hadiah, d: m.diberi, b: m.belum, t: m.tunggu,
-      last: fmtDate(m.last), lp: m.luputAt ? fmtDate(m.luputAt) : "-"}));
+      last: fmtDate(m.last), lp: m.luputAt ? fmtDate(m.luputAt) : "-", st: m.cop ? "Aktif" : m.hangus ? "Cop luput" : m.tunggu ? "Cop menunggu" : "Tiada cop"}));
     const border = {top:{style:"thin"},left:{style:"thin"},bottom:{style:"thin"},right:{style:"thin"}};
     ws.eachRow(r => r.eachCell({includeEmpty: true}, c => c.border = border));
     ws.getRow(1).font = {bold: true, color: {argb: "FFFFFFFF"}}; ws.getRow(1).eachCell(c => c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FF8C1714"}});

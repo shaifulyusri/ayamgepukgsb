@@ -38,6 +38,8 @@
   Kunci: secret key Supabase disimpan owner dalam Script Properties (posKey). Uji: jalankan fungsi ujiPOS dalam Apps Script.
 - Staf khas "TAB" (STAF_COP dalam Code.gs): nampak tab Club, boleh Terima cop order online & Tambah cop terus.
   Tak boleh batal cop, urus staf, Excel ahli atau Jualan. Branch claude/staf-tab-cop, tunggu owner setuju + deploy.
+- Senarai ahli & Excel ahli simpan SEMUA customer yang ada no. telefon (pangkalan data pelanggan), termasuk yang cop luput / tiada cop.
+  Excel ada lajur Status: Aktif / Cop luput / Cop menunggu / Tiada cop. Branch yang sama.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
