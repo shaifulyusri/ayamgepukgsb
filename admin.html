@@ -1532,7 +1532,8 @@ function renderStaf(){
       <input id="st-name" placeholder="Nama staf baru" maxlength="20" autocomplete="off">
       <input id="st-pin" placeholder="PIN staf (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
       <button class="bigbtn" style="margin-top:8px" data-addstaff="1">➕ Tambah staf</button>
-      <button class="bigbtn" style="margin-top:8px;background:transparent;color:var(--gold);border:2px solid var(--gold)" data-staffshare="1">📤 Kongsi link app staf</button>
+      <p style="font-size:.85rem;margin-top:4px">📲 Link app Pesanan GSB untuk staf:<br><b style="word-break:break-all">${esc(new URL("admin.html", location.href).href)}</b></p>
+      <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-staffshare="1">📤 Kongsi link app staf</button>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ownerpin="1">🔑 Tukar PIN owner</button>
     </div>` : ""}`;
 }
