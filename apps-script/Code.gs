@@ -11,6 +11,9 @@
 const PINS = {
   // "222222": { name: "Owner kedua", role: "owner" },
 };
+// Staf yang boleh buat kerja cop macam owner: terima cop order online & tambah cop terus.
+// Tulis nama staf sama macam dalam app (huruf besar/kecil tak kisah).
+const STAF_COP = ["TAB"];
 const MAX_FAILS = 10;          // salah PIN berapa kali sebelum dikunci
 const LOCK_MINUTES = 10;
 const FOLDER_NAME = "Bukti Pembayaran GSB";
@@ -520,6 +523,7 @@ function doGet(e) {
     return json({ ok: false, error: "PIN salah" });
   }
   const who = all[pin], owner = who.role === "owner";
+  const copPlus = owner || STAF_COP.some(function (n) { return String(n).trim().toLowerCase() === String(who.name).trim().toLowerCase(); });
   const since = copSince_(props);
   const lock = LockService.getScriptLock();
 
@@ -698,7 +702,7 @@ function doGet(e) {
 
   // Owner terima / batalkan cop order online (selepas semak bayaran)
   if (p.action === "terimacop") {
-    if (!owner) return json({ ok: false, error: "Hanya owner boleh terima cop order online" });
+    if (!copPlus || (p.undo === "1" && !owner)) return json({ ok: false, error: "Hanya owner boleh terima cop order online" });
     lock.waitLock(20000);
     try {
       const row = findRow_(sh, p.no);
@@ -714,7 +718,7 @@ function doGet(e) {
 
   // Owner tambah cop terus (tanpa permintaan customer)
   if (p.action === "addcop") {
-    if (!owner) return json({ ok: false, error: "Hanya owner boleh tambah cop terus" });
+    if (!copPlus) return json({ ok: false, error: "Hanya owner boleh tambah cop terus" });
     const nama = clean_(p.nama, 60);
     const telefon = String(p.telefon || "").replace(/[^\d+]/g, "").slice(0, 15);
     if (!nama) return json({ ok: false, error: "Nama kosong" });
@@ -724,7 +728,7 @@ function doGet(e) {
     lock.waitLock(20000);
     try {
       const no = nextNo_(props), now = new Date();
-      sh.appendRow([now, no, nama, bil + " cop terus oleh owner", 0, OFFLINE + " · cop terus oleh owner", "", "Diambil", "",
+      sh.appendRow([now, no, nama, bil + " cop terus oleh " + who.name, 0, OFFLINE + " · cop terus oleh " + who.name, "", "Diambil", "",
                     JSON.stringify([{ name: "Cop terus", qty: bil, price: 0, main: true }]), "'" + telefon, who.name, now, ""]);
       return json({ ok: true, no: no });
     } finally { lock.releaseLock(); }
@@ -752,6 +756,7 @@ function doGet(e) {
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
   if (owner) base.staff = names_(props);
+  base.copPlus = copPlus;
   base.pos = posOn_(props);
   const n = sh.getLastRow() - 1;
   if (n < 1) return json(Object.assign(base, { orders: [] }));

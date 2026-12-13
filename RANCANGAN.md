@@ -36,6 +36,8 @@
   Batal / Siap / Diambil dalam Rekod Pesanan turut dikemas kini dalam POS.
   Customer semak order: status ikut POS (Menunggu semakan bayaran → Bayaran diterima → Sedang dibuat → Siap, boleh ambil → Selesai).
   Kunci: secret key Supabase disimpan owner dalam Script Properties (posKey). Uji: jalankan fungsi ujiPOS dalam Apps Script.
+- Staf khas "TAB" (STAF_COP dalam Code.gs): nampak tab Club, boleh Terima cop order online & Tambah cop terus.
+  Tak boleh batal cop, urus staf, Excel ahli atau Jualan. Branch claude/staf-tab-cop, tunggu owner setuju + deploy.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)

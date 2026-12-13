@@ -415,7 +415,7 @@
     <div class="nav">
       <button data-view="orders" class="on"><i>🧾</i>Pesanan</button>
       <button data-view="sales" class="owner-only hidden"><i>📊</i>Jualan</button>
-      <button data-view="club" class="owner-only hidden"><i>👑</i>Club<span id="clubbadge" class="navbadge hidden"></span></button>
+      <button data-view="club" class="cop-only hidden"><i>👑</i>Club<span id="clubbadge" class="navbadge hidden"></span></button>
       <button data-view="menu"><i>🍗</i>Menu</button>
     </div>
 
@@ -491,7 +491,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const rm = n => "RM" + Number(n||0).toLocaleString("ms-MY",{minimumFractionDigits:0,maximumFractionDigits:2});
 const rm2 = n => "RM" + Number(n||0).toFixed(2);
 let PIN = localStorage.getItem("gsb_pin") || "";
-let ROLE = "staff", USER = "", PRICES = {};
+let ROLE = "staff", USER = "", PRICES = {}, COPPLUS = false;
 // ===== Bunyi order baru =====
 let seen = null, AC = null;
 function unlockAudio(){
@@ -858,6 +858,7 @@ function renderShop(){
 }
 let orders = [], filter = "aktif", timer, view = "orders";
 const isOwner = () => ROLE === "owner";
+const canCop = () => isOwner() || COPPLUS;   // owner, atau staf khas (STAF_COP dalam Apps Script)
 
 function show(id){ ["login","app"].forEach(x => $("#"+x).classList.toggle("hidden", x !== id)); }
 function busy(m){ $("#busy").textContent = m || ""; $("#busy").classList.toggle("hidden", !m); }
@@ -883,10 +884,11 @@ async function load(){
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     checkNew(out.orders || []);
     orders = out.orders; PRICES = out.prices || {}; USER = out.user || "";
-    ROLE = out.role === "owner" ? "owner" : "staff";
+    ROLE = out.role === "owner" ? "owner" : "staff"; COPPLUS = !!out.copPlus;
     V2 = out.v >= 2; POS = !!out.pos; if(out.menu && !menuDirty) MENU = out.menu; STAFF = out.staff || []; LUPUT = out.luputHari || 90;
     $("#who").textContent = `👤 ${USER}${isOwner() || USER === "Owner" ? "" : " · Staf"}`;
     $$(".owner-only").forEach(x => x.classList.toggle("hidden", !isOwner()));
+    $$(".cop-only").forEach(x => x.classList.toggle("hidden", !canCop()));
     $("#stats").classList.toggle("two", !isOwner());
     JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || ""; WA_NO = out.wa || ""; MAPS = out.maps || "";
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
@@ -967,7 +969,7 @@ function statusButtons(o, detail){
   const st = V2 ? stampInfo(o) : null;
   const gift = st && st.full && !o.hadiah ? `<button class="gift" data-hadiah="${n}">🎁 Hadiah dah diberi</button>` : "";
   const undoGift = isOwner() && detail && o.hadiah ? `<button class="undo" data-hadiah="${n}" data-undo="1">↺ Batal tanda hadiah</button>` : "";
-  if(!isOwner()) return gift;
+  if(!isOwner()) return gift + (COPPLUS && V2 && copReq(o) && !isOffline(o) ? `<button class="cop" data-terima="${n}">👑 Terima cop (+${copsOf(o)})</button>` : "");
   if(isManual(o)) return gift + undoGift;
   const terima = copReq(o) && !isOffline(o) ? `<button class="cop" data-terima="${n}">👑 Terima cop (+${copsOf(o)})</button>` : "";
   const undoCop = detail && V2 && !isOffline(o) && o.sah && o.status !== "Batal" ? `<button class="undo" data-terima="${n}" data-undo="1">↺ Batal cop</button>` : "";
@@ -1330,12 +1332,12 @@ async function giveGift(no, undo){
 // Owner dapat notif bila staf sahkan cop
 let sahSeen = null;
 function checkCopLog(){
-  if(!isOwner() || !V2) return;
+  if(!canCop() || !V2) return;
   const list = [...(allOrders || []), ...orders];
   const keys = new Set(list.filter(o => o.sah).map(o => o.no + "|" + o.sah));
   if(sahSeen){
     const fresh = [...new Map(list.filter(o => o.sah && o.sah !== "Owner" && !sahSeen.has(o.no + "|" + o.sah)).map(o => [o.no, o])).values()];
-    if(fresh.length){
+    if(fresh.length && isOwner()){
       ding();
       const b = $("#neworder");
       b.innerHTML = `👑 Staf sahkan cop<br><small>${fresh.map(o => esc(o.sah) + " → " + esc(o.nama) + " (+" + copsOf(o) + ")").join("<br>")}</small>`;
@@ -1367,7 +1369,7 @@ function renderClub(){
   const byWho = {};
   log.filter(l => !l.gift && l.t >= mStart).forEach(l => { const w = byWho[l.who] || (byWho[l.who] = {cop: 0, n: 0}); w.cop += copsOf(l.o); w.n++; });
   el.innerHTML = `
-    <button class="bigbtn" data-addcop="1">➕ Tambah cop terus (owner)</button>
+    <button class="bigbtn" data-addcop="1">➕ Tambah cop terus${isOwner() ? " (owner)" : ""}</button>
     <div class="card"><h3>⏳ Perlu tindakan (${pend.length})</h3>
       ${pend.length ? pend.map(o => `<div class="row" data-open="${esc(o.no)}"><div class="w"><b>${esc(o.nama)}</b> <small>· ${esc(o.telefon)}</small><br>
         <small>${isOffline(o) ? "🏪 Cop di gerai" : "🛒 Order online"} · +${copsOf(o)} cop · ${esc(fmt(o.masa))}</small></div>
@@ -1378,7 +1380,7 @@ function renderClub(){
       return soon.length ? `<div class="card"><h3>⏰ Cop hampir luput (${soon.length})</h3><p style="font-size:.85rem;opacity:.85;margin-bottom:4px">Ingatkan customer melalui WhatsApp supaya datang beli.</p>
         ${soon.map(m => `<div class="row"><div class="w"><b>${esc(m.nama)}</b> <small>· ${m.cur}/${CARD} cop</small><br><small>Luput ${fmtD(m.luputAt)} · ${m.hariLagi} hari lagi</small></div><button data-wachat="${esc(m.key)}">💬 Ingatkan</button></div>`).join("")}</div>` : ""; })()}
     <div class="card"><h3>👥 Ahli GSB Club (${memberList().length})</h3>
-      <button class="bigbtn" style="background:var(--cream);color:var(--red-deep);padding:10px;font-size:.9rem;margin-bottom:6px" data-xahli="1">⬇ Excel senarai ahli</button>
+      ${isOwner() ? `<button class="bigbtn" style="background:var(--cream);color:var(--red-deep);padding:10px;font-size:.9rem;margin-bottom:6px" data-xahli="1">⬇ Excel senarai ahli</button>` : ""}
       <input id="ahli-cari" type="search" placeholder="🔍 Cari nama / no. telefon ahli" autocomplete="off" value="${esc(ahliQ)}">
       <div id="ahli-list" style="margin-top:6px">${ahliRows()}</div>
     </div>
@@ -1393,14 +1395,14 @@ function renderClub(){
         : `<p style="opacity:.8">Belum ada rekod.</p>`}
       ${allOrders ? "" : `<p style="opacity:.7;font-size:.8rem">Memuatkan semua rekod…</p>`}
     </div>
-    <div class="card" id="staffbox"><h3>👥 Staf</h3>
+    ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf</h3>
       <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap staf ada nama & PIN sendiri. Nama staf tercatat dalam Log Cop. Staf hanya boleh sahkan cop yang customer minta di gerai, tanda hadiah dan tanda menu habis.</p>
       ${STAFF.length ? STAFF.map(n => `<div class="row"><div class="w">👤 <b>${esc(n)}</b></div><button class="del" data-delstaff="${esc(n)}">🗑 Buang</button></div>`).join("") : `<p style="opacity:.8">Belum ada staf.</p>`}
       <input id="st-name" placeholder="Nama staf baru" maxlength="20" autocomplete="off">
       <input id="st-pin" placeholder="PIN staf (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
       <button class="bigbtn" style="margin-top:8px" data-addstaff="1">➕ Tambah staf</button>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ownerpin="1">🔑 Tukar PIN owner</button>
-    </div>`;
+    </div>` : ""}`;
   localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
 }
 function clubClick(t){
