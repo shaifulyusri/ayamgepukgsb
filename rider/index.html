@@ -57,9 +57,15 @@
   .card .items div{display:flex;gap:6px}
   .card .items span.q{font-weight:900;color:var(--navy);min-width:26px}
   .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:900}
-  .kedai-bar{margin:10px -14px -12px;display:flex;align-items:center;gap:8px;justify-content:center;padding:9px 12px;font-weight:900;font-size:.98rem;color:#fff;text-align:center}
+  .kedai-bar{margin:10px -14px 0;display:flex;align-items:center;gap:8px;justify-content:center;padding:9px 12px;font-weight:900;font-size:.98rem;color:#fff;text-align:center}
   .kedai-bar[hidden]{display:none} .kedai-bar.buka{background:#1e8e3e} .kedai-bar.tutup{background:#c62828}
   .kedai-bar small{font-weight:700;opacity:.9;font-size:.8rem}
+  .tugas-bar{margin:0 -14px -12px;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 14px;font-weight:900;font-size:.98rem;color:#fff;border-top:2px solid rgba(255,255,255,.35)}
+  .kedai-bar[hidden] + .tugas-bar{margin-top:10px;border-top:0}
+  .tugas-bar[hidden]{display:none} .tugas-bar.on{background:#1e8e3e} .tugas-bar.off{background:#c62828}
+  .tugas-bar small{display:block;font-weight:700;opacity:.9;font-size:.76rem}
+  .tugas-bar button{flex:none;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-weight:900;font-size:.88rem;background:#fff;color:#c62828}
+  .tugas-bar.on button{color:#1e8e3e}
   .bankbox{display:grid;gap:4px;background:#f0f6ff;border:2px solid #d4e3fb;border-radius:14px;padding:10px}
   .bankbox small{opacity:.75;font-weight:700}
   .paid{margin:0 12px 10px;padding:9px;border-radius:12px;font-weight:900;font-size:.92rem}
@@ -124,7 +130,7 @@
     <button id="profbtn" type="button">⚙️ Tetapan</button>
     <button id="refresh" type="button" aria-label="Muat semula">↻</button>
     <button id="logout" type="button">Keluar</button>
-  </div><div class="kedai-bar" id="kedai" role="status" hidden></div></header>
+  </div><div class="kedai-bar" id="kedai" role="status" hidden></div><div class="tugas-bar off" id="tugas" hidden></div></header>
   <div class="wrap">
     <div class="mini-r" id="mini"></div>
     <div class="sum">
@@ -139,8 +145,8 @@
     </div>
     <div id="petaBtnBox"></div>
     <div id="list"></div>
-    <div class="note" style="background:#d8f5df;border-color:#7ccf92">🟢 Anda <b>online</b> selagi app ini dibuka. Customer boleh pilih Hantar bila ada rider online.</div>
-    <div class="note" id="bgnote">📍 Lokasi anda dihantar kepada customer semasa ada order. <b>Biarkan app ini terbuka di skrin</b> semasa menghantar. Kalau app ditutup atau skrin dikunci, lokasi berhenti dikemas kini (tapi notifikasi order baru tetap berbunyi). Tekan <b>Keluar</b> bila habis kerja.</div>
+    <div class="note" style="background:#d8f5df;border-color:#7ccf92">🟢 Tekan <b>▶ Mula bertugas</b> (bar di atas) untuk jadi online. Customer boleh pilih GSB Rider bila ada rider sedang bertugas. Tekan <b>Tamat tugas</b> bila habis kerja.</div>
+    <div class="note" id="bgnote">📍 Lokasi anda dihantar kepada customer semasa ada order. <b>Biarkan app ini terbuka di skrin</b> semasa menghantar. Kalau app ditutup atau skrin dikunci, lokasi berhenti dikemas kini (tapi notifikasi order baru tetap berbunyi). Tekan <b>Tamat tugas</b> (bar hijau di atas) bila habis kerja.</div>
     <div class="gps-st" id="gps-st"></div>
     <div class="upd" id="upd"></div>
   </div>
@@ -203,7 +209,7 @@ async function load(){
     const out = await api({});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     USER = out.user; PROFIL = out.profil; ORDERS = out.orders || [];
-    VAPID = out.vapid || ""; PUSH_SERVER = !!out.push; renderKedai(out.kedai);
+    VAPID = out.vapid || ""; PUSH_SERVER = !!out.push; renderKedai(out.kedai); TUGAS = !!out.tugas; renderTugas();
     $("#who").textContent = "👤 " + USER;
     const baru = ORDERS.filter(o => !o.rider).map(o => o.no);
     if(seenBaru && baru.some(n => !seenBaru.includes(n))) ding();
@@ -218,6 +224,24 @@ async function load(){
 }
 // Status kedai (lihat sahaja; hanya owner boleh buka/tutup dalam Pesanan GSB)
 function jam12(hm){ const [h, m] = String(hm || "").split(":").map(Number); if(!isFinite(h)) return ""; return `${(h % 12) || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
+let TUGAS = false;
+function renderTugas(){
+  const el = $("#tugas"); el.hidden = false; el.className = "tugas-bar " + (TUGAS ? "on" : "off");
+  el.innerHTML = TUGAS ? `<div>🟢 SEDANG BERTUGAS<small>Anda online · terima order & notifikasi</small></div><button type="button" id="tugasbtn">Tamat tugas</button>`
+                       : `<div>🔴 TIDAK BERTUGAS<small>Anda offline · tak terima order baru</small></div><button type="button" id="tugasbtn">▶ Mula bertugas</button>`;
+  $("#tugasbtn").onclick = tukarTugas;
+}
+async function tukarTugas(){
+  const on = !TUGAS;
+  if(!on && ORDERS.some(o => o.mine && o.rs !== "selesai") && !confirm("Anda masih ada order dalam tangan. Tamat tugas juga? (Order itu tetap milik anda, sila hantar sampai selesai.)")) return;
+  $("#tugasbtn").disabled = true;
+  try{
+    const out = await api({action: "tugas", on: on ? "1" : "0"});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    TUGAS = !!out.tugas; renderTugas();
+    if(TUGAS && notifStatus() !== "granted") skrinNotif(false);
+  }catch(e){ alert(e.message || "Gagal. Semak internet."); if(/Tetapan/.test(e.message || "")) openProfil(true); renderTugas(); }
+}
 function renderKedai(k){
   const el = $("#kedai"); if(!k){ el.hidden = true; return; }
   const j = k.jadual, ikut = j && !k.manual ? `Ikut jadual ${jam12(j.buka)} – ${jam12(j.tutup)}` : k.cuti ? "Hari cuti" : "Owner tetapkan";

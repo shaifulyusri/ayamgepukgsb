@@ -517,6 +517,10 @@
       <div class="card tgrp"><h3>🛵 Penghantaran</h3>
         <button id="hargabtn" class="jadualbtn hidden" type="button">🛵 Caj hantar & bayaran rider</button>
       </div>
+      <div class="card"><h3>🛒 Pesanan online</h3>
+        <p style="font-size:.85rem;margin-top:4px">📲 Link order online GSB untuk customer:<br><b id="orderlink" style="word-break:break-all"></b></p>
+        <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ordershare="1">📤 Kongsi link order online</button>
+      </div>
       <div id="t-staf"></div>
       <div id="t-rider"></div>
       <div class="card tgrp"><h3>📱 Paparan app</h3>
@@ -1524,6 +1528,7 @@ function renderClub(){
 }
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
 function renderStaf(){
+  const ol = $("#orderlink"); if(ol) ol.textContent = new URL("./", location.href).href;
   const el = $("#t-staf"); if(!el) return;
   el.innerHTML = `
     ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf & PIN owner</h3>
@@ -1543,6 +1548,11 @@ function clubClick(t){
   if(b.dataset.addcop){ addCop(); return true; }
   if(b.dataset.xahli){ exportAhli(); return true; }
   if(b.dataset.addstaff){ addStaff(); return true; }
+  if(b.dataset.ordershare){
+    const link = new URL("./", location.href).href, txt = "🍗 Order Ayam Gepuk GSB (Gerai Singgoh Betor) secara online:\n" + link;
+    if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+    return true;
+  }
   if(b.dataset.staffshare){
     const link = new URL("admin.html", location.href).href, txt = "📲 App Rekod Pesanan GSB untuk staf (Gerai Singgoh Betor)\n" + link + "\n\nBuka link, tekan ⋮ → Add to Home screen / Install app. Login guna PIN staf anda.";
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
@@ -1870,8 +1880,8 @@ function renderHantar(){
   if(!isOwner() || HANTAR === null){ b.classList.add("hidden"); return; }
   b.classList.remove("hidden"); b.classList.toggle("off", !HANTAR);
   b.innerHTML = `🛵 Penghantaran ${HANTAR ? "BUKA" : "TUTUP"}<small>${!HANTAR ? "Pilihan GSB Rider disorok di laman order · tekan untuk buka"
-    : RON.length ? RON.length + " rider online · customer boleh pilih GSB Rider (RM" + CAJ_H + ") · tekan untuk tutup"
-    : "⚠️ Tiada rider online, jadi GSB Rider disorok dulu · tekan untuk tutup"}</small>`;
+    : RON.length ? RON.length + " rider sedang bertugas · customer boleh pilih GSB Rider (RM" + CAJ_H + ") · tekan untuk tutup"
+    : "⚠️ Tiada rider sedang bertugas, jadi GSB Rider disorok dulu · tekan untuk tutup"}</small>`;
 }
 async function toggleHantar(){
   if(!isOwner() || HANTAR === null) return;
@@ -1913,7 +1923,7 @@ function renderRider(){
   const T = RT || {rider: [], order: [], bayar: 5};
   const jum = T.rider.reduce((s, r) => s + r.trip, 0);
   el.innerHTML = `
-    <p style="margin:0 0 10px;font-weight:800;font-size:.9rem">🟢 ${(RP || []).filter(r => r.online || r.bg).length} rider online${HANTAR && !(RP || []).some(r => r.online || r.bg) ? " · pilihan GSB Rider disorok sampai ada rider buka app GSB Rider" : ""}${!HANTAR ? " · Penghantaran TUTUP (tekan butang biru di atas untuk buka)" : ""}</p>
+    <p style="margin:0 0 10px;font-weight:800;font-size:.9rem">🟢 ${(RP || []).filter(r => r.tugas).length} rider sedang bertugas${HANTAR && !(RP || []).some(r => r.tugas) ? " · pilihan GSB Rider disorok sampai ada rider tekan Sedang bertugas" : ""}${!HANTAR ? " · Penghantaran TUTUP (tekan butang biru di atas untuk buka)" : ""}</p>
     <div class="card"><h3>🗺️ Rider sekarang</h3>
       <div id="rpeta"></div>
       <div id="rlist" style="margin-top:6px"></div>
@@ -1989,7 +1999,7 @@ function drawPeta(){
     const lama = r.loc ? Math.round((Date.now() - r.loc.t) / 60000) : null;
     return `<div class="row">${r.foto ? `<img class="rfoto" src="${esc(r.foto)}" alt="">` : '<div class="rfoto">🛵</div>'}<div class="w"><b>${esc(r.name)}</b> ${r.plat ? `<span class="plat">${esc(r.plat)}</span>` : ""}<br>
       <small>${r.order.length ? r.order.map(o => `${RS_L[o.rs] || ""} → ${esc(o.nama)}${o.lambat ? " " + lbTag(o) : ""}`).join("<br>") : "Tiada order"}</small><br>
-      <small>${r.online ? "🟢 Online" : r.bg ? "🔔 Sedia (app ditutup, notifikasi aktif)" : "⚪ Offline"} · ${lama === null ? "📡 Lokasi tiada" : lama < 1 ? "📡 Lokasi baru tadi" : `📡 Lokasi ${lama} min lalu`}</small></div></div>`; }).join("")
+      <small>${r.tugas ? "🟢 Sedang bertugas" : "🔴 Tidak bertugas"}${r.tugas && !r.online ? (r.push ? " (app ditutup, notifikasi aktif)" : " (app ditutup)") : ""} · ${lama === null ? "📡 Lokasi tiada" : lama < 1 ? "📡 Lokasi baru tadi" : `📡 Lokasi ${lama} min lalu`}</small></div></div>`; }).join("")
     : `<p style="opacity:.8">Belum ada rider. Tambah rider di bawah.</p>`;
 }
 async function loadLeafletAdmin(){

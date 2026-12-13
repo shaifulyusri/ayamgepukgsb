@@ -184,13 +184,15 @@ function checkPromo_(list) {
 function hantarOn_(props) { return props.getProperty("hantar") === "1"; }
 // Rider "online" = app GSB Rider sedang dibuka (app tanya server setiap 30 saat). Tamat selepas 3 minit tanpa berita.
 const RIDER_ONLINE_S = 180;
-function riderOnline_(props) {              // rider app terbuka (ron:) atau ada notifikasi & belum Keluar (rbg:)
-  const keys = [];
-  riders_(props).forEach(function (r) { keys.push("ron:" + r.name.toLowerCase(), "rbg:" + r.name.toLowerCase()); });
-  if (!keys.length) return [];
-  const got = CacheService.getScriptCache().getAll(keys), out = [];
-  Object.keys(got).forEach(function (k) { if (out.indexOf(k.slice(4)) < 0) out.push(k.slice(4)); });
-  return out;
+// Rider online = rider tekan "Sedang bertugas" dalam app GSB Rider (hijau). Merah "Tidak bertugas" = offline.
+// Auto jadi Tidak bertugas selepas TUGAS_MAX_MS (kalau rider lupa tutup).
+const TUGAS_MAX_MS = 12 * 3600000;
+function bertugas_(props, k) {
+  const t = Number(props.getProperty("rtugas:" + k) || 0);
+  return t > 0 && Date.now() - t < TUGAS_MAX_MS;
+}
+function riderOnline_(props) {
+  return riders_(props).map(function (r) { return r.name.toLowerCase(); }).filter(function (k) { return bertugas_(props, k); });
 }
 // Pilihan Hantar di laman order: suis owner BUKA + sekurang-kurangnya 1 rider online
 // + masih ada ruang: jumlah slot kosong rider online (had 5 setiap rider) > order Hantar yang masih menunggu rider.
@@ -298,7 +300,7 @@ function pushRider_(props, no) {
     const v = vapid_(props), jwt = {}, req = [], who = [];
     riders_(props).forEach(function (r) {
       const k = r.name.toLowerCase(), url = props.getProperty("rpush:" + k);
-      if (!url || !pushOk_(url)) return;
+      if (!url || !pushOk_(url) || !bertugas_(props, k)) return;
       const aud = url.match(/^https:\/\/[^\/]+/)[0];
       jwt[aud] = jwt[aud] || vapidJwt_(v, aud);
       req.push({ url: url, method: "post", payload: "", muteHttpExceptions: true,
@@ -423,7 +425,7 @@ function riderPeta_(props, sh) {
     const k = r.name.toLowerCase();
     let loc = null; try { loc = JSON.parse(cache.get("rp:" + k) || "null"); } catch (err) {}
     return { name: r.name, motor: r.motor || "", plat: r.plat || "", foto: props.getProperty("rfoto:" + k) || "", loc: loc, order: aktif[k] || [],
-             online: !!cache.get("ron:" + k), bg: !cache.get("ron:" + k) && !!cache.get("rbg:" + k), push: !!props.getProperty("rpush:" + k) };
+             online: !!cache.get("ron:" + k), bg: !cache.get("ron:" + k) && !!cache.get("rbg:" + k), push: !!props.getProperty("rpush:" + k), tugas: bertugas_(props, k) };
   });
 }
 // Owner: trip rider dalam tempoh (from..to milisaat) untuk kira bayaran
@@ -466,7 +468,14 @@ function rider_(p, who, props) {
   const k = who.name.toLowerCase();
   cache.put("ron:" + k, "1", RIDER_ONLINE_S);
   if (props.getProperty("rpush:" + k)) cache.put("rbg:" + k, "1", RIDER_BG_S);
-  if (p.action === "offline") { cache.removeAll(["ron:" + k, "rbg:" + k]); props.deleteProperty("rpush:" + k); return json({ ok: true }); }
+  if (p.action === "offline") { cache.removeAll(["ron:" + k, "rbg:" + k]); props.deleteProperty("rpush:" + k); props.deleteProperty("rtugas:" + k); return json({ ok: true }); }
+  if (p.action === "tugas") {               // butang Sedang bertugas / Tidak bertugas
+    if (p.on === "1") {
+      if (!profilLengkap_(props, who.name)) return json({ ok: false, error: "Lengkapkan Tetapan rider dulu (gambar muka, motor, no. plat, bank & no. akaun)" });
+      props.setProperty("rtugas:" + k, String(Date.now()));
+    } else props.deleteProperty("rtugas:" + k);
+    return json({ ok: true, tugas: bertugas_(props, k) });
+  }
   if (p.action === "push") {                // simpan / buang langganan notifikasi telefon rider ini
     if (p.off === "1") { props.deleteProperty("rpush:" + k); cache.remove("rbg:" + k); return json({ ok: true, push: false }); }
     const url = String(p.url || "");
@@ -541,6 +550,7 @@ function rider_(p, who, props) {
       if (!milik) {                            // ambil order baru: mesti dah bayar & had 5 order serentak
         if (s !== "ambil" && s !== "pickup") return json({ ok: false, error: "Tekan Ambil order dulu" });
         if (!profilLengkap_(props, who.name)) return json({ ok: false, error: "Lengkapkan Tetapan rider dulu (gambar muka, motor, no. plat, bank & no. akaun)" });
+        if (!bertugas_(props, k)) return json({ ok: false, error: "Tekan Sedang bertugas dulu (bar merah di atas)" });
         if (!(r[16] || r[7] === "Siap" || r[7] === "Diambil")) return json({ ok: false, error: "Bayaran belum disahkan owner" });
         if (aktifRider_(sh, k) >= MAX_ORDER_RIDER) return json({ ok: false, error: "Had " + MAX_ORDER_RIDER + " order serentak. Hantar order yang ada dulu." });
       }
@@ -597,7 +607,7 @@ function rider_(p, who, props) {
   });
   let vapid = ""; try { vapid = vapid_(props).pub; } catch (err) {}
   return json({ ok: true, user: who.name, profil: Object.assign(riderInfo_(props, who.name), riderBank_(props, who.name)), orders: out.reverse(), vapid: vapid, push: !!props.getProperty("rpush:" + k),
-                kedai: kedaiRider_(props) });
+                kedai: kedaiRider_(props), tugas: bertugas_(props, k) });
 }
 
 // ----- Sambungan ke GSB POS (Supabase): order online masuk Dapur "Online" -----

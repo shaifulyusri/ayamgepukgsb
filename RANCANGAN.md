@@ -88,6 +88,9 @@
 - Butang "📤 Kongsi link app staf" dalam ⚙️ Tetapan → Staf (LIVE 14 Dis 2026): tunjuk "📲 Link app Pesanan GSB untuk staf" + link, dan butang kongsi ke WhatsApp, sama susun atur macam Akaun rider.
 - App GSB Rider berasingan dari app Pesanan GSB (LIVE 14 Dis 2026): skop app Pesanan GSB dihadkan kepada admin.html sahaja,
   jadi link /rider/ (dan laman order) tak lagi terbuka dalam app Pesanan GSB. Telefon yang dah pasang mungkin perlu pasang semula app Pesanan GSB.
+- Bar bertugas dalam app GSB Rider (LIVE 14 Dis 2026): di bawah bar kedai. 🔴 TIDAK BERTUGAS + butang "▶ Mula bertugas", 🟢 SEDANG BERTUGAS + "Tamat tugas".
+  Hanya rider sedang bertugas dikira online (pilihan GSB Rider di laman order, notifikasi order baru, boleh Ambil order). Auto tamat selepas 12 jam. Keluar juga tamat tugas.
+- Tetapan owner → 🛒 Pesanan online (LIVE 14 Dis 2026): "📲 Link order online GSB untuk customer:" + link laman order + butang kongsi ke WhatsApp.
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". LIVE 14 Dis 2026.
