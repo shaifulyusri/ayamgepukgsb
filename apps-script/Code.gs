@@ -74,7 +74,7 @@ function sempadan_(j, now) {                // masa jadual bertukar seterusnya
   if (j.cuti.length) x.push(d(0));          // tengah malam = hari bertukar
   return (Math.floor(now / 60000) + Math.min.apply(null, x)) * 60000;
 }
-// Status kedai untuk app GSB Rider (lihat sahaja): buka/tutup, ikut jadual atau butang owner
+// Status kedai untuk app GSB RIDER (lihat sahaja): buka/tutup, ikut jadual atau butang owner
 function kedaiRider_(props) {
   const j = jadual_(props), now = Date.now();
   let manual = false;
@@ -105,7 +105,7 @@ const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota"
                  "Cara", "Alamat", "Lokasi Customer", "Rider", "Status Rider", "Masa Rider",
                  "Gambar Pick Up", "Gambar Hantar", "Rating Rider", "Bayaran Rider", "Masa Pick Up", "Masa Hantar"];
 
-// ===== Penghantaran (Hantar) & app GSB Rider =====
+// ===== Penghantaran (Hantar) & app GSB RIDER =====
 // Lajur (indeks 0): 17 Cara ("Hantar"), 18 Alamat, 19 "lat,lng", 20 Rider, 21 Status Rider (pickup/hantar/selesai), 22 Masa Rider,
 //                  23 ID gambar pick up, 24 ID gambar hantar (Drive, folder bukti), 25 Rating rider (1-5) dari customer,
 //                  26 Bayaran rider (RM) untuk trip ini, dikunci masa Selesai (kadar baru tak ubah rekod lama)
@@ -182,12 +182,12 @@ function checkPromo_(list) {
 }
 
 function hantarOn_(props) { return props.getProperty("hantar") === "1"; }
-// Rider "online" = app GSB Rider sedang dibuka (app tanya server setiap 30 saat). Tamat selepas 3 minit tanpa berita.
+// Rider "online" = app GSB RIDER sedang dibuka (app tanya server setiap 30 saat). Tamat selepas 3 minit tanpa berita.
 const RIDER_ONLINE_S = 180;
-// Rider online = rider tekan "Sedang bertugas" dalam app GSB Rider (hijau). Merah "Tidak bertugas" = offline.
+// Rider online = rider tekan "Sedang bertugas" dalam app GSB RIDER (hijau). Merah "Tidak bertugas" = offline.
 // Auto jadi Tidak bertugas selepas TUGAS_MAX_MS (kalau rider lupa tutup).
 const TUGAS_MAX_MS = 12 * 3600000;
-const ACC_MAX_HANTAR = 150;                  // meter: lokasi customer GSB Rider mesti tepat (GPS), bukan anggaran
+const ACC_MAX_HANTAR = 150;                  // meter: lokasi customer GSB RIDER mesti tepat (GPS), bukan anggaran
 function bertugas_(props, k) {
   const t = Number(props.getProperty("rtugas:" + k) || 0);
   return t > 0 && Date.now() - t < TUGAS_MAX_MS;
@@ -217,7 +217,7 @@ function hantarAda_(props) {
 }
 const isHantar_ = function (r) { return r[17] === "Hantar"; };
 
-// ----- Notifikasi push GSB Rider (Web Push + VAPID, tanpa payload) -----
+// ----- Notifikasi push GSB RIDER (Web Push + VAPID, tanpa payload) -----
 // Tiada akaun Firebase diperlukan: kunci VAPID dijana sendiri & disimpan dalam Script Properties (vapid).
 // Telefon rider berbunyi walaupun app ditutup (Android; iPhone iOS 16.4+ jika app ditambah ke Skrin Utama).
 const RIDER_BG_S = 21600;                    // rider yang ada notifikasi kekal "sedia" 6 jam selepas buka app (atau sampai Keluar)
@@ -503,10 +503,18 @@ function aktifRider_(sh, k) {                // bilangan order rider ini yang be
   }).length;
 }
 
-// ----- App GSB Rider (PIN rider) -----
+// ----- App GSB RIDER (PIN rider) -----
 function rider_(p, who, props) {
   const sh = sheet_(), lock = LockService.getScriptLock(), cache = CacheService.getScriptCache();
   const k = who.name.toLowerCase();
+  // Satu akaun rider = satu telefon: telefon yang terbaru login kekal, telefon lama terkeluar sendiri
+  const dev = String(p.dev || ""), devAkaun = props.getProperty("rdev:" + k);
+  if (p.baru === "1" && dev) {
+    if (devAkaun && devAkaun !== dev) props.deleteProperty("rpush:" + k);   // notifikasi tak lagi ke telefon lama
+    props.setProperty("rdev:" + k, dev);
+  } else if (devAkaun && dev && devAkaun !== dev) {
+    return json({ ok: false, diganti: true, error: "Akaun ini telah login di telefon lain. Telefon ini telah dikeluarkan. Masukkan PIN untuk guna telefon ini semula." });
+  } else if (!devAkaun && dev) props.setProperty("rdev:" + k, dev);          // rider yang dah login sebelum ciri ini
   cache.put("ron:" + k, "1", RIDER_ONLINE_S);
   if (props.getProperty("rpush:" + k)) cache.put("rbg:" + k, "1", RIDER_BG_S);
   if (p.action === "offline") { cache.removeAll(["ron:" + k, "rbg:" + k]); props.deleteProperty("rpush:" + k); props.deleteProperty("rtugas:" + k); return json({ ok: true }); }
@@ -1324,7 +1332,7 @@ function doPost(e) {
       const sub = Number(d0.subtotal) || 0;
       return json(kiraPromo_(props, d0.kod, sub, d0.cara === "hantar", d0.telefon));
     }
-    if (d0.app === "rider") {                 // app GSB Rider: hantar gambar (pick up / selesai / profil)
+    if (d0.app === "rider") {                 // app GSB RIDER: hantar gambar (pick up / selesai / profil)
       const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin, d0.dev, "rider");
       if (a.err) return a.err;
       if (a.who.role !== "rider") return json({ ok: false, error: "Ini bukan PIN rider" });
@@ -1414,7 +1422,7 @@ function doPost(e) {
       const lat = Number(d.lat), lng = Number(d.lng);
       if (!dalamKawasan_(lat, lng)) return json({ ok: false, luar: true, error: "Maaf, luar kawasan penghantaran" });
       const acc = Number(d.acc);
-      if (!(acc > 0 && acc <= ACC_MAX_HANTAR)) return json({ ok: false, error: "GSB Rider perlukan lokasi tepat. Hidupkan lokasi tepat (Precise) di telefon dan tekan 📍 Guna lokasi saya sekali lagi." });
+      if (!(acc > 0 && acc <= ACC_MAX_HANTAR)) return json({ ok: false, error: "GSB RIDER perlukan lokasi tepat. Hidupkan lokasi tepat (Precise) di telefon dan tekan 📍 Guna lokasi saya sekali lagi." });
       alamat = clean_(d.alamat, 300);
       if (alamat.length < 8) return json({ ok: false, error: "Sila isi alamat penuh" });
       cara = "Hantar"; lok = lat.toFixed(6) + "," + lng.toFixed(6);
@@ -1527,7 +1535,7 @@ function auth_(props, pin, dev, app) {
   pin = String(pin || "");
   // Login kali pertama: PIN pertama (6+ nombor) menjadi PIN Owner
   if (app !== "rider" && !props.getProperty("ownerPin") && !Object.keys(PINS).length && /^\d{6,}$/.test(pin)) props.setProperty("ownerPin", pin);
-  // App GSB Rider semak PIN rider sahaja; app Rekod Pesanan semak PIN owner & staf sahaja
+  // App GSB RIDER semak PIN rider sahaja; app Rekod Pesanan semak PIN owner & staf sahaja
   const all = {};
   if (app === "rider") riders_(props).forEach(function (r) { all[r.pin] = { name: r.name, role: "rider" }; });
   else {
@@ -1548,9 +1556,9 @@ function doGet(e) {
   const a = auth_(props, p.pin, p.dev, p.app);
   if (a.err) return a.err;
   const who = a.who, owner = who.role === "owner";
-  // App GSB Rider hanya untuk PIN rider; PIN rider tak boleh buka app Rekod Pesanan
+  // App GSB RIDER hanya untuk PIN rider; PIN rider tak boleh buka app Rekod Pesanan
   if (p.app === "rider") return who.role === "rider" ? rider_(p, who, props) : json({ ok: false, error: "Ini bukan PIN rider" });
-  if (who.role === "rider") return json({ ok: false, error: "Ini PIN rider. Guna app GSB Rider." });
+  if (who.role === "rider") return json({ ok: false, error: "Ini PIN rider. Guna app GSB RIDER." });
   const copPlus = owner || STAF_COP.some(function (n) { return String(n).trim().toLowerCase() === String(who.name).trim().toLowerCase(); });
   const since = copSince_(props);
   const lock = LockService.getScriptLock();

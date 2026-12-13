@@ -233,13 +233,13 @@
       <label>🚚 Cara terima order</label>
       <div class="seg" id="cara">
         <label><input type="radio" name="cara" value="ambil" checked><span>🛍️ Ambil sendiri</span></label>
-        <label><input type="radio" name="cara" value="hantar"><span>🛵 GSB Rider (+RM<b id="caj-tag">5</b>)</span></label>
+        <label><input type="radio" name="cara" value="hantar"><span>🛵 GSB RIDER (+RM<b id="caj-tag">5</b>)</span></label>
       </div>
       <div id="hantar-box" class="hidden">
-        <small style="display:block;margin-bottom:8px;font-weight:700">🛵 GSB Rider dalam kawasan <b>Kuala Terengganu</b> sahaja. Caj <b>RM<span class="caj">5</span></b>.</small>
+        <small style="display:block;margin-bottom:8px;font-weight:700">🛵 GSB RIDER dalam kawasan <b>Kuala Terengganu</b> sahaja. Caj <b>RM<span class="caj">5</span></b>.</small>
         <button type="button" class="gps" id="gps">📍 Guna lokasi saya</button>
         <div id="peta-hantar" class="hidden" aria-label="Peta lokasi penghantaran"></div>
-        <span class="pin-msg" id="pin-msg">Tekan butang di atas. GSB Rider perlukan <b>lokasi tepat</b> telefon anda.</span>
+        <span class="pin-msg" id="pin-msg">Tekan butang di atas. GSB RIDER perlukan <b>lokasi tepat</b> telefon anda.</span>
         <div class="tepat-box hidden" id="tepat-box"></div>
         <label for="alamat">Alamat penuh</label>
         <textarea id="alamat" autocomplete="street-address" placeholder="No. rumah, jalan, taman / kampung, poskod"></textarea>
@@ -474,7 +474,7 @@ function semakKosong(){
     if(msg) el.insertAdjacentHTML("afterend", `<span class="perlu-msg">⚠️ ${msg}</span>`); };
   if(!MENU.sets.some(i => qty[i.id])) tanda($("#menu-sets"), "Menu", total() ? "Add-on mesti bersama set utama. Tekan + pada set." : "Pilih menu dulu (tekan +)");
   if(isHantar()){
-    if(!PIN_HANTAR) tanda($("#gps"), "Lokasi", "GSB Rider perlukan lokasi tepat. Tekan 📍 Guna lokasi saya");
+    if(!PIN_HANTAR) tanda($("#gps"), "Lokasi", "GSB RIDER perlukan lokasi tepat. Tekan 📍 Guna lokasi saya");
     else if(!gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng)) tanda($("#peta-hantar"), "Lokasi", "Maaf, luar kawasan penghantaran");
     if($("#alamat").value.trim().length < 8) tanda($("#alamat"), "Alamat", "Sila isi alamat penuh");
   }
@@ -519,7 +519,7 @@ $("#send").addEventListener("click", async () => {
   if(isHantar()) lines.push(`• Caj penghantaran — ${rm(CAJ)}`);
   if(promoDiskaun()) lines.push(`• Promo ${PROMO.kod} — -${rm(promoDiskaun())}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
-          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? "GSB Rider" : "Ambil sendiri"}\nBayaran: ${cara}\n`
+          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? "GSB RIDER" : "Ambil sendiri"}\nBayaran: ${cara}\n`
           + (isHantar() ? `Alamat: ${$("#alamat").value.trim()}\nPin lokasi: https://maps.google.com/?q=${PIN_HANTAR.lat.toFixed(6)},${PIN_HANTAR.lng.toFixed(6)}\n` : "");
   try{
     localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon}));
@@ -530,7 +530,7 @@ $("#send").addEventListener("click", async () => {
   msg += `Masa ${isHantar() ? "hantar" : "ambil"}: ${ambil}\n`;
   const notaUser = $("#nota").value.trim();
   if(notaUser) msg += `Nota: ${notaUser}\n`;
-  const nota = (isHantar() ? `🛵 GSB Rider: ${ambil}` : `⏰ Ambil: ${ambil}`) + ` · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
+  const nota = (isHantar() ? `🛵 GSB RIDER: ${ambil}` : `⏰ Ambil: ${ambil}`) + ` · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
 
   if(!(await confirmOrder(all.filter(i => qty[i.id]), nama, telefon, ambil, cara, notaUser))) return;
 
@@ -768,7 +768,7 @@ $("#promo-kod").addEventListener("keydown", e => { if(e.key === "Enter") $("#pro
 
 // ===== Penghantaran (Hantar) =====
 let CAJ = 5, HANTAR_ON = false, PIN_HANTAR = null, PETA = null, PIN_M = null;
-// GSB Rider hanya terima LOKASI TEPAT dari GPS telefon (bukan lokasi anggaran). Pin boleh dilaras sedikit sahaja.
+// GSB RIDER hanya terima LOKASI TEPAT dari GPS telefon (bukan lokasi anggaran). Pin boleh dilaras sedikit sahaja.
 const ACC_MAX = 150, LARAS_MAX = 150;   // meter
 let GPS_FIX = null;                      // {lat, lng, acc} dari telefon
 function jarakM(a, b){ const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r;
@@ -777,7 +777,7 @@ function tepatBox(jenis, acc){
   const el = $("#tepat-box"); if(!jenis){ el.classList.add("hidden"); return; }
   const tajuk = jenis === "anggaran" ? `⚠️ Lokasi anda tidak tepat (anggaran ${acc >= 1000 ? (acc / 1000).toFixed(1) + " km" : Math.round(acc) + " m"})`
     : jenis === "tolak" ? "⚠️ Lokasi tidak dibenarkan" : "⚠️ Lokasi tak dapat dikesan";
-  el.innerHTML = `<b class="h">${tajuk}</b>GSB Rider perlukan <b>lokasi tepat</b> supaya rider sampai ke rumah anda. Hidupkan dulu, kemudian tekan 📍 sekali lagi:
+  el.innerHTML = `<b class="h">${tajuk}</b>GSB RIDER perlukan <b>lokasi tepat</b> supaya rider sampai ke rumah anda. Hidupkan dulu, kemudian tekan 📍 sekali lagi:
     <ol><li><b>Android:</b> Tetapan telefon → Lokasi → pastikan <b>ON</b> → Kebenaran apl → Chrome → pilih <b>Benarkan</b> dan hidupkan <b>Gunakan lokasi tepat / Use precise location</b>.</li>
     <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>Safari Websites</b> (atau Chrome) → <b>While Using</b> dan hidupkan <b>Precise Location</b>.</li></ol>
     Bila telefon tanya, pilih <b>Tepat / Precise</b>, bukan Anggaran. Atau pilih 🛍️ Ambil sendiri.`;
@@ -805,7 +805,7 @@ function caraUI(){
   const h = isHantar();
   $("#hantar-box").classList.toggle("hidden", !h);
   $("#masa-lbl").textContent = h ? "⏰ Masa hantar" : "⏰ Masa ambil";
-  $("#cara-note").innerHTML = h ? `🛵 <b>GSB Rider</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)` : "🛍️ <b>Ambil sendiri</b> di gerai";
+  $("#cara-note").innerHTML = h ? `🛵 <b>GSB RIDER</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)` : "🛍️ <b>Ambil sendiri</b> di gerai";
   update();
   if(h && PETA) setTimeout(() => PETA.invalidateSize(), 50);
 }
@@ -843,7 +843,7 @@ $("#gps").addEventListener("click", () => {
   navigator.geolocation.getCurrentPosition(p => {
     b.disabled = false; b.textContent = "📍 Guna lokasi saya (cari semula)";
     const acc = p.coords.accuracy || 99999;
-    if(acc > ACC_MAX){   // lokasi anggaran: tak diterima untuk GSB Rider
+    if(acc > ACC_MAX){   // lokasi anggaran: tak diterima untuk GSB RIDER
       GPS_FIX = null; PIN_HANTAR = null; $("#peta-hantar").classList.add("hidden"); pinMsg(); tepatBox("anggaran", acc); return;
     }
     tepatBox(null); GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc};
@@ -971,7 +971,7 @@ $("#ks-go").addEventListener("click", async () => {
     const ord = (k.order || []).map(o => {
       if(o.hantar){
         const t = tahap(o), lbl = t < 0 ? "✖ Dibatalkan" : LANGKAH[t - 1][0] + " " + LANGKAH[t - 1][1];
-        return `<div class="ks-ord ${t < 0 ? "batal" : t === 6 ? "bayar" : t === 7 ? "" : t >= 4 ? "siap" : t === 3 ? "masak" : ""}"><span>🛵 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})} · GSB Rider</small></span><b>${lbl}${t >= 0 ? `<button type="button" class="jbtn" data-jejak="${gsbEsc(o.no)}">${t === 6 ? "🗺️ Lihat rider live" : t === 7 ? "⭐ Lihat / beri rating" : "📋 Lihat status penuh"}</button>` : ""}</b></div>`;
+        return `<div class="ks-ord ${t < 0 ? "batal" : t === 6 ? "bayar" : t === 7 ? "" : t >= 4 ? "siap" : t === 3 ? "masak" : ""}"><span>🛵 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})} · GSB RIDER</small></span><b>${lbl}${t >= 0 ? `<button type="button" class="jbtn" data-jejak="${gsbEsc(o.no)}">${t === 6 ? "🗺️ Lihat rider live" : t === 7 ? "⭐ Lihat / beri rating" : "📋 Lihat status penuh"}</button>` : ""}</b></div>`;
       }
       const p = o.status === "Batal" ? PST.cancelled : PST[o.pos];
       const label = p ? p[0] : (ST[o.status] || gsbEsc(o.status)), cls = p ? p[1] : (o.status === "Siap" ? "siap" : "");

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>GSB Rider</title>
+<title>GSB RIDER</title>
 <meta name="theme-color" content="#0b3a82">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-any-192.png">
@@ -13,7 +13,6 @@
 <style>
   :root{--blue:#1565c0;--navy:#0b3a82;--deep:#072a60;--sky:#90caf9;--gold:#f5b700;--cream:#fff8ea;--green:#1e8e3e;--red:#c62828}
   *{box-sizing:border-box;margin:0;padding:0}
-  html{-webkit-text-size-adjust:100%}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef3fb;color:#10223f;line-height:1.35;padding-bottom:40px}
   .hidden{display:none!important}
   button{font:inherit;cursor:pointer}
@@ -23,6 +22,17 @@
   header h1{flex:1;font-size:1.2rem;font-weight:900;line-height:1.1}
   header h1 small{display:block;font-size:.8rem;font-weight:600;opacity:.9}
   header button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 10px;font-weight:800}
+  /* paparan header sama macam app Pesanan GSB */
+  header h1{font-size:1.05rem;letter-spacing:.5px;min-width:0;overflow:hidden}
+  header h1 small{font-size:.72rem;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header img{width:42px;height:42px}
+  header button{flex-shrink:0;white-space:nowrap;padding:7px 10px}
+  @media (max-width:420px){
+    header .row{gap:5px}
+    header h1{font-size:.85rem;letter-spacing:0;line-height:1.15}
+    header button{padding:6px 7px;font-size:.85rem}
+    header img{width:38px;height:38px}
+  }
   .wrap{max-width:640px;margin:auto;padding:0 12px}
   /* Login */
   #login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--navy),var(--blue));color:#fff;text-align:center}
@@ -116,8 +126,8 @@
 </head>
 <body>
 <div id="login" class="hidden">
-  <img src="icon-any-512.png" alt="GSB Rider">
-  <h1>GSB Rider</h1>
+  <img src="icon-any-512.png" alt="GSB RIDER">
+  <h1>GSB RIDER</h1>
   <p>Gerai Singgoh Betor · Penghantaran</p>
   <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN rider" aria-label="PIN rider">
   <button id="masuk" type="button">Masuk</button>
@@ -127,7 +137,7 @@
 <div id="app" class="hidden">
   <header><div class="row">
     <img src="icon-any-192.png" alt="">
-    <h1>GSB Rider<small id="who"></small></h1>
+    <h1>GSB RIDER<small id="who"></small></h1>
     <button id="profbtn" type="button">⚙️ Tetapan</button>
     <button id="refresh" type="button" aria-label="Muat semula">↻</button>
     <button id="logout" type="button">Keluar</button>
@@ -146,7 +156,7 @@
     </div>
     <div id="petaBtnBox"></div>
     <div id="list"></div>
-    <div class="note" style="background:#d8f5df;border-color:#7ccf92">🟢 Tekan <b>▶ Mula bertugas</b> (bar di atas) untuk jadi online. Customer boleh pilih GSB Rider bila ada rider sedang bertugas. Tekan <b>Tamat tugas</b> bila habis kerja.</div>
+    <div class="note" style="background:#d8f5df;border-color:#7ccf92">🟢 Tekan <b>▶ Mula bertugas</b> (bar di atas) untuk jadi online. Customer boleh pilih GSB RIDER bila ada rider sedang bertugas. Tekan <b>Tamat tugas</b> bila habis kerja.</div>
     <div class="note" id="bgnote">📍 Lokasi anda dihantar kepada customer semasa ada order. <b>Biarkan app ini terbuka di skrin</b> semasa menghantar. Kalau app ditutup atau skrin dikunci, lokasi berhenti dikemas kini (tapi notifikasi order baru tetap berbunyi). Tekan <b>Tamat tugas</b> (bar hijau di atas) bila habis kerja.</div>
     <div class="gps-st" id="gps-st"></div>
     <div class="upd" id="upd"></div>
@@ -172,16 +182,28 @@ function busy(m){ $("#busy").textContent = m || ""; $("#busy").classList.toggle(
 function show(id){ ["login", "app"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id)); }
 // Id rawak telefon ini: kalau salah PIN banyak kali, hanya telefon ini dikunci (bukan semua orang)
 const DEV = localStorage.getItem("gsb_dev") || (() => { const d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("gsb_dev", d); return d; })();
+let BARU = false;   // true sekali sahaja selepas tekan Masuk: telefon ini jadi telefon akaun rider
 async function api(params){
-  const q = new URLSearchParams({pin: PIN, app: "rider", dev: DEV, ...params});
-  return (await fetch(API_URL + "?" + q.toString())).json();
+  if(!PIN) return {ok: false, tiadaPin: true, error: ""};
+  const q = new URLSearchParams({pin: PIN, app: "rider", dev: DEV, ...(BARU ? {baru: "1"} : {}), ...params});
+  const out = await (await fetch(API_URL + "?" + q.toString())).json();
+  if(out.diganti) authFail(out); else if(out.ok) BARU = false;
+  return out;
 }
 async function post(body){
-  return (await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pin: PIN, app: "rider", dev: DEV, ...body})})).json();
+  if(!PIN) return {ok: false, tiadaPin: true, error: ""};
+  const out = await (await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pin: PIN, app: "rider", dev: DEV, ...(BARU ? {baru: "1"} : {}), ...body})})).json();
+  if(out.diganti) authFail(out);
+  return out;
 }
 function authFail(out){
-  if(out.error === "PIN salah" || out.error === "Ini bukan PIN rider" || /cubaan/.test(out.error || "")){
-    localStorage.removeItem("gsb_rider_pin"); PIN = ""; clearInterval(timer); show("login"); $("#lerr").textContent = out.error; return true;
+  if(out.tiadaPin) return true;   // dah keluar: abaikan jawapan lewat
+  if(out.diganti){   // akaun dah login di telefon lain: keluar dari telefon ini
+    localStorage.removeItem("gsb_push_url"); document.querySelectorAll(".modal").forEach(m => m.remove());
+    if(pushBoleh()) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {});
+  }
+  if(out.diganti || out.error === "PIN salah" || out.error === "Ini bukan PIN rider" || /cubaan/.test(out.error || "")){
+    localStorage.removeItem("gsb_rider_pin"); PIN = ""; $("#pin").value = ""; clearInterval(timer); show("login"); $("#lerr").textContent = out.error; return true;
   }
   return false;
 }
@@ -232,9 +254,9 @@ function skrinTepat(jenis, acc){
   const tajuk = jenis === "anggaran" ? `Lokasi anda tidak tepat (anggaran ${acc >= 1000 ? (acc / 1000).toFixed(1) + " km" : Math.round(acc) + " m"})`
     : jenis === "tolak" ? "Lokasi tidak dibenarkan" : "Lokasi tak dapat dikesan";
   w.innerHTML = `<div class="box"><h3><span>📍 ${tajuk}</span><button type="button">✕ Tutup</button></h3>
-    <p style="line-height:1.5">Untuk <b>Mula bertugas</b>, GSB Rider perlukan <b>lokasi tepat</b> supaya customer dan owner nampak anda dengan betul.</p>
-    <ol style="margin:8px 0 8px 18px;line-height:1.5"><li><b>Android:</b> Tetapan telefon → Lokasi → <b>ON</b> → Kebenaran apl → GSB Rider / Chrome → <b>Benarkan</b> dan hidupkan <b>Gunakan lokasi tepat / Use precise location</b>.</li>
-    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>ON</b> → Safari Websites (atau GSB Rider) → <b>While Using</b> dan hidupkan <b>Precise Location</b>.</li></ol>
+    <p style="line-height:1.5">Untuk <b>Mula bertugas</b>, GSB RIDER perlukan <b>lokasi tepat</b> supaya customer dan owner nampak anda dengan betul.</p>
+    <ol style="margin:8px 0 8px 18px;line-height:1.5"><li><b>Android:</b> Tetapan telefon → Lokasi → <b>ON</b> → Kebenaran apl → GSB RIDER / Chrome → <b>Benarkan</b> dan hidupkan <b>Gunakan lokasi tepat / Use precise location</b>.</li>
+    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>ON</b> → Safari Websites (atau GSB RIDER) → <b>While Using</b> dan hidupkan <b>Precise Location</b>.</li></ol>
     <p style="line-height:1.5">Bila telefon tanya, pilih <b>Tepat / Precise</b>. Kemudian tekan <b>▶ Mula bertugas</b> sekali lagi. Lebih tepat di luar rumah atau dekat tingkap.</p></div>`;
   w.querySelector("h3 button").onclick = () => w.remove();
   document.body.appendChild(w);
@@ -400,7 +422,7 @@ function penyataCanvas(){
   x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
   const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "#0b3a82"); g.addColorStop(1, "#1565c0");
   x.fillStyle = g; x.fillRect(0, 0, W, 190);
-  x.fillStyle = "#fff"; x.font = "900 56px system-ui, sans-serif"; x.fillText("GSB Rider", 60, 92);
+  x.fillStyle = "#fff"; x.font = "900 56px system-ui, sans-serif"; x.fillText("GSB RIDER", 60, 92);
   x.font = "600 30px system-ui, sans-serif"; x.fillText("Penyata pendapatan rider · Gerai Singgoh Betor", 60, 145);
   x.fillStyle = "#10223f"; x.font = "800 36px system-ui, sans-serif"; x.fillText("👤 " + USER + (PROFIL && PROFIL.plat ? "  ·  " + PROFIL.plat : ""), 60, 260);
   const tkh = d => new Date(d).toLocaleDateString("ms-MY", {day: "numeric", month: "short", year: "numeric"});
@@ -424,7 +446,7 @@ function penyataCanvas(){
   x.fillStyle = "#fff"; x.font = "800 34px system-ui, sans-serif"; x.fillText(kadarSama(R) ? `${R.trip} order selesai × RM${kadarSama(R)}` : `${R.trip} order selesai`, 70, yT + 52);
   x.font = "900 48px system-ui, sans-serif"; x.fillText("Jumlah: " + rm(R.pendapatan), 70, yT + 104);
   x.fillStyle = "#777"; x.font = "500 22px system-ui, sans-serif";
-  x.fillText("Dijana oleh app GSB Rider · " + new Date().toLocaleString("ms-MY"), 60, H - 30);
+  x.fillText("Dijana oleh app GSB RIDER · " + new Date().toLocaleString("ms-MY"), 60, H - 30);
   return c;
 }
 async function penyata(kind){
@@ -443,7 +465,7 @@ async function penyata(kind){
     return;
   }
   // Kongsi terus ke WhatsApp owner (gambar)
-  const [, , label] = tempoh(), teks = `Salam boss 👋 Penyata GSB Rider (${USER}) ${label}: ${REKOD.trip} order selesai${kadarSama(REKOD) ? " × RM" + kadarSama(REKOD) : ""} = *${rm(REKOD.pendapatan)}*. Terima kasih!`;
+  const [, , label] = tempoh(), teks = `Salam boss 👋 Penyata GSB RIDER (${USER}) ${label}: ${REKOD.trip} order selesai${kadarSama(REKOD) ? " × RM" + kadarSama(REKOD) : ""} = *${rm(REKOD.pendapatan)}*. Terima kasih!`;
   const file = new File([blob], nama + ".png", {type: "image/png"});
   if(navigator.canShare && navigator.canShare({files: [file]})){
     try{ await navigator.share({files: [file], text: teks}); return; }catch(e){ if(e.name === "AbortError") return; }
@@ -693,9 +715,9 @@ async function langgan(){                       // daftar telefon ini untuk noti
 }
 const INAPP = /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
 const langkahNotifR = () => `<ol style="margin:6px 0 0 18px;text-align:left;line-height:1.5;color:#333;font-weight:600">
-  ${INAPP ? `<li><b>Anda buka dalam browser WhatsApp/aplikasi lain.</b> Tekan ⋮ → <b>Open in Chrome</b> (iPhone: Safari), atau buka dari ikon GSB Rider.</li>` : ""}
+  ${INAPP ? `<li><b>Anda buka dalam browser WhatsApp/aplikasi lain.</b> Tekan ⋮ → <b>Open in Chrome</b> (iPhone: Safari), atau buka dari ikon GSB RIDER.</li>` : ""}
   <li><b>Chrome sekat laman ini:</b> tekan ikon 🔒 / ⚙ di sebelah alamat → <b>Permissions / Kebenaran</b> → <b>Notifications</b> → <b>Allow</b>.</li>
-  <li><b>Notifikasi telefon OFF:</b> Tetapan telefon → Apps → <b>Chrome</b> (dan <b>GSB Rider</b> jika ada) → Notifications → <b>ON</b>.</li>
+  <li><b>Notifikasi telefon OFF:</b> Tetapan telefon → Apps → <b>Chrome</b> (dan <b>GSB RIDER</b> jika ada) → Notifications → <b>ON</b>.</li>
   ${IOS ? `<li><b>iPhone:</b> mesti buka dari ikon di Skrin Utama (Safari → Share → Add to Home Screen).</li>` : ""}
   <li>Tutup app, buka semula, tekan 🔔 Benarkan notifikasi sekali lagi.</li></ol>`;
 function notifStatus(){
@@ -707,7 +729,7 @@ function skrinNotif(paksa){
   const st = notifStatus();
   if(!paksa && (st !== "default" || localStorage.getItem("gsb_notif_tanya"))) return;
   const w = document.createElement("div"); w.className = "modal notifw"; w.id = "notifw";
-  const isi = st === "ios" ? `<p>Pada iPhone, notifikasi hanya berfungsi bila GSB Rider dibuka dari <b>ikon di Skrin Utama</b>.</p><ol><li>Tekan butang <b>Share</b> (kotak anak panah ⬆️) di Safari</li><li>Pilih <b>Add to Home Screen</b></li><li>Buka GSB Rider dari ikon biru itu, kemudian tekan Benarkan</li></ol>`
+  const isi = st === "ios" ? `<p>Pada iPhone, notifikasi hanya berfungsi bila GSB RIDER dibuka dari <b>ikon di Skrin Utama</b>.</p><ol><li>Tekan butang <b>Share</b> (kotak anak panah ⬆️) di Safari</li><li>Pilih <b>Add to Home Screen</b></li><li>Buka GSB RIDER dari ikon biru itu, kemudian tekan Benarkan</li></ol>`
     : st === "denied" ? `<p>Notifikasi telah <b>disekat</b> di telefon ini. Cara buka semula:</p>${langkahNotifR()}`
     : st === "tiada" ? `<p>Telefon / browser ini tak sokong notifikasi. Guna Chrome (Android) atau tambah ke Skrin Utama (iPhone).</p>`
     : `<p>Bila ada <b>order Hantar baru</b>, telefon anda akan <b>berbunyi</b> walaupun app ditutup atau skrin dikunci.</p><p style="margin-top:6px">Tekan butang di bawah, kemudian pilih <b>Allow / Benarkan</b>.</p>`;
@@ -805,7 +827,7 @@ async function lokasiSemasa(){
   return {err: GPS_ERR === 1 ? "tolak" : "gagal"};
 }
 function kirimLokasi(force){
-  if(!ME || !mine().length) return;
+  if(!PIN || !ME || !mine().length) return;
   if(!force && Date.now() - lastSend < 5000) return;
   lastSend = Date.now();
   api({action: "loc", lat: ME.lat, lng: ME.lng}).catch(() => {});
@@ -828,17 +850,17 @@ setInterval(() => { if(TAB === "saya" && !document.querySelector(".modal")) rend
 // ===== Skrin sentiasa menyala semasa app dibuka =====
 let wl = null;
 async function wake(){ try{ if("wakeLock" in navigator && !document.hidden) wl = await navigator.wakeLock.request("screen"); }catch(e){} }
-document.addEventListener("visibilitychange", () => { if(!document.hidden){ wake(); load(); } });
+document.addEventListener("visibilitychange", () => { if(!document.hidden && PIN){ wake(); load(); } });
 
 // ===== Login =====
 function start(){ show("app"); load(); mulaGps(); wake(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 30000); }
 $("#masuk").onclick = () => {
   const p = $("#pin").value.trim();
   if(!/^\d{6,}$/.test(p)){ $("#lerr").textContent = "PIN mesti 6 nombor atau lebih"; return; }
-  PIN = p; localStorage.setItem("gsb_rider_pin", p); $("#lerr").textContent = ""; start();
+  PIN = p; BARU = true; localStorage.setItem("gsb_rider_pin", p); $("#lerr").textContent = ""; start();
 };
 $("#pin").addEventListener("keydown", e => { if(e.key === "Enter") $("#masuk").click(); });
-$("#logout").onclick = () => { if(!confirm("Keluar dari GSB Rider? Anda akan jadi offline dan telefon tak berbunyi lagi untuk order baru (customer tak boleh pilih Hantar jika tiada rider online).")) return; api({action: "offline"}).catch(() => {}); localStorage.removeItem("gsb_push_url");
+$("#logout").onclick = () => { if(!confirm("Keluar dari GSB RIDER? Anda akan jadi offline dan telefon tak berbunyi lagi untuk order baru (customer tak boleh pilih Hantar jika tiada rider online).")) return; api({action: "offline"}).catch(() => {}); localStorage.removeItem("gsb_push_url");
   if(pushBoleh()) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {});
   localStorage.removeItem("gsb_rider_pin"); PIN = ""; clearInterval(timer); show("login"); };
 $("#refresh").onclick = () => load();
