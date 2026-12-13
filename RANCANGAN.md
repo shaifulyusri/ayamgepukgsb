@@ -76,6 +76,11 @@
   (butang "Silap tekan" jika tertekan). Disimpan ikut bulan (Script Properties "rbayar:yyyy-mm"). Rider nampak "✅ Dibayar RMx" / "⏳ Belum dibayar" di tab Rekod.
 - Gambar pick up & bukti hantar (BELUM LIVE): kamera telefon terus dibuka, gambar dikecilkan, rider semak pratonton dan tekan
   "✅ OK, simpan" (atau "🔄 Ambil semula"). Langkah tak boleh siap tanpa gambar. Owner nampak kedua-dua gambar + masa (lajur Masa Pick Up / Masa Hantar).
+- Akaun bank & DuitNow QR kedai (BELUM LIVE): owner tukar di ⚙️ Tetapan kedai → 🏦. Laman order guna nilai baru (asal: CIMB 8603921286).
+- Privasi rider (BELUM LIVE): app GSB Rider hanya terima order baru (tanpa no. telefon customer) + order rider itu sendiri.
+  Order, akaun bank, rekod & bayaran rider lain tak dihantar langsung (disemak di server). Rider boleh ubah tetapan sendiri bila-bila; owner nampak terus.
+- Kunci salah PIN ikut telefon (BELUM LIVE): 10 kali salah dari satu telefon = telefon itu sahaja dikunci 10 minit.
+  Pengaman: 100 salah dari mana-mana dalam 10 minit = semua dikunci sementara (serangan). App hantar id rawak telefon (gsb_dev).
 - Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)

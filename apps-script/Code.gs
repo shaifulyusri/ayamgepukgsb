@@ -14,8 +14,22 @@ const PINS = {
 // Staf yang boleh buat kerja cop macam owner: terima cop order online & tambah cop terus.
 // Tulis nama staf sama macam dalam app (huruf besar/kecil tak kisah).
 const STAF_COP = ["Tab"];
-const MAX_FAILS = 10;          // salah PIN berapa kali sebelum dikunci
+const MAX_FAILS = 10;          // salah PIN berapa kali (dari SATU telefon) sebelum telefon itu dikunci
 const LOCK_MINUTES = 10;
+const MAX_FAILS_SEMUA = 100;   // pengaman: jika 100 salah PIN dari mana-mana dalam 10 minit (serangan), semua dikunci sementara
+// Kunci salah PIN ikut telefon (dev = id rawak yang app simpan dalam telefon). Owner/staf/rider lain tak terkunci.
+function kunciKey_(dev) { const d = String(dev || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40); return "fails:" + (d.length >= 8 ? d : "tiada"); }
+function terkunci_(dev) {
+  const c = CacheService.getScriptCache();
+  if (Number(c.get(kunciKey_(dev)) || 0) >= MAX_FAILS) return "Terlalu banyak cubaan PIN salah dari telefon ini. Cuba lagi selepas " + LOCK_MINUTES + " minit.";
+  if (Number(c.get("fails:semua") || 0) >= MAX_FAILS_SEMUA) return "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit.";
+  return "";
+}
+function salahPin_(dev) {
+  const c = CacheService.getScriptCache(), k = kunciKey_(dev);
+  c.put(k, String(Number(c.get(k) || 0) + 1), LOCK_MINUTES * 60);
+  c.put("fails:semua", String(Number(c.get("fails:semua") || 0) + 1), LOCK_MINUTES * 60);
+}
 const FOLDER_NAME = "Bukti Pembayaran GSB";
 const SHEET_NAME = "Pesanan";
 const MAX_IMAGE_CHARS = 3000000;          // ~2 MB gambar
@@ -714,9 +728,9 @@ function isOwnerPin_(props, pin) {
 }
 function bannerPost_(d, props, kind) {       // kind: "banner" (asal) atau "qr" (DuitNow QR kedai)
   kind = kind || "banner";
-  const cache = CacheService.getScriptCache(), fails = Number(cache.get("fails") || 0);
-  if (fails >= MAX_FAILS) return json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." });
-  if (!isOwnerPin_(props, d.pin)) { cache.put("fails", String(fails + 1), LOCK_MINUTES * 60); return json({ ok: false, error: "Hanya owner" }); }
+  const kunci = terkunci_(d.dev);
+  if (kunci) return json({ ok: false, error: kunci });
+  if (!isOwnerPin_(props, d.pin)) { salahPin_(d.dev); return json({ ok: false, error: "Hanya owner" }); }
   const old = props.getProperty(kind + "Id");
   if (d.reset) {
     props.deleteProperty(kind + "Id"); props.deleteProperty(kind + "Ver");
@@ -883,7 +897,7 @@ function doPost(e) {
       return json(kiraPromo_(props, d0.kod, sub, d0.cara === "hantar", d0.telefon));
     }
     if (d0.app === "rider") {                 // app GSB Rider: hantar gambar (pick up / selesai / profil)
-      const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin);
+      const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin, d0.dev);
       if (a.err) return a.err;
       if (a.who.role !== "rider") return json({ ok: false, error: "Ini bukan PIN rider" });
       return rider_(d0, a.who, props);
@@ -1057,10 +1071,9 @@ function findRow_(sh, no) {
 
 /** App Rekod Pesanan (perlu PIN) */
 // Semak PIN: pulangkan { who } atau { err: json }
-function auth_(props, pin) {
-  const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get("fails") || 0);
-  if (fails >= MAX_FAILS) return { err: json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." }) };
+function auth_(props, pin, dev) {
+  const kunci = terkunci_(dev);
+  if (kunci) return { err: json({ ok: false, error: kunci }) };
   pin = String(pin || "");
   // Login kali pertama: PIN pertama (6+ nombor) menjadi PIN Owner
   if (!props.getProperty("ownerPin") && !Object.keys(PINS).length && /^\d{6,}$/.test(pin)) props.setProperty("ownerPin", pin);
@@ -1069,7 +1082,7 @@ function auth_(props, pin) {
   riders_(props).forEach(function (r) { all[r.pin] = { name: r.name, role: "rider" }; });
   if (props.getProperty("ownerPin")) all[props.getProperty("ownerPin")] = { name: "Owner", role: "owner" };
   if (!pin || !Object.prototype.hasOwnProperty.call(all, pin)) {
-    cache.put("fails", String(fails + 1), LOCK_MINUTES * 60);
+    salahPin_(dev);
     return { err: json({ ok: false, error: "PIN salah" }) };
   }
   return { who: all[pin] };
@@ -1078,7 +1091,7 @@ function auth_(props, pin) {
 function doGet(e) {
   const p = e.parameter || {};
   const props = PropertiesService.getScriptProperties();
-  const a = auth_(props, p.pin);
+  const a = auth_(props, p.pin, p.dev);
   if (a.err) return a.err;
   const who = a.who, owner = who.role === "owner";
   // App GSB Rider hanya untuk PIN rider; PIN rider tak boleh buka app Rekod Pesanan

@@ -692,7 +692,7 @@ const fmtJam = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 
 // ===== Banner laman order =====
 let bannerBaru = "";
 async function postApi(body){
-  const r = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({...body, pin: PIN})});
+  const r = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({...body, pin: PIN, dev: DEV})});
   return r.json();
 }
 async function openBanner(){
@@ -964,8 +964,10 @@ const canCop = () => isOwner() || COPPLUS;   // owner, atau staf khas (STAF_COP 
 function show(id){ ["login","app"].forEach(x => $("#"+x).classList.toggle("hidden", x !== id)); }
 function busy(m){ $("#busy").textContent = m || ""; $("#busy").classList.toggle("hidden", !m); }
 
+// Id rawak telefon ini: kalau salah PIN banyak kali, hanya telefon ini dikunci (bukan semua orang)
+const DEV = localStorage.getItem("gsb_dev") || (() => { const d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("gsb_dev", d); return d; })();
 async function api(params){
-  const q = new URLSearchParams({pin: PIN, ...params});
+  const q = new URLSearchParams({pin: PIN, dev: DEV, ...params});
   const r = await fetch(API_URL + "?" + q.toString());
   return r.json();
 }
