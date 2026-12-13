@@ -91,10 +91,10 @@
 - Bar bertugas dalam app GSB Rider (LIVE 14 Dis 2026): di bawah bar kedai. 🔴 TIDAK BERTUGAS + butang "▶ Mula bertugas", 🟢 SEDANG BERTUGAS + "Tamat tugas".
   Hanya rider yang sedang bertugas dikira online (pilihan GSB Rider di laman order, notifikasi order baru, boleh Ambil order). Auto tamat selepas 12 jam. Butang Keluar juga tamatkan tugas.
 - Tetapan owner → 🛒 Pesanan online (LIVE 14 Dis 2026): "📲 Link order online GSB untuk customer:" + link laman order + butang kongsi ke WhatsApp.
-- Lokasi tepat wajib (BELUM LIVE): customer GSB Rider hanya boleh guna lokasi GPS tepat (ketepatan ≤150 m). Lokasi anggaran / ditolak = GSB Rider
+- Lokasi tepat wajib (LIVE 14 Dis 2026): customer GSB Rider hanya boleh guna lokasi GPS tepat (ketepatan ≤150 m). Lokasi anggaran / ditolak = GSB Rider
   tak boleh dihantar, keluar arahan hidupkan "Precise location" (Android & iPhone). Pin boleh dilaras sedikit sahaja (≤150 m). Server pun semak.
   Rider: "▶ Mula bertugas" juga perlukan lokasi tepat.
-- Notifikasi order baru untuk owner & staf (BELUM LIVE): app Pesanan GSB minta "Benarkan notifikasi" setiap kali dibuka sehingga dibenarkan.
+- Notifikasi order baru untuk owner & staf (LIVE 14 Dis 2026): app Pesanan GSB minta "Benarkan notifikasi" setiap kali dibuka sehingga dibenarkan.
   Setiap order baru (Ambil sendiri & GSB Rider) bunyikan telefon owner & staf walaupun app ditutup (Web Push, kunci VAPID sama).
 - Gambar bukti hantar untuk customer (BELUM LIVE): bila order GSB Rider Selesai, "Semak order" tunjuk gambar yang rider tangkap masa hantar
   (hanya gambar hantar, bukan pick up), dengan masa. Hanya untuk no. order + no. telefon yang sama.
