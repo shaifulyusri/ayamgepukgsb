@@ -407,7 +407,7 @@ function jejak_(d) {
   if (r[14]) { const ps = posStatusCache_([String(r[14])]); if (ps[String(r[14])]) out.pos = ps[String(r[14])]; }
   if (r[20]) out.rider = riderInfo_(props, r[20]);
   if (r[25]) out.rating = r[25];
-  if (out.rs === "selesai" && r[24]) { out.fotoHantar = true; if (r[28]) out.masaHantar = new Date(time_(r[28])).toISOString(); }
+  if (out.rs === "selesai" && fotoId_(r[24])) { out.fotoHantar = true; if (r[28]) out.masaHantar = new Date(time_(r[28])).toISOString(); }
   if (out.rs && out.rs !== "selesai") out.lambat = lambat_(r[1]);
   if (out.rs === "pickup" || out.rs === "hantar") {
     const rk = String(r[20]).toLowerCase();
@@ -426,7 +426,7 @@ function jejakFoto_(d) {
   const key = phoneKey_(d.telefon), sh = sheet_(), row = findRow_(sh, String(d.no || ""));
   if (!key || !row) return json({ ok: false, error: "Order tak dijumpai" });
   const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
-  if (phoneKey_(r[10]) !== key || r[21] !== "selesai" || !r[24]) return json({ ok: false, error: "Tiada gambar" });
+  if (phoneKey_(r[10]) !== key || r[21] !== "selesai" || !fotoId_(r[24])) return json({ ok: false, error: "Tiada gambar" });
   const cache = CacheService.getScriptCache(), ck = "jf:" + r[1], c = cache.get(ck);
   if (c) return json({ ok: true, img: c });
   const b = DriveApp.getFileById(String(r[24])).getBlob(), img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes());
@@ -483,7 +483,7 @@ function riderTrip_(props, sh, from, to) {
       x.trip++; x.bayar = (x.bayar || 0) + bayarRow_(props, r); if (r[25]) { x.rating += Number(r[25]); x.nRating++; }
     }
     list.push({ no: r[1], masa: new Date(time_(r[0])).toISOString(), nama: r[2], alamat: r[18], lok: r[19], rider: String(r[20] || ""), rs: String(r[21] || ""),
-                masaRider: r[22] ? new Date(time_(r[22])).toISOString() : "", fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "",
+                masaRider: r[22] ? new Date(time_(r[22])).toISOString() : "", fotoPickup: fotoId_(r[23]), fotoHantar: fotoId_(r[24]), fotoDipadam: r[23] === GAMBAR_DIPADAM || r[24] === GAMBAR_DIPADAM, rating: r[25] || "",
                 masaPickup: r[27] ? new Date(time_(r[27])).toISOString() : "", masaHantar: r[28] ? new Date(time_(r[28])).toISOString() : "",
                 lambat: r[21] && r[21] !== "selesai" ? lambat_(r[1]) : null });
   });
@@ -548,7 +548,7 @@ function rider_(p, who, props) {
     barisTempoh_(sh, from - 86400000, to).forEach(function (r) {
       if (!isHantar_(r) || r[21] !== "selesai" || String(r[20] || "").toLowerCase() !== k) return;
       const tm = time_(r[22]);
-      if (tm >= from && tm < to) list.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], alamat: r[18], rating: r[25] || "", foto: String(r[24] || ""), bayar: bayarRow_(props, r) });
+      if (tm >= from && tm < to) list.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], alamat: r[18], rating: r[25] || "", foto: fotoId_(r[24]), fotoDipadam: r[24] === GAMBAR_DIPADAM, bayar: bayarRow_(props, r) });
     });
     const jum = Math.round(list.reduce(function (a, o) { return a + o.bayar; }, 0) * 100) / 100;
     const hr = hariTempoh_(from, to), dibayar = bayaranRider_(props, hr[0], hr[1]).filter(function (b) { return b.r === k; })
@@ -931,6 +931,45 @@ function bulanTambah_(ym, n) {
   return Math.floor(t / 12) + "-" + (m < 10 ? "0" : "") + m;
 }
 function arkibT_(props) { return Number((props || PropertiesService.getScriptProperties()).getProperty("arkibT") || 0); }  // masa order terakhir yang dah masuk arkib
+// ----- Padam gambar pick up & hantar rider yang lebih 2 bulan (jimat storan Drive) -----
+// Resit bayaran & rekod order kekal. Lajur gambar ditanda "dipadam". Berjalan sendiri sekali sehari (bila owner buka app),
+// atau tekan Run pada padamGambarRider dalam editor.
+const GAMBAR_DIPADAM = "dipadam", SIMPAN_GAMBAR_HARI = 60;
+function fotoId_(v) { v = String(v || ""); return v && v !== GAMBAR_DIPADAM ? v : ""; }
+function padamGambarLama_(props, had) {
+  const had_ = had || 40, tamat = Date.now() - SIMPAN_GAMBAR_HARI * 86400000;
+  let n = 0;
+  const sheets = [sheet_()].concat(arkibSheets_().map(function (x) { return x.sh; }));
+  for (let si = 0; si < sheets.length && n < had_; si++) {
+    const sh = sheets[si], last = sh.getLastRow();
+    if (last < 2) continue;
+    const rows = sh.getRange(2, 1, last - 1, 25).getValues();
+    for (let i = 0; i < rows.length && n < had_; i++) {
+      const r = rows[i];
+      if (!(time_(r[0]) < tamat)) continue;
+      [23, 24].forEach(function (c) {
+        const id = fotoId_(r[c]);
+        if (!id || n >= had_) return;
+        try { DriveApp.getFileById(id).setTrashed(true); } catch (err) {}
+        sh.getRange(i + 2, c + 1).setValue(GAMBAR_DIPADAM); n++;
+      });
+    }
+  }
+  return n;
+}
+function padamGambarAuto_(props) {       // sekali sehari sahaja
+  const hari = tarikhMY_(Date.now());
+  if (props.getProperty("padamGambar") === hari) return;
+  props.setProperty("padamGambar", hari);
+  try { padamGambarLama_(props, 40); } catch (err) { console.error("padamGambar: " + err); }
+}
+function padamGambarRider() {            // Run dari editor: padam semua sekali gus
+  const props = PropertiesService.getScriptProperties();
+  let jum = 0, n;
+  do { n = padamGambarLama_(props, 200); jum += n; } while (n >= 200 && jum < 5000);
+  Logger.log("Gambar rider dipadam: " + jum);
+  return jum;
+}
 function arkibSheets_() {                    // [{ ym, sh }] ikut bulan (lama dulu)
   return ss_().getSheets().map(function (s) { const m = /^Arkib (\d{4}-\d{2})$/.exec(s.getName()); return m ? { ym: m[1], sh: s } : null; })
     .filter(Boolean).sort(function (a, b) { return a.ym < b.ym ? -1 : 1; });
@@ -1855,6 +1894,7 @@ function doGet(e) {
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
+  if (owner) padamGambarAuto_(props);
   if (owner) { base.staff = names_(props); base.staffPin = staffPins_(props); base.riders = riderList_(props); base.promo = promos_(props); }
   base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.bankKedai = bankKedai_(props); base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;
@@ -1879,7 +1919,7 @@ function doGet(e) {
              copN: copN[i], copEnd: copEnd[i], kira: kira[i], hangus: hangus[i],
              posId: String(r[14] || ""), posNo: String(r[15] || ""), posOk: String(r[16] || ""),
              cara: String(r[17] || ""), alamat: String(r[18] || ""), lok: String(r[19] || ""), rider: String(r[20] || ""), rs: String(r[21] || ""),
-             fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "",
+             fotoPickup: fotoId_(r[23]), fotoHantar: fotoId_(r[24]), fotoDipadam: r[23] === GAMBAR_DIPADAM || r[24] === GAMBAR_DIPADAM, rating: r[25] || "",
              masaPickup: t(r[27]), masaHantar: t(r[28]),
              lambat: isHantar_(r) && r[21] && r[21] !== "selesai" && r[7] !== "Batal" ? lambat_(r[1]) : null };
   };

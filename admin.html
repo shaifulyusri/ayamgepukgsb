@@ -1875,6 +1875,7 @@ function hantarInfo(o){
   return `<div class="alamat-h">🛵 <b>GSB Rider</b> · ${cj ? `caj RM${cj.price} termasuk` : "caj hantar percuma"}<br>🏠 ${esc(o.alamat)}
     ${lok ? `<br><a href="https://www.google.com/maps?q=${esc(lok)}" target="_blank" rel="noopener" style="color:#90caf9;font-weight:900">📍 Lihat pin lokasi customer</a>` : ""}
     <br>👤 Rider: <b>${o.rider ? esc(o.rider) : "belum ada"}</b>${o.rs ? " · " + (RS_L[o.rs] || "") : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}${o.lambat ? "<br>" + lbTag(o) : ""}</div>
+    ${o.fotoDipadam ? `<small style="display:block;opacity:.8;margin-top:6px">📷 Gambar pick up & hantar dah dipadam (lebih 2 bulan, jimat storan)</small>` : ""}
     ${o.fotoPickup || o.fotoHantar ? `<div class="bukti2">${o.fotoPickup ? `<figure><img data-bukti="${esc(o.fotoPickup)}" alt="Gambar pick up">📦 Pick up${o.masaPickup ? " · " + esc(fmtTime(o.masaPickup)) : ""}</figure>` : ""}${o.fotoHantar ? `<figure><img data-bukti="${esc(o.fotoHantar)}" alt="Gambar bukti hantar">🏠 Bukti hantar${o.masaHantar ? " · " + esc(fmtTime(o.masaHantar)) : ""}</figure>` : ""}</div>` : ""}`;
 }
 function renderHantar(){

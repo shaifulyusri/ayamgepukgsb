@@ -387,7 +387,7 @@ function renderRekod(){
       ${R.trip ? `<div class="acts"><button class="b-selesai big" data-penyata="kongsi">📤 Hantar penyata ke owner (WhatsApp)</button><button class="b-lain" data-penyata="img">⬇ Gambar</button><button class="b-lain" data-penyata="pdf">⬇ PDF</button></div>` : ""}</div>` +
     (R.order.length ? R.order.map(o => `<div class="card siap"><div class="top"><span class="no">${esc(o.no)}</span><small>${new Date(o.masa).toLocaleString("ms-MY", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})}</small><span class="km" style="color:var(--green)">+${rm(o.bayar ?? R.bayar)}</span></div>
       <div class="bd"><div>👤 <b>${esc(o.nama)}</b>${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}</div><div class="alamat">🏠 ${esc(o.alamat)}</div>
-      ${o.foto ? `<button class="b-lain" style="border:0;border-radius:10px;padding:9px;font-weight:900" data-foto="${esc(o.foto)}">📷 Lihat gambar bukti hantar</button>` : ""}</div></div>`).join("")
+      ${o.foto ? `<button class="b-lain" style="border:0;border-radius:10px;padding:9px;font-weight:900" data-foto="${esc(o.foto)}">📷 Lihat gambar bukti hantar</button>` : o.fotoDipadam ? '<small style="opacity:.7">📷 Gambar dah dipadam (lebih 2 bulan)</small>' : ""}</div></div>`).join("")
       : '<div class="empty">Tiada order selesai dalam tempoh ini.</div>');
 }
 // ===== Penyata pendapatan (gambar / PDF) untuk tuntut bayaran daripada owner =====
