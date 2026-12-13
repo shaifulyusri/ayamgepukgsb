@@ -85,6 +85,7 @@
   (auto sorok selepas 15 saat). Hanya owner; staf & rider tak terima PIN orang lain dari server.
 - Hantar disorok sementara bila semua rider online penuh (BELUM LIVE): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
+- Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". BELUM LIVE.
 - Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
