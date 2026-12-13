@@ -439,6 +439,7 @@
     <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
     <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
     <button id="wabtn" class="jadualbtn hidden" type="button"></button>
+    <button id="bankbtn" class="jadualbtn hidden" type="button">🏦 Akaun bank & DuitNow QR kedai</button>
     <button id="mapsbtn" class="jadualbtn hidden" type="button"></button>
     </div>
     </div>
@@ -738,6 +739,69 @@ async function saveBanner(reset){
     closeDetail(); busy(reset ? "✅ Banner asal digunakan" : "✅ Banner baru dipaparkan di laman order"); setTimeout(() => busy(""), 2200);
   }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
 }
+// ===== Akaun bank & DuitNow QR kedai (laman bayaran customer) =====
+const BANK_ASAL = { bank: "CIMB Bank", nama: "SINGGOH BETOR SINI ENTERPRISE", akaun: "8603921286" };
+let BANK_K = null, qrBaru = "";
+async function openBank(){
+  qrBaru = "";
+  const b = BANK_K || BANK_ASAL;
+  const inp = "width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1.05rem;margin-top:4px";
+  $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
+  $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">🏦 Akaun bank & DuitNow QR kedai</h3>
+    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Ini yang customer nampak bila pilih <b>Bank Transfer</b> atau <b>DuitNow QR</b> semasa order online.</p>
+    <label style="font-weight:800">Nama bank</label><input id="kb-bank" maxlength="40" value="${esc(b.bank)}" style="${inp}">
+    <label style="display:block;margin-top:8px;font-weight:800">Nama akaun</label><input id="kb-nama" maxlength="60" value="${esc(b.nama)}" style="${inp}">
+    <label style="display:block;margin-top:8px;font-weight:800">No. akaun</label><input id="kb-akaun" inputmode="numeric" maxlength="24" value="${esc(b.akaun)}" style="${inp}">
+    <button type="button" id="kb-save" style="width:100%;margin-top:10px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan akaun bank</button>
+    ${BANK_K ? '<button type="button" id="kb-reset" style="width:100%;margin-top:8px;border:2px solid var(--gold);border-radius:12px;padding:10px;font:inherit;font-weight:900;background:transparent;color:var(--gold)">↩️ Guna akaun asal</button>' : ""}
+    <h3 style="margin:18px 0 6px;font-size:1rem">📱 DuitNow QR</h3>
+    <img id="q-now" src="img/duitnow-qr.jpg" alt="QR sekarang" style="width:100%;max-width:260px;border-radius:12px;margin:0 auto 10px;display:block;background:#fff">
+    <label style="display:block;text-align:center;border:2px dashed var(--gold);border-radius:12px;padding:14px;font-weight:900;color:var(--gold);cursor:pointer">📷 Pilih gambar QR baru<input type="file" id="q-file" accept="image/*" style="display:none"></label>
+    <div id="q-prev" class="hidden" style="margin-top:12px;text-align:center"><b>QR baru:</b><img id="q-img" alt="QR baru" style="width:100%;max-width:260px;border-radius:12px;margin:6px auto 10px;display:block;background:#fff">
+      <button type="button" id="q-save" style="width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan QR</button></div>
+    <button type="button" id="q-reset" style="width:100%;margin-top:10px;border:2px solid var(--gold);border-radius:12px;padding:10px;font:inherit;font-weight:900;background:transparent;color:var(--gold)">↩️ Guna QR asal</button>
+    <button class="close" id="dclose">Tutup ✕</button>`;
+  $("#detail").classList.remove("staff","hidden");
+  $("#kb-save").onclick = () => saveBankKedai(false);
+  if($("#kb-reset")) $("#kb-reset").onclick = () => { if(confirm("Guna akaun bank asal semula?")) saveBankKedai(true); };
+  $("#q-file").onchange = e => pickQr(e.target.files[0]);
+  $("#q-save").onclick = () => saveQr(false);
+  $("#q-reset").onclick = () => { if(confirm("Guna QR asal semula?")) saveQr(true); };
+  try{ const out = await postApi({action:"qr"}); if(out.img && $("#q-now")) $("#q-now").src = out.img; }catch(e){}
+}
+async function saveBankKedai(reset){
+  const bank = $("#kb-bank").value.trim(), nama = $("#kb-nama").value.trim(), akaun = $("#kb-akaun").value.replace(/\D/g, "");
+  if(!reset && (!bank || akaun.length < 6 || akaun.length > 20)){ alert("Isi nama bank dan no. akaun yang betul (6 hingga 20 nombor)"); return; }
+  busy("Menyimpan…");
+  try{
+    const out = await api(reset ? {action: "setbankkedai", reset: "1"} : {action: "setbankkedai", bank, nama, akaun});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    BANK_K = out.bankKedai; closeDetail(); busy("✅ Akaun bank kedai disimpan"); setTimeout(() => busy(""), 1800);
+  }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
+}
+function pickQr(f){            // QR mesti tajam: kekal saiz asal (maks 1200px), kualiti tinggi
+  if(!f || !f.type.startsWith("image/")){ alert("Sila pilih fail gambar"); return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    URL.revokeObjectURL(url);
+    const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+    qrBaru = c.toDataURL("image/jpeg", .92);
+    $("#q-img").src = qrBaru; $("#q-prev").classList.remove("hidden"); $("#q-prev").scrollIntoView({behavior:"smooth", block:"center"});
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); alert("Gambar tak dapat dibuka. Cuba gambar lain."); };
+  im.src = url;
+}
+async function saveQr(reset){
+  if(!reset && !qrBaru){ alert("Pilih gambar QR dulu"); return; }
+  busy(reset ? "Tukar ke QR asal…" : "Memuat naik QR…");
+  try{
+    const out = await postApi(reset ? {action:"setqr", reset: true} : {action:"setqr", image: qrBaru});
+    if(!out.ok) throw new Error(out.error);
+    closeDetail(); busy(reset ? "✅ QR asal digunakan" : "✅ QR baru dipaparkan di laman order"); setTimeout(() => busy(""), 2200);
+  }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
+}
 // ===== Nombor WhatsApp order =====
 const WA_ASAL = "601135199411";
 const waTayang = w => { const l = "0" + w.slice(2); return l.slice(0, 3) + "-" + l.slice(3, -4) + " " + l.slice(-4); };
@@ -809,6 +873,7 @@ function renderNotis(){
   $("#tetapanbtn").classList.toggle("hidden", !isOwner() || !V2);
   if(!isOwner() || !V2) $("#tetapan").classList.add("hidden");
   $("#bannerbtn").classList.toggle("hidden", !isOwner() || !V2);
+  $("#bankbtn").classList.toggle("hidden", !isOwner() || !V2);
   const b = $("#notisbtn"); b.classList.toggle("hidden", !isOwner() || !V2);
   b.textContent = NOTIS ? `📢 Pengumuman: "${NOTIS.length > 40 ? NOTIS.slice(0, 40) + "…" : NOTIS}" (ubah)` : "📢 Tulis pengumuman di laman order";
 }
@@ -928,7 +993,7 @@ async function load(){
     $("#stats").classList.toggle("two", !isOwner());
     JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || ""; WA_NO = out.wa || ""; MAPS = out.maps || "";
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
-    HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj ?? 5; BAYAR_R = out.bayarTrip ?? 5; RON = out.riderOnline || []; renderHantar();
+    HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj ?? 5; BAYAR_R = out.bayarTrip ?? 5; BANK_K = out.bankKedai || null; RON = out.riderOnline || []; renderHantar();
     if(out.promo) PROMOS = out.promo; renderPromoBtn(); renderHargaBtn();
     if(pickDate) await loadDay();
     await loadAll(false);
@@ -2021,6 +2086,7 @@ $("#promobtn").onclick = () => { if(isOwner()) openPromo(); };
 $("#hargabtn").onclick = () => { if(isOwner()) openHarga(); };
 $("#wabtn").onclick = () => { if(isOwner()) openWa(); };
 $("#bannerbtn").onclick = () => { if(isOwner()) openBanner(); };
+$("#bankbtn").onclick = () => { if(isOwner()) openBank(); };
 $("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };
 $("#jadualbtn").onclick = () => { if(isOwner()) openJadual(); };
 $("#pinbtn").onclick = () => { setView("club"); setTimeout(() => { const el = $("#staffbox"); if(el) el.scrollIntoView({behavior:"smooth"}); }, 50); };

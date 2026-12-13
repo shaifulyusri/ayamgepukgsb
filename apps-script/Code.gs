@@ -500,7 +500,7 @@ function rider_(p, who, props) {
       const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
       if (!isHantar_(r) || r[7] === "Batal") return json({ ok: false, error: "Order ini bukan untuk dihantar" });
       const milik = String(r[20] || "").toLowerCase(), cur = String(r[21] || "");
-      if (milik && milik !== k) return json({ ok: false, error: "Order ini dah diambil oleh " + r[20] });
+      if (milik && milik !== k) return json({ ok: false, error: "Order ini dah diambil rider lain" });
       if (cur === "selesai") return json({ ok: false, error: "Order ini dah selesai" });
       if (!milik) {                            // ambil order baru: mesti dah bayar & had 5 order serentak
         if (s !== "ambil" && s !== "pickup") return json({ ok: false, error: "Tekan Ambil order dulu" });
@@ -542,11 +542,13 @@ function rider_(p, who, props) {
       if (!isHantar_(r) || r[7] === "Batal") return;
       const rs = String(r[21] || ""), tm = time_(r[0]);
       if (!(r[16] || r[7] === "Siap" || r[7] === "Diambil" || rs)) return;       // tunggu owner sahkan bayaran
+      const milikSaya = String(r[20] || "").toLowerCase() === k;
+      if (r[20] && !milikSaya) return;          // order rider lain: tak ditunjuk langsung (privasi setiap rider)
       if (rs === "selesai" ? time_(r[22]) < dari : tm < Date.now() - 3 * 86400000) return;
       let items = [];
       try { items = r[9] ? JSON.parse(r[9]) : []; } catch (err) {}
       const lok = String(r[19] || "").split(",");
-      out.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], telefon: String(r[10] || "").replace(/^'/, ""), alamat: r[18],
+      out.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], telefon: milikSaya ? String(r[10] || "").replace(/^'/, "") : "", alamat: r[18],
                  lat: Number(lok[0]), lng: Number(lok[1]), items: items.filter(function (i) { return i.name !== NAMA_CAJ && !(Number(i.price) < 0); }),
                  jumlah: r[4], nota: r[5], status: r[7], posId: String(r[14] || ""), rider: String(r[20] || ""), rs: rs,
                  mine: String(r[20] || "").toLowerCase() === k, lambat: rs && rs !== "selesai" ? lambat_(r[1]) : null });
@@ -710,30 +712,37 @@ function isOwnerPin_(props, pin) {
   if (pin === props.getProperty("ownerPin")) return true;
   return !!(PINS[pin] && PINS[pin].role === "owner");
 }
-function bannerPost_(d, props) {
+function bannerPost_(d, props, kind) {       // kind: "banner" (asal) atau "qr" (DuitNow QR kedai)
+  kind = kind || "banner";
   const cache = CacheService.getScriptCache(), fails = Number(cache.get("fails") || 0);
   if (fails >= MAX_FAILS) return json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." });
   if (!isOwnerPin_(props, d.pin)) { cache.put("fails", String(fails + 1), LOCK_MINUTES * 60); return json({ ok: false, error: "Hanya owner" }); }
-  const old = props.getProperty("bannerId");
+  const old = props.getProperty(kind + "Id");
   if (d.reset) {
-    props.deleteProperty("bannerId"); props.deleteProperty("bannerVer");
+    props.deleteProperty(kind + "Id"); props.deleteProperty(kind + "Ver");
   } else {
     const img = String(d.image || ""), m = img.match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
-    if (!m || img.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Gambar banner tidak sah" });
-    const file = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), "image/" + m[1], "banner-laman-order." + (m[1] === "jpeg" ? "jpg" : m[1])));
-    props.setProperty("bannerId", file.getId()); props.setProperty("bannerVer", String(Date.now()));
+    if (!m || img.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Gambar tidak sah" });
+    const nama = kind === "qr" ? "duitnow-qr-kedai." : "banner-laman-order.";
+    const file = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), "image/" + m[1], nama + (m[1] === "jpeg" ? "jpg" : m[1])));
+    props.setProperty(kind + "Id", file.getId()); props.setProperty(kind + "Ver", String(Date.now()));
   }
   if (old) try { DriveApp.getFileById(old).setTrashed(true); } catch (err) {}
-  return json({ ok: true, bannerVer: props.getProperty("bannerVer") || "" });
+  const out = { ok: true }; out[kind + "Ver"] = props.getProperty(kind + "Ver") || "";
+  return json(out);
 }
-function bannerGet_(props) {
-  const id = props.getProperty("bannerId");
+function bannerGet_(props, kind) {
+  kind = kind || "banner";
+  const id = props.getProperty(kind + "Id");
   if (!id) return json({ ok: true, img: "" });
   try {
-    const b = DriveApp.getFileById(id).getBlob();
-    return json({ ok: true, img: "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()), bannerVer: props.getProperty("bannerVer") || "" });
+    const b = DriveApp.getFileById(id).getBlob(), out = { ok: true, img: "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()) };
+    out[kind + "Ver"] = props.getProperty(kind + "Ver") || "";
+    return json(out);
   } catch (err) { return json({ ok: true, img: "" }); }
 }
+// Akaun bank kedai untuk customer bayar (owner tukar dari app). Kosong = guna nilai asal dalam index.html.
+function bankKedai_(props) { try { return JSON.parse(props.getProperty("bankKedai") || "null"); } catch (err) { return null; } }
 
 // Nombor WhatsApp kedai untuk order online (owner tukar dari app)
 function waNo_(s) {                        // "011-3519 9411" -> "601135199411"
@@ -890,9 +899,12 @@ function doPost(e) {
     const menu = menuStok_(props);
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
                                            notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", bannerVer: props.getProperty("bannerVer") || "",
+                                           qrVer: props.getProperty("qrVer") || "", bankKedai: bankKedai_(props),
                                            hantar: hantarAda_(props), caj: caj_(props), adaPromo: promos_(props).some(function (x) { return x.on; }) });
     if (d.action === "banner") return bannerGet_(props);
     if (d.action === "setbanner") return bannerPost_(d, props);
+    if (d.action === "qr") return bannerGet_(props, "qr");
+    if (d.action === "setqr") return bannerPost_(d, props, "qr");
 
     // Customer semak kad GSB Club sendiri (hanya bilangan cop, tiada maklumat lain)
     if (d.action === "kad") {
@@ -1166,6 +1178,16 @@ function doGet(e) {
     props.setProperty("promo", JSON.stringify(out));
     return json({ ok: true, promo: out });
   }
+  if (p.action === "setbankkedai") {        // akaun bank kedai di laman bayaran customer ("" semua = guna asal)
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    if (p.reset === "1") { props.deleteProperty("bankKedai"); return json({ ok: true, bankKedai: null }); }
+    const bank = clean_(p.bank, 40), nama = clean_(p.nama, 60), akaun = String(p.akaun || "").replace(/[^\d]/g, "");
+    if (!bank) return json({ ok: false, error: "Isi nama bank" });
+    if (akaun.length < 6 || akaun.length > 20) return json({ ok: false, error: "No. akaun tak sah (6 hingga 20 nombor)" });
+    const v = { bank: bank, nama: nama, akaun: akaun };
+    props.setProperty("bankKedai", JSON.stringify(v));
+    return json({ ok: true, bankKedai: v });
+  }
   if (p.action === "setharga") {            // owner ubah caj hantar customer & bayaran rider setiap trip
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     const c = Math.round(Number(p.caj) * 100) / 100, b = Math.round(Number(p.bayar) * 100) / 100;
@@ -1382,7 +1404,7 @@ function doGet(e) {
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
   if (owner) { base.staff = names_(props); base.riders = riderList_(props); base.promo = promos_(props); }
-  base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.riderOnline = riderOnline_(props);
+  base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.bankKedai = bankKedai_(props); base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;
   base.pos = posOn_(props);
   const n = sh.getLastRow() - 1;
