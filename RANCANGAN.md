@@ -61,7 +61,7 @@
 - Kod promo (branch claude/gsb-rider, BELUM LIVE): owner cipta dalam Tetapan kedai → 🏷️ Kod promo. Jenis: potong RM, potong %,
   atau free hantar. Minimum order (harga makanan, tanpa caj hantar), suis ON/OFF, padam, kiraan dipakai.
   Customer taip kod di laman order; server semak semula. Promo ditanggung kedai: bayaran rider tetap RM5. POS: discount + discount_name.
-  Tarikh tamat pilihan (hujung hari itu, waktu Malaysia). Setiap no. telefon boleh guna satu kod sekali sahaja (order Batal tak dikira).
+  Tarikh tamat pilihan (hujung hari itu, waktu Malaysia). Setiap no. telefon boleh guna satu kod sekali sahaja.
 - Butang "⏰ Lambat sikit" dalam GSB Rider (branch claude/gsb-rider, BELUM LIVE): rider pilih sebab (jalan sesak / hujan / hal lain).
   Customer nampak "Rider lambat sikit kerana …" di status order; owner nampak tag ⏰ di order & tab Rider. Hilang bila Selesai / rider buang.
 - Notifikasi push GSB Rider (BELUM LIVE): telefon rider berbunyi untuk order Hantar baru (bila bayaran disahkan) walaupun app ditutup.
@@ -73,7 +73,7 @@
 - Tetapan rider (BELUM LIVE): gambar muka, jenis motor, no. plat, nama bank & no. akaun (wajib sebelum boleh Ambil order).
   Bank & akaun hanya untuk owner (tab Rider, butang 📋 Salin), tak pernah dihantar kepada customer.
 - Bayar rider harian (BELUM LIVE): tab Rider → 💸 Bayar rider (Hari ini / Semalam): nama, trip, jumlah, bank + Salin, butang "✅ Dah bayar"
-  (boleh Batal). Disimpan ikut bulan (Script Properties "rbayar:yyyy-mm"). Rider nampak "✅ Dibayar RMx" / "⏳ Belum dibayar" di tab Rekod.
+  (butang "Silap tekan" jika tertekan). Disimpan ikut bulan (Script Properties "rbayar:yyyy-mm"). Rider nampak "✅ Dibayar RMx" / "⏳ Belum dibayar" di tab Rekod.
 - Gambar pick up & bukti hantar (BELUM LIVE): kamera telefon terus dibuka, gambar dikecilkan, rider semak pratonton dan tekan
   "✅ OK, simpan" (atau "🔄 Ambil semula"). Langkah tak boleh siap tanpa gambar. Owner nampak kedua-dua gambar + masa (lajur Masa Pick Up / Masa Hantar).
 - Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
@@ -85,6 +85,7 @@
 - Rekod Pesanan tak ikut status POS secara automatik (owner tekan Siap sendiri). Owner tak minta ubah.
 
 ## Owner tak mahu
+- Order TAK BOLEH dibatalkan oleh customer. Jangan buat aliran batal / refund customer, jangan sebut "order batal" kepada owner.
 - Anggaran masa tunggu.
 - Pre-order (dibatalkan).
 

@@ -119,12 +119,12 @@ function dalamKawasan_(lat, lng) {
 // tamat = "yyyy-mm-dd" (kod boleh guna sampai hujung hari itu, waktu Malaysia; kosong = tiada tarikh tamat)
 // Setiap customer (ikut no. telefon) hanya boleh guna satu kod sekali sahaja.
 function hariIni_() { return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); }
-function promoDahGuna_(kod, telefon) {      // no. telefon ini dah pernah guna kod ini? (order batal tak dikira)
+function promoDahGuna_(kod, telefon) {      // no. telefon ini dah pernah guna kod ini? (sekali guna, terus dikira)
   const key = phoneKey_(telefon), sh = sheet_(), n = sh.getLastRow() - 1;
   if (!key || n < 1) return false;
   const tag = JSON.stringify("Promo " + kod);
   return sh.getRange(2, 1, n, 11).getValues().some(function (r) {
-    return r[7] !== "Batal" && String(r[9] || "").indexOf(tag) >= 0 && phoneKey_(r[10]) === key;
+    return String(r[9] || "").indexOf(tag) >= 0 && phoneKey_(r[10]) === key;
   });
 }
 function promos_(props) { try { return JSON.parse(props.getProperty("promo") || "[]"); } catch (err) { return []; } }

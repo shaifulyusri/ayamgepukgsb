@@ -1828,7 +1828,7 @@ function renderRider(){
           const baki = Math.round((r.bayar - (r.dibayar || 0)) * 100) / 100;
           return `<div class="paybox ${baki <= 0 ? "ok" : ""}"><div class="pt"><b>${esc(r.name)}</b><span>${r.trip} trip · <b>${rm(r.bayar)}</b></span></div>
             ${r.akaun ? `<div class="bk"><span>🏦 ${esc(r.bank)}<br><b>${esc(r.akaun)}</b></span><button type="button" data-salin="${esc(r.akaun)}">📋 Salin</button></div>` : `<div class="bk"><span>⚠️ Rider belum isi akaun bank</span></div>`}
-            ${baki <= 0 ? `<div class="st">✅ Dah dibayar ${rm(r.dibayar)} <button type="button" class="undo" data-bayarundo="${esc(r.name)}">Batal</button></div>`
+            ${baki <= 0 ? `<div class="st">✅ Dah dibayar ${rm(r.dibayar)} <button type="button" class="undo" data-bayarundo="${esc(r.name)}">↩ Silap tekan</button></div>`
               : `${r.dibayar ? `<small>Dah dibayar ${rm(r.dibayar)} · baki ${rm(baki)}</small>` : ""}<button type="button" class="paybtn" data-bayar="${esc(r.name)}" data-rm="${baki}">✅ Dah bayar ${rm(baki)}</button>`}</div>`; }).join("")
         : `<p style="opacity:.8">Tiada trip selesai ${label.toLowerCase()}.</p>`}
     </div>
@@ -1927,12 +1927,12 @@ async function salin(t){
 async function tandaBayar(name, jumlah, undo){
   if(!RT || !RT.sehari) return;
   const tg = new Date(RT.tarikh + "T00:00:00").toLocaleDateString("ms-MY", {day: "numeric", month: "short", year: "numeric"});
-  if(!confirm(undo ? `Batal rekod bayaran ${name} untuk ${tg}?` : `Tanda ${name} DAH DIBAYAR ${rm(jumlah)} untuk ${tg}?\n\nPastikan anda dah transfer dulu.`)) return;
+  if(!confirm(undo ? `Silap tekan? Buang rekod "Dah bayar" ${name} untuk ${tg}?` : `Tanda ${name} DAH DIBAYAR ${rm(jumlah)} untuk ${tg}?\n\nPastikan anda dah transfer dulu.`)) return;
   busy("Menyimpan…");
   try{
     const out = await api({action: "riderbayar", name, tarikh: RT.tarikh, rm: jumlah, ...(undo ? {undo: "1"} : {})});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    busy(undo ? "Dibatalkan" : "✅ Direkod. Rider nampak Dibayar."); setTimeout(() => busy(""), 1500); loadRider();
+    busy(undo ? "Rekod dibuang" : "✅ Direkod. Rider nampak Dibayar."); setTimeout(() => busy(""), 1500); loadRider();
   }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
 }
 async function addRider(){
