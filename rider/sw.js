@@ -1,5 +1,5 @@
 // Service worker app GSB Rider: simpan fail app supaya cepat dibuka. Data order sentiasa diambil terus.
-const CACHE = "gsb-rider-v1";
+const CACHE = "gsb-rider-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-any-192.png", "./icon-any-512.png",
                "../config.js", "../kawasan.js", "../lib/leaflet/leaflet.js", "../lib/leaflet/leaflet.css"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

@@ -316,6 +316,8 @@ function rider_(p, who, props) {
       if (cur === "selesai") return json({ ok: false, error: "Order ini dah selesai" });
       if (!milik) {                            // ambil order baru: mesti dah bayar & had 5 order serentak
         if (s !== "ambil" && s !== "pickup") return json({ ok: false, error: "Tekan Ambil order dulu" });
+        const pf = riderInfo_(props, who.name);
+        if (!pf.foto || !pf.motor || !pf.plat) return json({ ok: false, error: "Lengkapkan profil dulu (gambar muka, motor, no. plat)" });
         if (!(r[16] || r[7] === "Siap" || r[7] === "Diambil")) return json({ ok: false, error: "Bayaran belum disahkan owner" });
         if (aktifRider_(sh, k) >= MAX_ORDER_RIDER) return json({ ok: false, error: "Had " + MAX_ORDER_RIDER + " order serentak. Hantar order yang ada dulu." });
       }

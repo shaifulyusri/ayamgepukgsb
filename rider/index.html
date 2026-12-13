@@ -194,7 +194,7 @@ async function load(){
     seenBaru = baru;
     show("app"); render(); renderMini();
     if(TAB === "selesai" || !REKOD) loadRekod();
-    if(PROFIL && (!PROFIL.motor || !PROFIL.plat) && !sessionStorage.getItem("gsb_prof_ask")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
+    if(PROFIL && (!PROFIL.motor || !PROFIL.plat || !PROFIL.foto) && !sessionStorage.getItem("gsb_prof_ask")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY", {hour: "2-digit", minute: "2-digit"}) + " · auto setiap 30 saat";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Tekan ↻"; }
 }
@@ -384,6 +384,7 @@ document.addEventListener("click", async e => {
   if(t){
     const no = t.dataset.no, act = t.dataset.act;
     if(act === "pickup" || act === "selesai"){ camFor = {no, act}; $("#cam").value = ""; $("#cam").click(); return; }
+    if(act === "ambil" && !(PROFIL && PROFIL.foto && PROFIL.motor && PROFIL.plat)){ alert("Lengkapkan profil dulu (gambar muka, motor, no. plat)."); openProfil(true); return; }
     if(act === "lepas" && !confirm("Lepaskan order " + no + "? Rider lain boleh ambil.")) return;
     await setStatus(no, act);
     return;
@@ -420,12 +421,98 @@ async function kecil(file, maxSide, quality){
     return c.toDataURL("image/jpeg", quality);
   } finally { URL.revokeObjectURL(url); }
 }
-async function kecilSegi(file, side){        // gambar profil: segi empat kecil, < 8 KB
+// Pengesanan muka (dalam telefon, tiada gambar dihantar ke mana-mana untuk semakan)
+let faceP = null;
+function muatFace(){
+  if(!faceP) faceP = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "../lib/face/face-api.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+    .then(() => faceapi.nets.tinyFaceDetector.loadFromUri("../lib/face/"));
+  return faceP;
+}
+async function cariMuka(img){                 // pulangkan kotak muka terbesar, atau null
+  await muatFace();
+  const k = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const r = await faceapi.detectAllFaces(c, new faceapi.TinyFaceDetectorOptions({inputSize: 416, scoreThreshold: 0.5}));
+  if(!r.length) return null;
+  const b = r.map(x => x.box).sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  if(b.width < c.width * 0.12) return null;    // muka terlalu kecil / jauh
+  return {x: b.x / k, y: b.y / k, w: b.width / k, h: b.height / k};
+}
+// Snap: kamera depan + bingkai muka gaya gambar pasport. Auto ambil bila muka muat dalam bingkai.
+async function snapMuka(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ alert("Kamera tak boleh dibuka di telefon ini. Guna Upload gambar."); return null; }
+  const w = document.createElement("div"); w.className = "modal"; w.style.alignItems = "center";
+  w.innerHTML = `<div class="box" style="border-radius:18px;background:#000;color:#fff;text-align:center;max-width:460px">
+    <div style="position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:14px;background:#111">
+      <video playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+      <svg viewBox="0 0 300 400" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        <defs><mask id="ov"><rect width="300" height="400" fill="#fff"/><ellipse cx="150" cy="175" rx="88" ry="115" fill="#000"/></mask></defs>
+        <rect width="300" height="400" fill="rgba(0,0,0,.55)" mask="url(#ov)"/>
+        <ellipse id="ov-e" cx="150" cy="175" rx="88" ry="115" fill="none" stroke="#e53935" stroke-width="5" stroke-dasharray="10 8"/>
+      </svg>
+    </div>
+    <p id="sn-msg" style="margin:12px 0;font-weight:900;font-size:1.05rem">Memulakan kamera…</p>
+    <div class="acts" style="padding:0"><button type="button" class="b-lain" id="sn-x">✕ Batal</button><button type="button" class="b-pick" id="sn-go">📸 Ambil sekarang</button></div></div>`;
+  document.body.appendChild(w);
+  const v = w.querySelector("video"), msg = w.querySelector("#sn-msg"), ov = w.querySelector("#ov-e");
+  let stream = null, done = false, ngam = 0, resolveFn;
+  const hasil = new Promise(r => resolveFn = r);
+  const tamat = val => { if(done) return; done = true; if(stream) stream.getTracks().forEach(t => t.stop()); w.remove(); resolveFn(val); };
+  w.querySelector("#sn-x").onclick = () => tamat(null);
+  const ambil = (f) => {               // potong sekeliling muka, simpan kecil
+    const c = document.createElement("canvas"), side = 140, vw = v.videoWidth, vh = v.videoHeight;
+    let s2, sx, sy;
+    if(f){ s2 = Math.min(vw, vh, Math.max(f.w, f.h) * 2.2); sx = Math.max(0, Math.min(vw - s2, f.x + f.w / 2 - s2 / 2)); sy = Math.max(0, Math.min(vh - s2, f.y + f.h / 2 - s2 / 2)); }
+    else { s2 = Math.min(vw, vh); sx = (vw - s2) / 2; sy = (vh - s2) / 2; }
+    c.width = c.height = side; c.getContext("2d").drawImage(v, sx, sy, s2, s2, 0, 0, side, side);
+    for(const q of [.75, .6, .45, .3]){ const d = c.toDataURL("image/jpeg", q); if(d.length <= 8400) return d; }
+    return null;
+  };
+  try{
+    [stream] = await Promise.all([navigator.mediaDevices.getUserMedia({video: {facingMode: "user", width: {ideal: 720}, height: {ideal: 960}}, audio: false}), muatFace()]);
+    if(done){ stream.getTracks().forEach(t => t.stop()); return hasil; }
+    v.srcObject = stream; await v.play();
+  }catch(e){ msg.textContent = "❌ Kamera tak dapat dibuka. Benarkan kamera, atau guna Upload gambar."; return hasil; }
+  w.querySelector("#sn-go").onclick = async () => {
+    const r = await faceapi.detectAllFaces(v, new faceapi.TinyFaceDetectorOptions({inputSize: 320, scoreThreshold: 0.5}));
+    if(!r.length){ msg.textContent = "❌ Muka tak dikesan. Dekatkan muka dalam bingkai."; return; }
+    const b = r[0].box; tamat(ambil({x: b.x, y: b.y, w: b.width, h: b.height}));
+  };
+  msg.textContent = "Letak muka dalam bingkai";
+  const loop = async () => {
+    if(done) return;
+    try{
+      const r = await faceapi.detectAllFaces(v, new faceapi.TinyFaceDetectorOptions({inputSize: 224, scoreThreshold: 0.5}));
+      const vw = v.videoWidth, vh = v.videoHeight;
+      // Bingkai: tengah (50%, 44%), lebar ~59% video. Kira dalam koordinat video yang dipotong (object-fit: cover).
+      let ok = false, tip = "Letak muka dalam bingkai";
+      if(r.length === 1){
+        // kawasan video yang nampak di skrin (3:4, object-fit: cover)
+        const visW = Math.min(vw, vh * 3 / 4), visH = Math.min(vh, vw * 4 / 3), ox = (vw - visW) / 2, oy = (vh - visH) / 2;
+        const b = r[0].box, cx = (b.x + b.width / 2 - ox) / visW, cy = (b.y + b.height / 2 - oy) / visH, lw = b.width / visW;
+        if(lw < 0.28) tip = "Dekatkan muka sikit";
+        else if(lw > 0.62) tip = "Jauhkan muka sikit";
+        else if(Math.abs(cx - 0.5) > 0.12 || Math.abs(cy - 0.44) > 0.14) tip = "Letak muka di tengah bingkai";
+        else { ok = true; tip = "Bagus! Jangan bergerak…"; }
+        if(ok && ++ngam >= 3){ msg.textContent = "📸 Snap!"; ov.setAttribute("stroke", "#4caf50"); tamat(ambil({x: b.x, y: b.y, w: b.width, h: b.height})); return; }
+      } else if(r.length > 1) tip = "Hanya satu muka dalam gambar";
+      if(!ok) ngam = 0;
+      msg.textContent = (ok ? "🟢 " : "🔴 ") + tip; ov.setAttribute("stroke", ok ? "#43d36b" : "#e53935"); ov.setAttribute("stroke-dasharray", ok ? "0" : "10 8");
+    }catch(e){}
+    setTimeout(loop, 250);
+  };
+  loop();
+  return hasil;
+}
+async function kecilSegi(file, side){        // gambar profil: mesti ada muka; potong segi empat sekeliling muka, < 8 KB
   const url = URL.createObjectURL(file);
   try{
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-    const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas"); c.width = c.height = side;
-    c.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, side, side);
+    const f = await cariMuka(img);
+    if(!f) return "tiada-muka";
+    const s = Math.min(img.naturalWidth, img.naturalHeight, Math.max(f.w, f.h) * 2.2), c = document.createElement("canvas"); c.width = c.height = side;
+    const sx = Math.max(0, Math.min(img.naturalWidth - s, f.x + f.w / 2 - s / 2)), sy = Math.max(0, Math.min(img.naturalHeight - s, f.y + f.h / 2 - s / 2));
+    c.getContext("2d").drawImage(img, sx, sy, s, s, 0, 0, side, side);
     for(const q of [.75, .6, .45, .3]){ const d = c.toDataURL("image/jpeg", q); if(d.length <= 8400) return d; }
     return null;
   } finally { URL.revokeObjectURL(url); }
@@ -466,28 +553,45 @@ function openProfil(first){
   const p = PROFIL || {}; let foto = null;
   const w = document.createElement("div"); w.className = "modal";
   w.innerHTML = `<div class="box"><h3><span>👤 Profil rider</span><button type="button">✕ Tutup</button></h3>
-    ${first ? '<p class="note">Sila isi profil dulu. Customer nampak gambar, nama, jenis motor dan no. plat anda (no. telefon anda tak ditunjuk).</p>' : ""}
+    ${first ? '<p class="note">Sila isi profil dulu: <b>gambar muka</b>, jenis motor dan no. plat. Anda tak boleh ambil order selagi profil belum lengkap. Customer nampak gambar, nama, motor dan no. plat (no. telefon anda tak ditunjuk).</p>' : ""}
     <div class="prof">
       <div class="ft"><span id="pf-img">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : '<div class="ph">🛵</div>'}</span>
-        <label class="pick">📷 Tukar gambar<input type="file" accept="image/*" id="pf-file"></label></div>
+        <div style="display:grid;gap:6px"><button type="button" class="pick" id="pf-snap" style="border:0">🤳 Snap gambar muka</button><label class="pick" style="background:#e8eef8;color:var(--navy)">📁 Upload gambar<input type="file" accept="image/*" id="pf-file"></label>
+        ${p.foto ? '<button type="button" id="pf-del" style="border:2px solid #f2b8b8;background:none;color:var(--red);border-radius:10px;padding:8px;font-weight:900">🗑 Padam gambar</button>' : ""}</div></div>
+      <small id="pf-msg" style="font-weight:800">Gambar mesti nampak muka anda dengan jelas. Sistem semak muka dulu.</small>
       <div><label for="pf-motor">Jenis motor</label><input id="pf-motor" maxlength="40" placeholder="Contoh: Honda Wave 125 merah" value="${esc(p.motor || "")}"></div>
       <div><label for="pf-plat">No. plat motor</label><input id="pf-plat" maxlength="15" placeholder="Contoh: TAB 1234" style="text-transform:uppercase" value="${esc(p.plat || "")}"></div>
       <button class="save" type="button">💾 Simpan profil</button>
     </div></div>`;
   document.body.appendChild(w);
   w.querySelector("h3 button").onclick = () => w.remove();
+  let buang = false;
   w.querySelector("#pf-file").onchange = async e => {
     const f = e.target.files[0]; if(!f) return;
-    foto = await kecilSegi(f, 140).catch(() => null);
-    if(!foto){ alert("Gambar tak dapat dibaca. Cuba gambar lain."); return; }
+    const m = w.querySelector("#pf-msg"); m.style.color = "var(--navy)"; m.textContent = "🔍 Menyemak muka…";
+    const g = await kecilSegi(f, 140).catch(() => null);
+    e.target.value = "";
+    if(g === "tiada-muka"){ foto = null; m.style.color = "var(--red)"; m.textContent = "❌ Muka tak dikesan. Ambil gambar depan muka, terang, tanpa topi keledar / cermin mata gelap."; return; }
+    if(!g){ foto = null; m.style.color = "var(--red)"; m.textContent = "❌ Gambar tak dapat dibaca. Cuba lagi."; return; }
+    foto = g; buang = false; m.style.color = "var(--green)"; m.textContent = "✅ Muka dikesan. Tekan Simpan profil.";
     w.querySelector("#pf-img").innerHTML = `<img src="${foto}" alt="">`;
   };
+  w.querySelector("#pf-snap").onclick = async () => {
+    const g = await snapMuka();
+    if(!g) return;
+    const m = w.querySelector("#pf-msg");
+    foto = g; buang = false; m.style.color = "var(--green)"; m.textContent = "✅ Gambar muka diambil. Tekan Simpan profil.";
+    w.querySelector("#pf-img").innerHTML = `<img src="${foto}" alt="">`;
+  };
+  const del = w.querySelector("#pf-del");
+  if(del) del.onclick = () => { if(!confirm("Padam gambar profil? Anda kena letak gambar muka baru sebelum boleh ambil order.")) return; foto = null; buang = true; w.querySelector("#pf-img").innerHTML = '<div class="ph">🛵</div>'; del.remove(); };
   w.querySelector(".save").onclick = async () => {
     const motor = w.querySelector("#pf-motor").value.trim(), plat = w.querySelector("#pf-plat").value.trim().toUpperCase();
     if(!motor || !plat){ alert("Sila isi jenis motor dan no. plat"); return; }
+    if(!foto && (buang || !(PROFIL && PROFIL.foto))){ alert("Sila ambil gambar muka anda dulu"); return; }
     busy("Menyimpan profil…");
     try{
-      const out = await post({action: "profil", motor, plat, ...(foto ? {foto} : {})});
+      const out = await post({action: "profil", motor, plat, ...(foto ? {foto} : buang ? {buangfoto: "1"} : {})});
       if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
       PROFIL = out.profil; renderMini(); w.remove(); busy("✅ Profil disimpan"); setTimeout(() => busy(""), 1500);
     }catch(err){ busy(""); alert("Gagal: " + (err.message || "semak internet")); }
