@@ -13,7 +13,7 @@ const PINS = {
 };
 // Staf yang boleh buat kerja cop macam owner: terima cop order online & tambah cop terus.
 // Tulis nama staf sama macam dalam app (huruf besar/kecil tak kisah).
-const STAF_COP = ["TAB"];
+const STAF_COP = ["Tab"];
 const MAX_FAILS = 10;          // salah PIN berapa kali sebelum dikunci
 const LOCK_MINUTES = 10;
 const FOLDER_NAME = "Bukti Pembayaran GSB";
