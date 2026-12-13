@@ -101,10 +101,10 @@
 - Rating keseluruhan rider (LIVE 14 Dis 2026): owner nampak ⭐ purata keseluruhan setiap rider (Tetapan → Akaun rider & tab Rider), selain rating
   setiap order. Rider nampak rating keseluruhan dia sendiri sahaja di kad atas app GSB Rider.
 - Link dalam Tetapan boleh terus ditekan (LIVE 14 Dis 2026): link order online, link app staf dan link app rider dibuka terus bila ditekan.
-- Padam automatik gambar rider lebih 2 bulan (BELUM LIVE): gambar pick up & hantar (bukan resit bayaran) dipindah ke Tong Sampah Drive
+- Padam automatik gambar rider lebih 2 bulan (LIVE 14 Dis 2026, Apps Script versi 11): gambar pick up & hantar (bukan resit bayaran) dipindah ke Tong Sampah Drive
   bila order lebih 60 hari. Rekod order kekal, lajur gambar jadi "dipadam". Berjalan sendiri sekali sehari bila owner buka app
   (40 gambar setiap kali), atau Run padamGambarRider dalam editor untuk padam semua sekali gus.
-- Mesej notifikasi gagal dengan langkah ikut punca (BELUM LIVE): bila staf/owner/rider tekan benarkan notifikasi
+- Mesej notifikasi gagal dengan langkah ikut punca (LIVE 14 Dis 2026): bila staf/owner/rider tekan benarkan notifikasi
   tapi gagal, app tunjuk langkah betulkan (buka dalam Chrome bukan WhatsApp, buka sekatan site dalam Chrome,
   hidupkan notifikasi Chrome dalam tetapan telefon, iPhone guna Add to Home Screen).
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
