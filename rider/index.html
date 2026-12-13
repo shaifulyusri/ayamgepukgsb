@@ -163,12 +163,14 @@ let seenBaru = null;      // order baru yang dah dilihat (untuk bunyi)
 
 function busy(m){ $("#busy").textContent = m || ""; $("#busy").classList.toggle("hidden", !m); }
 function show(id){ ["login", "app"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id)); }
+// Id rawak telefon ini: kalau salah PIN banyak kali, hanya telefon ini dikunci (bukan semua orang)
+const DEV = localStorage.getItem("gsb_dev") || (() => { const d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("gsb_dev", d); return d; })();
 async function api(params){
-  const q = new URLSearchParams({pin: PIN, app: "rider", ...params});
+  const q = new URLSearchParams({pin: PIN, app: "rider", dev: DEV, ...params});
   return (await fetch(API_URL + "?" + q.toString())).json();
 }
 async function post(body){
-  return (await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pin: PIN, app: "rider", ...body})})).json();
+  return (await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pin: PIN, app: "rider", dev: DEV, ...body})})).json();
 }
 function authFail(out){
   if(out.error === "PIN salah" || out.error === "Ini bukan PIN rider" || /cubaan/.test(out.error || "")){

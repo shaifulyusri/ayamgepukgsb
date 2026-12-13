@@ -653,9 +653,24 @@ function confirmOrder(items, nama, telefon, ambil, cara, nota){
   });
 }
 // ===== Cara bayaran =====
-const BANK = { bank: "CIMB Bank", nama: "SINGGOH BETOR SINI ENTERPRISE", akaun: "8603921286" };   // isi maklumat akaun bank di sini
-if(!BANK.akaun){ $("#opt-bank").classList.add("hidden"); $("#bayar-note").innerHTML = "💳 Bayar dengan <b>DuitNow QR</b>"; }
-$("#bk-bank").textContent = BANK.bank; $("#bk-nama").textContent = BANK.nama; if(!BANK.nama) $("#bk-nama").parentElement.classList.add("hidden"); $("#bk-akaun").textContent = BANK.akaun;
+const BANK = { bank: "CIMB Bank", nama: "SINGGOH BETOR SINI ENTERPRISE", akaun: "8603921286" };   // nilai asal; owner boleh tukar dalam app Pesanan GSB
+function setBank(b){
+  if(b && b.akaun) Object.assign(BANK, {bank: b.bank || "", nama: b.nama || "", akaun: b.akaun});
+  $("#opt-bank").classList.toggle("hidden", !BANK.akaun);
+  if(!BANK.akaun) $("#bayar-note").innerHTML = "💳 Bayar dengan <b>DuitNow QR</b>";
+  $("#bk-bank").textContent = BANK.bank; $("#bk-nama").textContent = BANK.nama; $("#bk-nama").parentElement.classList.toggle("hidden", !BANK.nama); $("#bk-akaun").textContent = BANK.akaun;
+}
+setBank(null);
+// DuitNow QR kedai: owner boleh tukar gambar dalam app (disimpan dalam telefon customer ikut versi)
+function qrKedai(ver){
+  const img = $("#pay-qr img"), a = $("#pay-qr a");
+  const pakai = src => { img.src = src; a.href = src; };
+  let c = null; try{ c = JSON.parse(localStorage.getItem("gsb_qr") || "null"); }catch(e){}
+  if(!ver){ if(c) localStorage.removeItem("gsb_qr"); return; }
+  if(c && c.v === ver && c.img){ pakai(c.img); return; }
+  fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"qr"})})
+    .then(r => r.json()).then(b => { if(!b || !b.img) return; pakai(b.img); try{ localStorage.setItem("gsb_qr", JSON.stringify({v: ver, img: b.img})); }catch(e){} }).catch(() => {});
+}
 function payMethod(){
   const v = (document.querySelector('input[name="bayar"]:checked') || {}).value;
   return v === "qr" ? "DuitNow QR" : v === "bank" ? "Bank Transfer" : "";
@@ -706,6 +721,8 @@ if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;c
     $("#promo-box").classList.toggle("hidden", !(o && o.adaPromo));
     setHantar(!!(o && o.hantar));
     banner(o && o.bannerVer);
+    qrKedai(o && o.qrVer);
+    if(o && o.bankKedai) setBank(o.bankKedai);
     if(o && o.wa) setWa(o.wa);
     if(o && o.maps) setMaps(o.maps);
     if(o && o.notis){ $("#notis").textContent = "📢 🔥 " + String(o.notis).replace(/^[\s📢🔥]+/u, ""); $("#notis").classList.remove("hidden"); }
