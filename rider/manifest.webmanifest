@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "GSB Rider",
+  "short_name": "GSB Rider",
+  "description": "App rider penghantaran Gerai Singgoh Betor",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b3a82",
+  "theme_color": "#0b3a82",
+  "icons": [
+    {"src": "icon-any-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-any-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

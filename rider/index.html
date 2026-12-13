@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>GSB Rider</title>
+<meta name="theme-color" content="#0b3a82">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-any-192.png">
+<link rel="apple-touch-icon" href="icon-any-192.png">
+<link rel="stylesheet" href="../lib/leaflet/leaflet.css">
+<style>
+  :root{--blue:#1565c0;--navy:#0b3a82;--deep:#072a60;--sky:#90caf9;--gold:#f5b700;--cream:#fff8ea;--green:#1e8e3e;--red:#c62828}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef3fb;color:#10223f;line-height:1.35;padding-bottom:40px}
+  .hidden{display:none!important}
+  button{font:inherit;cursor:pointer}
+  header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;position:sticky;top:0;z-index:5;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+  header .row{display:flex;align-items:center;gap:10px;max-width:640px;margin:auto}
+  header img{width:46px;height:46px;border-radius:12px}
+  header h1{flex:1;font-size:1.2rem;font-weight:900;line-height:1.1}
+  header h1 small{display:block;font-size:.8rem;font-weight:600;opacity:.9}
+  header button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 10px;font-weight:800}
+  .wrap{max-width:640px;margin:auto;padding:0 12px}
+  /* Login */
+  #login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--navy),var(--blue));color:#fff;text-align:center}
+  #login img{width:120px;border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #login h1{margin:16px 0 4px;font-size:1.8rem;font-weight:900}
+  #login input{margin-top:18px;width:100%;max-width:300px;padding:15px;border-radius:14px;border:0;font-size:1.4rem;text-align:center;letter-spacing:6px}
+  #login button{margin-top:12px;width:100%;max-width:300px;padding:15px;border-radius:14px;border:0;background:var(--gold);color:#3a2600;font-weight:900;font-size:1.1rem}
+  #lerr{margin-top:10px;font-weight:800;color:#ffe08a;min-height:1.2em}
+  /* Ringkasan */
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+  .sum div{background:#fff;border-radius:14px;padding:10px;text-align:center;box-shadow:0 2px 8px rgba(11,58,130,.1)}
+  .sum b{display:block;font-size:1.4rem;color:var(--navy)}
+  .sum small{font-size:.75rem;opacity:.8;font-weight:700}
+  .tabs{display:flex;gap:6px;margin:4px 0 10px;position:sticky;top:72px;z-index:4;background:#eef3fb;padding:6px 0}
+  .tabs button{flex:1;padding:11px 4px;border-radius:12px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:900;font-size:.92rem}
+  .tabs button.on{background:var(--blue);color:#fff}
+  .tabs em{font-style:normal;display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:.78rem}
+  .tabs em:empty{display:none}
+  .note{background:#fff3cd;border:1px solid #f0c36d;border-radius:12px;padding:10px 12px;font-size:.85rem;margin:8px 0}
+  .card{background:#fff;border-radius:16px;margin-bottom:12px;box-shadow:0 3px 12px rgba(11,58,130,.12);overflow:hidden;border-left:6px solid var(--sky)}
+  .card.siap{border-left-color:var(--green)} .card.hantar{border-left-color:var(--gold)}
+  .card .top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f4f8ff;border-bottom:1px solid #e3ebf7}
+  .card .top .no{font-weight:900;font-size:1.05rem}
+  .card .top{flex-wrap:wrap}
+  .card .top .seq{white-space:nowrap;background:var(--navy);color:#fff;border-radius:999px;padding:2px 9px;font-weight:900;font-size:.8rem}
+  .card .top .km{margin-left:auto;font-weight:900;color:var(--blue)}
+  .card .bd{padding:10px 12px;display:grid;gap:6px}
+  .card .cust b{font-size:1.05rem}
+  .card .tel{color:var(--blue);font-weight:800;text-decoration:none}
+  .card .alamat{background:#f6f9ff;border-radius:10px;padding:8px 10px;font-size:.95rem}
+  .card .items{font-size:.92rem}
+  .card .items div{display:flex;gap:6px}
+  .card .items span.q{font-weight:900;color:var(--navy);min-width:26px}
+  .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:900}
+  .chip.siap{background:#d8f5df;color:#11652b} .chip.masak{background:#ffe9cc;color:#8a4b00} .chip.rs{background:#dbe9ff;color:var(--navy)} .chip.lain{background:#eee;color:#444}
+  .acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+  .acts button,.acts a{flex:1 1 calc(50% - 6px);padding:12px 8px;border-radius:12px;border:0;font-weight:900;text-align:center;text-decoration:none;font-size:.95rem}
+  .acts .big{flex-basis:100%;font-size:1.05rem;padding:14px}
+  .b-ambil{background:var(--gold);color:#3a2600}
+  .b-pick{background:var(--blue);color:#fff}
+  .b-hantar{background:#f57c00;color:#fff}
+  .b-selesai{background:var(--green);color:#fff}
+  .b-lain{background:#e8eef8;color:var(--navy)}
+  .b-waze{background:#33ccff;color:#06283d}
+  .b-gmaps{background:#fff;color:#1a73e8;border:2px solid #1a73e8!important}
+  .b-lepas{background:none;color:var(--red);border:2px solid #f2b8b8!important}
+  .empty{text-align:center;padding:30px 12px;opacity:.75;font-weight:700}
+  .upd{text-align:center;font-size:.8rem;opacity:.7;margin-top:8px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .modal .box{background:#fff;width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px}
+  .modal h3{display:flex;justify-content:space-between;align-items:center;color:var(--navy);margin-bottom:8px}
+  .modal h3 button{border:2px solid var(--navy);background:none;border-radius:10px;padding:6px 12px;font-weight:900;color:var(--navy)}
+  #peta{height:62vh;border-radius:12px}
+  .gsb-pin{background:none;border:0}
+  .prof{display:grid;gap:10px}
+  .prof label{font-weight:800;font-size:.9rem}
+  .prof input{width:100%;padding:12px;border-radius:10px;border:2px solid #c9d8ef;font-size:1rem}
+  .prof .ft{display:flex;align-items:center;gap:12px}
+  .prof .ft img,.prof .ft .ph{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#dbe9ff;display:flex;align-items:center;justify-content:center;font-size:2.4rem;border:3px solid var(--blue)}
+  .prof .pick{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--blue);color:#fff;font-weight:900}
+  .prof .pick input{display:none}
+  .prof .save{padding:14px;border-radius:12px;border:0;background:var(--gold);color:#3a2600;font-weight:900;font-size:1.05rem}
+  .busy{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:900;z-index:60;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .mini-r{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:12px;box-shadow:0 2px 8px rgba(11,58,130,.1)}
+  .mini-r img,.mini-r .ph{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#dbe9ff;display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+  .mini-r div{flex:1}
+  .mini-r small{display:block;opacity:.8}
+  .mini-r .plat{background:#111;color:#fff;font-weight:900;letter-spacing:1px;padding:2px 8px;border-radius:6px;font-size:.85rem}
+  .gps-st{font-size:.8rem;font-weight:800;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <img src="icon-any-512.png" alt="GSB Rider">
+  <h1>GSB Rider</h1>
+  <p>Gerai Singgoh Betor · Penghantaran</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN rider" aria-label="PIN rider">
+  <button id="masuk" type="button">Masuk</button>
+  <div id="lerr" role="alert"></div>
+</div>
+
+<div id="app" class="hidden">
+  <header><div class="row">
+    <img src="icon-any-192.png" alt="">
+    <h1>GSB Rider<small id="who"></small></h1>
+    <button id="profbtn" type="button">👤 Profil</button>
+    <button id="refresh" type="button" aria-label="Muat semula">↻</button>
+    <button id="logout" type="button">Keluar</button>
+  </div></header>
+  <div class="wrap">
+    <div class="mini-r" id="mini"></div>
+    <div class="sum">
+      <div><b id="n-baru">0</b><small>Order baru</small></div>
+      <div><b id="n-saya">0</b><small>Order saya (had 5)</small></div>
+      <div><b id="n-trip">0</b><small>Trip hari ini</small></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button data-t="baru" class="on">🆕 Baru<em id="e-baru"></em></button>
+      <button data-t="saya">🛵 Saya<em id="e-saya"></em></button>
+      <button data-t="selesai">✅ Selesai</button>
+    </div>
+    <div id="petaBtnBox"></div>
+    <div id="list"></div>
+    <div class="note" style="background:#d8f5df;border-color:#7ccf92">🟢 Anda <b>online</b> selagi app ini dibuka. Customer boleh pilih Hantar bila ada rider online.</div>
+    <div class="note" id="bgnote">📍 Lokasi anda dihantar kepada customer semasa ada order. <b>Biarkan app ini terbuka di skrin</b>. Kalau app ditutup atau skrin dikunci, lokasi berhenti dikemas kini.</div>
+    <div class="gps-st" id="gps-st"></div>
+    <div class="upd" id="upd"></div>
+  </div>
+</div>
+
+<input type="file" id="cam" accept="image/*" capture="environment" class="hidden">
+<div id="busy" class="busy hidden" role="status"></div>
+
+<script src="../config.js"></script>
+<script src="../lib/leaflet/leaflet.js"></script>
+<script src="../kawasan.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rm = n => "RM" + Number(n || 0).toLocaleString("ms-MY", {maximumFractionDigits: 2});
+let PIN = localStorage.getItem("gsb_rider_pin") || "", USER = "", PROFIL = null, ORDERS = [], TAB = "baru", timer = null;
+let ME = null;            // {lat, lng} lokasi rider
+let seenBaru = null;      // order baru yang dah dilihat (untuk bunyi)
+
+function busy(m){ $("#busy").textContent = m || ""; $("#busy").classList.toggle("hidden", !m); }
+function show(id){ ["login", "app"].forEach(x => $("#" + x).classList.toggle("hidden", x !== id)); }
+async function api(params){
+  const q = new URLSearchParams({pin: PIN, app: "rider", ...params});
+  return (await fetch(API_URL + "?" + q.toString())).json();
+}
+async function post(body){
+  return (await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pin: PIN, app: "rider", ...body})})).json();
+}
+function authFail(out){
+  if(out.error === "PIN salah" || out.error === "Ini bukan PIN rider" || /cubaan/.test(out.error || "")){
+    localStorage.removeItem("gsb_rider_pin"); PIN = ""; clearInterval(timer); show("login"); $("#lerr").textContent = out.error; return true;
+  }
+  return false;
+}
+
+// ===== Bunyi order baru =====
+let AC = null;
+document.addEventListener("pointerdown", () => { try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === "suspended") AC.resume(); }catch(e){} }, {passive: true});
+function ding(){
+  try{
+    if(!AC) return;
+    [0, .22, .44].forEach((t, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.frequency.value = [880, 1175, 1568][i]; o.type = "sine";
+      g.gain.setValueAtTime(.0001, AC.currentTime + t); g.gain.exponentialRampToValueAtTime(.5, AC.currentTime + t + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + t + .2);
+      o.connect(g); g.connect(AC.destination); o.start(AC.currentTime + t); o.stop(AC.currentTime + t + .22);
+    });
+    if(navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }catch(e){}
+}
+
+// ===== Muat order =====
+async function load(){
+  $("#upd").textContent = "Memuatkan…";
+  try{
+    const out = await api({});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    USER = out.user; PROFIL = out.profil; ORDERS = out.orders || [];
+    $("#who").textContent = "👤 " + USER;
+    const baru = ORDERS.filter(o => !o.rider).map(o => o.no);
+    if(seenBaru && baru.some(n => !seenBaru.includes(n))) ding();
+    seenBaru = baru;
+    show("app"); render(); renderMini();
+    if(PROFIL && (!PROFIL.motor || !PROFIL.plat) && !sessionStorage.getItem("gsb_prof_ask")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
+    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY", {hour: "2-digit", minute: "2-digit"}) + " · auto setiap 30 saat";
+  }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Tekan ↻"; }
+}
+function renderMini(){
+  const p = PROFIL || {};
+  $("#mini").innerHTML = `${p.foto ? `<img src="${esc(p.foto)}" alt="">` : '<div class="ph">🛵</div>'}<div><b>${esc(USER)}</b><small>${p.motor ? "🏍️ " + esc(p.motor) : "Motor belum diisi"}</small></div>${p.plat ? `<span class="plat">${esc(p.plat)}</span>` : `<button class="b-ambil" style="border:0;border-radius:10px;padding:8px 10px;font-weight:900" onclick="openProfil()">Isi profil</button>`}`;
+}
+
+// ===== Jarak & susunan hantar (paling dekat dulu, dari lokasi semasa) =====
+function km(a, b){
+  if(!a || !b || !isFinite(a.lat) || !isFinite(b.lat)) return null;
+  const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+// Susun ikut laluan: dari lokasi rider, pergi ke rumah paling dekat, kemudian dari situ ke rumah paling dekat seterusnya, dan seterusnya
+function susunLaluan(list){
+  if(!ME) return list;
+  const baki = list.slice(), out = []; let dari = ME;
+  while(baki.length){
+    let best = 0, bd = Infinity;
+    baki.forEach((o, i) => { const d = km(dari, o); if(d != null && d < bd){ bd = d; best = i; } });
+    const o = baki.splice(best, 1)[0]; out.push(o); dari = o;
+  }
+  return out;
+}
+
+const mine = () => ORDERS.filter(o => o.mine && o.rs && o.rs !== "selesai");
+const RS = {ambil: "✋ Dah ambil (belum pick up)", pickup: "📦 Dah pick up", hantar: "🛵 Sedang menghantar", selesai: "✅ Selesai"};
+function render(){
+  const baru = ORDERS.filter(o => !o.rider && o.status !== "Batal").sort((a, b) => (km(ME, a) ?? 1e9) - (km(ME, b) ?? 1e9));
+  const saya = susunLaluan(mine());
+  const today = new Date().toDateString();
+  const selesai = ORDERS.filter(o => o.mine && o.rs === "selesai");
+  $("#n-baru").textContent = baru.length; $("#e-baru").textContent = baru.length || "";
+  $("#n-saya").textContent = saya.length + "/5"; $("#e-saya").textContent = saya.length || "";
+  $("#n-trip").textContent = selesai.length;
+  const list = TAB === "baru" ? baru : TAB === "saya" ? saya : selesai;
+  $("#petaBtnBox").innerHTML = TAB === "saya" && saya.length ? `<button class="b-pick" style="width:100%;border:0;border-radius:12px;padding:12px;font-weight:900;margin-bottom:10px" onclick="openPeta()">🗺️ Peta semua order saya</button>` : "";
+  if(!list.length){ $("#list").innerHTML = `<div class="empty">${TAB === "baru" ? "Tiada order baru untuk dihantar. 👍" : TAB === "saya" ? "Tiada order dalam tangan. Ambil order di tab Baru." : "Belum ada order selesai."}</div>`; return; }
+  $("#list").innerHTML = list.map((o, i) => card(o, TAB === "saya" && ME ? i + 1 : 0)).join("");
+}
+function card(o, seq){
+  const d = km(ME, o), n = esc(o.no);
+  const lok = isFinite(o.lat) ? `${o.lat},${o.lng}` : "";
+  const siap = o.siap ? '<span class="chip siap">✅ Order dah siap</span>' : o.dapur === "in_progress" ? '<span class="chip masak">🍳 Dapur sedang buat</span>' : '<span class="chip masak">⏳ Belum siap</span>';
+  const masa = new Date(o.masa).toLocaleTimeString("ms-MY", {hour: "numeric", minute: "2-digit"});
+  const nota = String(o.nota || "").replace(/💳[^·]*·?\s*/, "").replace(/[\s·]+$/, "").trim();
+  let acts = "";
+  if(!o.rider) acts = `<button class="big b-ambil" data-act="ambil" data-no="${n}">✋ Ambil order ini</button>`;
+  else if(o.mine && o.rs === "ambil") acts = `<button class="big b-pick" data-act="pickup" data-no="${n}">📸 Pick up (ambil gambar makanan)</button><button class="b-lepas" data-act="lepas" data-no="${n}">↩ Lepaskan order</button>`;
+  else if(o.mine && o.rs === "pickup") acts = `<button class="big b-hantar" data-act="hantar" data-no="${n}">🛵 Sedang menghantar</button><button class="b-lepas" data-act="lepas" data-no="${n}">↩ Lepaskan order</button>`;
+  else if(o.mine && o.rs === "hantar") acts = `<button class="big b-selesai" data-act="selesai" data-no="${n}">📸 Selesai (ambil gambar bukti hantar)</button>`;
+  const nav = lok && o.rs !== "selesai" ? `<button class="b-lain" data-peta="${n}">🗺️ Peta</button><a class="b-waze" href="https://waze.com/ul?ll=${lok}&navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="b-gmaps" href="https://www.google.com/maps/dir/?api=1&destination=${lok}&travelmode=driving" target="_blank" rel="noopener">📍 Google Maps</a>` : "";
+  const tel = String(o.telefon || "").replace(/[^\d+]/g, ""), wa = tel.replace(/^0/, "60").replace(/^\+/, "");
+  const hubungi = o.mine && o.rs !== "selesai" && tel ? `<a class="b-lain" href="tel:${esc(tel)}">📞 Call</a><a class="b-lain" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : "";
+  return `<div class="card ${o.siap ? "siap" : ""} ${o.rs === "hantar" ? "hantar" : ""}">
+    <div class="top">${seq ? `<span class="seq">${seq === 1 ? "➡️ Hantar dulu" : "#" + seq}</span>` : ""}<span class="no">${n}</span><small>${masa}</small><span class="km">${d != null ? d.toFixed(1) + " km" : ""}</span></div>
+    <div class="bd">
+      <div>${siap} ${o.rs ? `<span class="chip rs">${RS[o.rs] || ""}</span>` : ""} ${o.rider && !o.mine ? `<span class="chip lain">Diambil ${esc(o.rider)}</span>` : ""}</div>
+      <div class="cust">👤 <b>${esc(o.nama)}</b> ${o.mine && tel ? `· <a class="tel" href="tel:${esc(tel)}">${esc(o.telefon)}</a>` : ""}</div>
+      <div class="alamat">🏠 ${esc(o.alamat)}</div>
+      <div class="items">${(o.items || []).map(i => `<div><span class="q">${esc(i.qty)}×</span><span>${esc(i.name)}</span></div>`).join("")}</div>
+      ${nota ? `<div style="font-size:.88rem">📝 ${esc(nota)}</div>` : ""}
+      <div style="font-size:.88rem;opacity:.85">💰 Jumlah ${rm(o.jumlah)} (dah dibayar online)</div>
+    </div>
+    <div class="acts">${acts}${nav}${hubungi}</div>
+  </div>`;
+}
+
+// ===== Butang =====
+let camFor = null;
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-act]");
+  if(t){
+    const no = t.dataset.no, act = t.dataset.act;
+    if(act === "pickup" || act === "selesai"){ camFor = {no, act}; $("#cam").value = ""; $("#cam").click(); return; }
+    if(act === "lepas" && !confirm("Lepaskan order " + no + "? Rider lain boleh ambil.")) return;
+    await setStatus(no, act);
+    return;
+  }
+  const p = e.target.closest("[data-peta]"); if(p){ openPeta(p.dataset.peta); return; }
+  const tb = e.target.closest(".tabs button"); if(tb){ TAB = tb.dataset.t; $$(".tabs button").forEach(x => x.classList.toggle("on", x === tb)); render(); }
+});
+async function setStatus(no, s, gambar){
+  busy(s === "ambil" ? "Mengambil order…" : gambar ? "Menghantar gambar…" : "Menyimpan…");
+  try{
+    const out = gambar ? await post({action: "rstatus", no, s, gambar}) : await api({action: "rstatus", no, s});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    const o = ORDERS.find(x => x.no === no);
+    if(o){ if(s === "lepas"){ o.rider = ""; o.rs = ""; o.mine = false; } else { o.rider = USER; o.rs = s; o.mine = true; } }
+    if(s === "ambil"){ TAB = "saya"; $$(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === "saya")); }
+    render(); kirimLokasi(true);
+    busy({ambil: "✅ Order diambil", pickup: "✅ Pick up direkod", hantar: "🛵 Customer nampak anda di peta", selesai: "🎉 Selesai! Terima kasih", lepas: "Order dilepaskan"}[s]);
+    setTimeout(() => busy(""), 1800);
+    load();
+  }catch(err){ busy(""); alert("Gagal: " + (err.message || "semak internet")); load(); }
+}
+// Gambar: dikecilkan dalam telefon sebelum dihantar (jimat data)
+async function kecil(file, maxSide, quality){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", quality);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function kecilSegi(file, side){        // gambar profil: segi empat kecil, < 8 KB
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas"); c.width = c.height = side;
+    c.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, side, side);
+    for(const q of [.75, .6, .45, .3]){ const d = c.toDataURL("image/jpeg", q); if(d.length <= 8400) return d; }
+    return null;
+  } finally { URL.revokeObjectURL(url); }
+}
+$("#cam").addEventListener("change", async e => {
+  const f = e.target.files[0], job = camFor; camFor = null;
+  if(!f || !job) return;
+  busy("Mengecilkan gambar…");
+  try{
+    const g = await kecil(f, 1000, .6);
+    await setStatus(job.no, job.act, g);
+  }catch(err){ busy(""); alert("Gambar tak dapat dibaca. Cuba lagi."); }
+});
+
+// ===== Peta =====
+function openPeta(no){
+  const list = no ? ORDERS.filter(o => o.no === no) : susunLaluan(mine());
+  const w = document.createElement("div"); w.className = "modal";
+  const o1 = list[0] || {}, lok = isFinite(o1.lat) ? `${o1.lat},${o1.lng}` : "";
+  w.innerHTML = `<div class="box"><h3><span>🗺️ ${no ? esc(no) : "Order saya (ikut susunan hantar)"}</span><button type="button">✕ Tutup</button></h3><div id="peta"></div>
+    ${no && lok ? `<div class="acts" style="padding:10px 0 0"><a class="b-waze" href="https://waze.com/ul?ll=${lok}&navigate=yes" target="_blank" rel="noopener">🚗 Buka Waze</a><a class="b-gmaps" href="https://www.google.com/maps/dir/?api=1&destination=${lok}&travelmode=driving" target="_blank" rel="noopener">📍 Buka Google Maps</a></div>` : ""}</div>`;
+  document.body.appendChild(w);
+  const tutup = () => { clearInterval(w.t); w.remove(); };
+  w.querySelector("h3 button").onclick = tutup;
+  const m = gsbPeta($("#peta"), o1.lat, o1.lng, 15), pts = [];
+  list.forEach((o, i) => { if(isFinite(o.lat)){ pts.push([o.lat, o.lng]); L.marker([o.lat, o.lng], {icon: gsbPin(no ? "🏠" : String(i + 1))}).addTo(m).bindPopup(`<b>${esc(o.nama)}</b><br>${esc(o.alamat)}`); } });
+  let mr = null;
+  const upd = () => { if(!ME) return; if(!mr) mr = L.marker([ME.lat, ME.lng], {icon: gsbPin("🛵", "#1565c0"), zIndexOffset: 500}).addTo(m); else mr.setLatLng([ME.lat, ME.lng]); };
+  upd(); if(ME) pts.push([ME.lat, ME.lng]);
+  if(pts.length > 1) m.fitBounds(L.latLngBounds(pts).pad(0.2)); else if(pts.length) m.setView(pts[0], 16);
+  if(!no && ME && list.length) L.polyline([[ME.lat, ME.lng]].concat(list.filter(o => isFinite(o.lat)).map(o => [o.lat, o.lng])), {color: "#1565c0", weight: 4, dashArray: "8 8"}).addTo(m);
+  w.t = setInterval(upd, 3000);
+  setTimeout(() => m.invalidateSize(), 80);
+}
+
+// ===== Profil (gambar, motor, no. plat) =====
+function openProfil(first){
+  const p = PROFIL || {}; let foto = null;
+  const w = document.createElement("div"); w.className = "modal";
+  w.innerHTML = `<div class="box"><h3><span>👤 Profil rider</span><button type="button">✕ Tutup</button></h3>
+    ${first ? '<p class="note">Sila isi profil dulu. Customer nampak gambar, nama, jenis motor dan no. plat anda (no. telefon anda tak ditunjuk).</p>' : ""}
+    <div class="prof">
+      <div class="ft"><span id="pf-img">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : '<div class="ph">🛵</div>'}</span>
+        <label class="pick">📷 Tukar gambar<input type="file" accept="image/*" id="pf-file"></label></div>
+      <div><label for="pf-motor">Jenis motor</label><input id="pf-motor" maxlength="40" placeholder="Contoh: Honda Wave 125 merah" value="${esc(p.motor || "")}"></div>
+      <div><label for="pf-plat">No. plat motor</label><input id="pf-plat" maxlength="15" placeholder="Contoh: TAB 1234" style="text-transform:uppercase" value="${esc(p.plat || "")}"></div>
+      <button class="save" type="button">💾 Simpan profil</button>
+    </div></div>`;
+  document.body.appendChild(w);
+  w.querySelector("h3 button").onclick = () => w.remove();
+  w.querySelector("#pf-file").onchange = async e => {
+    const f = e.target.files[0]; if(!f) return;
+    foto = await kecilSegi(f, 140).catch(() => null);
+    if(!foto){ alert("Gambar tak dapat dibaca. Cuba gambar lain."); return; }
+    w.querySelector("#pf-img").innerHTML = `<img src="${foto}" alt="">`;
+  };
+  w.querySelector(".save").onclick = async () => {
+    const motor = w.querySelector("#pf-motor").value.trim(), plat = w.querySelector("#pf-plat").value.trim().toUpperCase();
+    if(!motor || !plat){ alert("Sila isi jenis motor dan no. plat"); return; }
+    busy("Menyimpan profil…");
+    try{
+      const out = await post({action: "profil", motor, plat, ...(foto ? {foto} : {})});
+      if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+      PROFIL = out.profil; renderMini(); w.remove(); busy("✅ Profil disimpan"); setTimeout(() => busy(""), 1500);
+    }catch(err){ busy(""); alert("Gagal: " + (err.message || "semak internet")); }
+  };
+}
+
+// ===== GPS: hantar lokasi bila ada order dalam tangan =====
+let lastSend = 0, watchId = null;
+function kirimLokasi(force){
+  if(!ME || !mine().length) return;
+  if(!force && Date.now() - lastSend < 5000) return;
+  lastSend = Date.now();
+  api({action: "loc", lat: ME.lat, lng: ME.lng}).catch(() => {});
+}
+function mulaGps(){
+  if(!navigator.geolocation){ $("#gps-st").textContent = "⚠️ Telefon ini tak boleh beri lokasi."; return; }
+  if(watchId != null) return;
+  watchId = navigator.geolocation.watchPosition(p => {
+    const first = !ME; ME = {lat: p.coords.latitude, lng: p.coords.longitude};
+    $("#gps-st").textContent = "📡 GPS aktif" + (mine().length ? " · lokasi dihantar setiap 5 saat" : "");
+    if(first) render();
+    kirimLokasi(false);
+  }, err => { $("#gps-st").textContent = err.code === 1 ? "⚠️ Sila benarkan Lokasi (Location) untuk app ini." : "⚠️ GPS belum dapat lokasi."; },
+  {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
+}
+setInterval(() => kirimLokasi(false), 5000);
+// Susun semula order ikut lokasi semasa setiap 20 saat
+setInterval(() => { if(TAB === "saya" && !document.querySelector(".modal")) render(); }, 20000);
+
+// ===== Skrin sentiasa menyala semasa app dibuka =====
+let wl = null;
+async function wake(){ try{ if("wakeLock" in navigator && !document.hidden) wl = await navigator.wakeLock.request("screen"); }catch(e){} }
+document.addEventListener("visibilitychange", () => { if(!document.hidden){ wake(); load(); } });
+
+// ===== Login =====
+function start(){ show("app"); load(); mulaGps(); wake(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 30000); }
+$("#masuk").onclick = () => {
+  const p = $("#pin").value.trim();
+  if(!/^\d{6,}$/.test(p)){ $("#lerr").textContent = "PIN mesti 6 nombor atau lebih"; return; }
+  PIN = p; localStorage.setItem("gsb_rider_pin", p); $("#lerr").textContent = ""; start();
+};
+$("#pin").addEventListener("keydown", e => { if(e.key === "Enter") $("#masuk").click(); });
+$("#logout").onclick = () => { if(!confirm("Keluar dari GSB Rider? Anda akan jadi offline (customer tak boleh pilih Hantar jika tiada rider online).")) return; api({action: "offline"}).catch(() => {}); localStorage.removeItem("gsb_rider_pin"); PIN = ""; clearInterval(timer); show("login"); };
+$("#refresh").onclick = () => load();
+$("#profbtn").onclick = () => openProfil();
+if(PIN) start(); else show("login");
+if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

@@ -40,6 +40,19 @@
   Tak boleh batal cop, urus staf, Excel ahli atau Jualan. Live 14 Dis 2026 (Apps Script Version 5).
 - Senarai ahli & Excel ahli simpan SEMUA customer yang ada no. telefon (pangkalan data pelanggan), termasuk yang cop luput / tiada cop.
   Excel ada lajur Status: Aktif / Cop luput / Cop menunggu / Tiada cop. Live 14 Dis 2026.
+- Penghantaran + app GSB Rider (branch claude/gsb-rider, BELUM LIVE):
+  Laman order: pilih Ambil sendiri / Hantar. Hantar = caj tetap RM5 (CAJ_HANTAR), tiada minimum, kawasan Daerah Kuala Terengganu
+  (+~1.5 km: tepi pantai, Pulau Duyung, Seberang Takir; Kuala Nerus/Gong Badak & Marang disekat). Pin GPS + alamat penuh.
+  Pilihan Hantar hanya keluar bila suis "Penghantaran" owner BUKA dan ada sekurang-kurangnya 1 rider online (app GSB Rider dibuka, 3 minit).
+  Status customer (7 langkah): Terima bayaran → Terima order → Order sedang dibuat → Order dah siap → Rider dah pick up → Rider sedang menghantar → Selesai.
+  Kad rider untuk customer: gambar, nama, jenis motor, no. plat (TIADA no. telefon rider; butang hubungi kedai). Peta live lokasi rider.
+  "Rider sedang hantar order lain dulu" bila rider ada order lain sedang dihantar. Customer beri rating 1-5 bintang selepas selesai.
+  App GSB Rider (rider/, ikon latar biru): PIN rider sendiri, profil (gambar, motor, plat), auto 30 saat + bunyi order baru,
+  Ambil order (had 5 serentak), Pick up (wajib gambar), Sedang menghantar, Selesai (wajib gambar bukti). Gambar dikecilkan dalam telefon.
+  Susunan hantar: paling dekat dulu dari lokasi semasa, kemudian dari rumah itu ke rumah paling dekat seterusnya. Peta + Waze / Google Maps.
+  GPS dihantar setiap 5 saat bila ada order dalam tangan (berhenti bila app ditutup / skrin dikunci).
+  App Pesanan GSB (owner): suis Penghantaran, tab 🛵 Rider: peta live semua rider, order hantar + gambar pick up/hantar + rating,
+  trip & bayaran rider (RM5 setiap trip, BAYAR_TRIP) ikut hari/minggu/bulan, tambah/buang rider (nama + PIN).
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)

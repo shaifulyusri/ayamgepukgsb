@@ -178,6 +178,22 @@
   .acts .gift{background:#ff8fd0;color:#3d0627}
   .acts .undo{background:transparent;color:var(--cream);border:1px dashed rgba(255,255,255,.5)}
   .nav button{font-size:.82rem;padding:10px 4px}
+  /* ===== Rider & penghantaran ===== */
+  .hantarbtn{display:block;width:100%;margin:8px 0 0;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;font-size:1rem;color:#fff;background:#1565c0}
+  .hantarbtn.off{background:#555}
+  .hantarbtn small{display:block;font-weight:700;font-size:.78rem;opacity:.9}
+  .htag{display:inline-block;padding:3px 9px;border-radius:999px;background:#1565c0;color:#fff;font-weight:900;font-size:.78rem}
+  .alamat-h{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(21,101,192,.25);border:1px solid #90caf9;font-size:.88rem}
+  #rpeta{height:320px;border-radius:12px;border:2px solid var(--gold);margin-top:6px;background:#ddd}
+  .gsb-pin{background:none;border:0}
+  .rfoto{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#1565c0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;border:2px solid #90caf9}
+  .plat{display:inline-block;background:#111;color:#fff;font-weight:900;letter-spacing:1px;padding:1px 7px;border-radius:5px;font-size:.78rem;border:1px solid #fff}
+  .bukti2{display:flex;gap:8px;margin-top:6px}
+  .bukti2 figure{flex:1;margin:0;text-align:center;font-size:.75rem}
+  .bukti2 img{width:100%;height:120px;object-fit:cover;border-radius:8px;border:2px solid var(--gold);background:#fff;display:block;cursor:zoom-in}
+  .rnav{display:flex;gap:6px;margin:4px 0 8px;flex-wrap:wrap}
+  .rnav button{flex:1;border:2px solid var(--gold)!important;background:transparent!important;color:var(--red-deep)!important;border-radius:999px!important;padding:7px 8px!important;font-size:.82rem}
+  .rnav button.on{background:var(--gold)!important;color:var(--red-deep)!important}
   .club .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(245,183,0,.25);font-size:.9rem}
   .club .row:last-child{border-bottom:0}
   .club .row .w{flex:1;min-width:0}
@@ -403,6 +419,7 @@
   <div class="wrap">
     <div class="hero top1">
     <button id="shopbtn" class="shop unk hidden" type="button"></button>
+    <button id="hantarbtn" class="hantarbtn hidden" type="button"></button>
     <button id="tetapanbtn" class="setbtn hidden" type="button" aria-expanded="false">⚙️ Tetapan kedai <small>waktu · pengumuman · banner · WhatsApp · lokasi</small><i>›</i></button>
     <div id="tetapan" class="hidden">
     <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
@@ -416,6 +433,7 @@
       <button data-view="orders" class="on"><i>🧾</i>Pesanan</button>
       <button data-view="sales" class="owner-only hidden"><i>📊</i>Jualan</button>
       <button data-view="club" class="cop-only hidden"><i>👑</i>Club<span id="clubbadge" class="navbadge hidden"></span></button>
+      <button data-view="rider" class="owner-only hidden"><i>🛵</i>Rider</button>
       <button data-view="menu"><i>🍗</i>Menu</button>
     </div>
 
@@ -471,6 +489,9 @@
     <!-- ===== GSB Club (owner) ===== -->
     <section id="v-club" class="hidden club" style="margin-top:14px"></section>
 
+    <!-- ===== Rider (owner) ===== -->
+    <section id="v-rider" class="hidden club" style="margin-top:14px"></section>
+
     <!-- ===== Menu ===== -->
     <section id="v-menu" class="hidden" style="margin-top:14px"></section>
   </div>
@@ -484,6 +505,7 @@
 <div id="neworder" class="neworder hidden" role="alert"></div>
 
 <script src="config.js"></script>
+<script src="kawasan.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -526,6 +548,7 @@ function checkNew(list){
 }
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
+let HANTAR = null, RIDERS = [], CAJ_H = 5, RON = [];
 let POS = false, allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", WA_NO = "", MAPS = "", MENU = null, STAFF = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
@@ -892,11 +915,12 @@ async function load(){
     $("#stats").classList.toggle("two", !isOwner());
     JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || ""; WA_NO = out.wa || ""; MAPS = out.maps || "";
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
+    HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj || 5; RON = out.riderOnline || []; renderHantar();
     if(pickDate) await loadDay();
     await loadAll(false);
     checkCopLog();
     show("app"); render();
-    if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu();
+    if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu(); else if(view === "rider") loadRider();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
 }
@@ -946,14 +970,15 @@ function render(){
   if(!list.length){ $("#list").innerHTML = `<div class="empty">${q ? "Tiada order dijumpai untuk carian ini." : pickDate ? "Tiada order pada tarikh ini." : "Tiada pesanan."}</div>`; return; }
   $("#list").innerHTML = list.map(o => {
     const id = driveId(o);
-    const btns = statusButtons(o), tags = posTag(o) + stampBadge(o);
+    const btns = statusButtons(o), tags = hantarTag(o) + posTag(o) + stampBadge(o);
     return `<div class="order" data-s="${esc(o.status)}" data-open="${esc(o.no)}">
       <div class="top"><span class="no">#${esc(noPendek(o.no))}</span><span class="badge ${esc(o.status)}">${esc(o.status)}</span><span class="time">${esc(bila(o.masa))}</span></div>
       <div class="who"><div class="av">${isOffline(o) ? "🏪" : esc((String(o.nama || "?").trim()[0] || "?").toUpperCase())}</div><div class="wn"><b>${esc(o.nama)}</b>${o.telefon ? `<small>📞 ${esc(telTayang(o.telefon))}</small>` : ""}</div></div>
       ${tags ? `<div class="tags">${tags}</div>` : ""}
       <div class="body">
         <div class="main"><div class="items">${itemRows(o)}</div>
-          ${notaOf(o) ? `<div class="nota">📝 ${esc(notaOf(o))}</div>` : ""}</div>
+          ${notaOf(o) ? `<div class="nota">📝 ${esc(notaOf(o))}</div>` : ""}
+          ${o.cara === "Hantar" ? `<div class="alamat-h">🏠 ${esc(o.alamat)}</div>` : ""}</div>
         ${isOffline(o) ? "" : `<div class="proof">${id ? `<img alt="Bukti pembayaran ${esc(o.no)}" data-id="${esc(id)}">` : ""}<small>Bukti bayaran</small></div>`}
       </div>
       <div class="foot">${isOffline(o) ? '<div class="tot"></div>' : `<div class="tot"><small>JUMLAH</small>${rm2(o.jumlah)}</div>`}${btns ? `<div class="acts">${btns}</div>` : ""}</div>
@@ -1060,7 +1085,7 @@ function notifyCustomer(no, kind){
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
   }
   const msg = kind === "siap"
-    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\nSila ambil di Gerai Singgoh Betor. Terima kasih! 🙏`
+    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\n${o.cara === "Hantar" ? "🛵 Rider kami akan hantar ke alamat anda. Semak status & lokasi rider di laman order (👑 GSB Club & semak order saya)." : "Sila ambil di Gerai Singgoh Betor."} Terima kasih! 🙏`
     : `Salam ${o.nama}, berkenaan pesanan ${o.no} anda di Gerai Singgoh Betor:`;
   window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, "_blank");
 }
@@ -1077,6 +1102,7 @@ async function openDetail(no){
     ${o.telefon ? `<div class="items">📞 ${esc(o.telefon)}</div>` : ""}
     <div class="items">${esc(o.pesanan)}</div>
     ${o.nota ? `<div class="nota">📝 ${esc(o.nota)}</div>` : ""}
+    ${o.cara === "Hantar" ? hantarInfo(o) : ""}
     <div class="total">${rm(o.jumlah)}</div>
     ${stampCard(o)}
     ${!isOwner() && statusButtons(o, true) ? `<div class="acts">${statusButtons(o, true)}</div>` : ""}
@@ -1089,6 +1115,7 @@ async function openDetail(no){
     ${isOffline(o) ? "" : id ? `<img class="big" id="dimg" alt="Bukti pembayaran ${esc(o.no)}">` : `<div class="empty">Tiada gambar bukti</div>`}
     <button class="close" id="dclose">Tutup ✕</button>`;
   $("#detail").classList.remove("hidden");
+  $$("#dbox img[data-bukti]").forEach(async el => { const src = await getImg(el.dataset.bukti); if(src) el.src = src; else el.alt = "Gagal muat"; });
   if(id && !isOffline(o)){ const src = await getImg(id); if($("#dimg")) { if(src) $("#dimg").src = src; else $("#dimg").alt = "Gagal muat gambar"; } }
 }
 function closeDetail(){ $("#detail").classList.add("hidden"); }
@@ -1629,6 +1656,176 @@ async function saveMenu(){
 }
 
 // ====================== PERISTIWA ======================
+
+// ====================== PENGHANTARAN & RIDER ======================
+const RS_L = {ambil: "✋ Rider dah ambil", pickup: "📦 Dah pick up", hantar: "🛵 Sedang menghantar", selesai: "✅ Dah dihantar"};
+const hantarTag = o => o.cara === "Hantar" ? `<span class="htag">🛵 Hantar${o.rider ? " · " + esc(o.rider) : ""}${o.rs ? " · " + (RS_L[o.rs] || esc(o.rs)) : " · menunggu rider"}</span>` : "";
+function hantarInfo(o){
+  const lok = String(o.lok || "");
+  return `<div class="alamat-h">🛵 <b>Hantar</b> · caj RM${CAJ_H} termasuk<br>🏠 ${esc(o.alamat)}
+    ${lok ? `<br><a href="https://www.google.com/maps?q=${esc(lok)}" target="_blank" rel="noopener" style="color:#90caf9;font-weight:900">📍 Lihat pin lokasi customer</a>` : ""}
+    <br>👤 Rider: <b>${o.rider ? esc(o.rider) : "belum ada"}</b>${o.rs ? " · " + (RS_L[o.rs] || "") : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}</div>
+    ${o.fotoPickup || o.fotoHantar ? `<div class="bukti2">${o.fotoPickup ? `<figure><img data-bukti="${esc(o.fotoPickup)}" alt="Gambar pick up">📦 Pick up</figure>` : ""}${o.fotoHantar ? `<figure><img data-bukti="${esc(o.fotoHantar)}" alt="Gambar bukti hantar">🏠 Bukti hantar</figure>` : ""}</div>` : ""}`;
+}
+function renderHantar(){
+  const b = $("#hantarbtn");
+  if(!isOwner() || HANTAR === null){ b.classList.add("hidden"); return; }
+  b.classList.remove("hidden"); b.classList.toggle("off", !HANTAR);
+  b.innerHTML = `🛵 Penghantaran ${HANTAR ? "BUKA" : "TUTUP"}<small>${!HANTAR ? "Pilihan Hantar disorok di laman order · tekan untuk buka"
+    : RON.length ? RON.length + " rider online · customer boleh pilih Hantar (RM" + CAJ_H + ") · tekan untuk tutup"
+    : "⚠️ Tiada rider online, jadi Hantar disorok dulu · tekan untuk tutup"}</small>`;
+}
+async function toggleHantar(){
+  if(!isOwner() || HANTAR === null) return;
+  if(!confirm(HANTAR ? "TUTUP penghantaran? Pilihan Hantar akan hilang dari laman order." : "BUKA penghantaran? Customer boleh pilih Hantar (RM" + CAJ_H + ", dalam Kuala Terengganu).")) return;
+  try{
+    const out = await api({action: "sethantar", on: HANTAR ? "0" : "1"});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    HANTAR = out.hantar; RON = out.riderOnline || RON; renderHantar(); if(view === "rider") renderRider();
+  }catch(e){ alert("Gagal: " + (e.message || "semak internet")); }
+}
+// ----- Tab Rider -----
+let RP = null, RT = null, rTimer = null, rTempoh = "hari", rPeta = null, rLayer = null, rFit = false;
+function tempohRider(){
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const day = 86400000, t0 = d.getTime();
+  if(rTempoh === "semalam") return [t0 - day, t0, "Semalam"];
+  if(rTempoh === "minggu"){ const w = (d.getDay() + 6) % 7; return [t0 - w * day, t0 + day, "Minggu ini"]; }
+  if(rTempoh === "bulan") return [new Date(d.getFullYear(), d.getMonth(), 1).getTime(), t0 + day, "Bulan ini"];
+  return [t0, t0 + day, "Hari ini"];
+}
+function riderStop(){ clearInterval(rTimer); rTimer = null; }
+async function loadRider(first){
+  if(!isOwner()) return;
+  try{ await loadLeafletAdmin(); }catch(e){}
+  if(first){ rFit = false; riderStop(); rTimer = setInterval(() => { if(!document.hidden && view === "rider") loadPeta(); }, 10000); if(!RP) renderRider(); }
+  const [from, to] = tempohRider();
+  try{
+    const [a, b] = await Promise.all([api({action: "riderpeta"}), api({action: "ridertrip", from, to})]);
+    if(!a.ok || !b.ok){ const o = !a.ok ? a : b; if(authFail(o)) return; throw new Error(o.error); }
+    RP = a.riders || []; RT = b;
+  }catch(e){ if(!RP){ $("#v-rider").innerHTML = `<div class="card"><h3>🛵 Rider</h3><p>Tak dapat muat. ${/tidak sah|action/i.test(e.message || "") ? "Perlu kemas kini Apps Script dulu." : "Semak internet dan tekan ↻."}</p></div>`; return; } }
+  renderRider();
+}
+async function loadPeta(){
+  try{ const a = await api({action: "riderpeta"}); if(a.ok){ RP = a.riders || []; drawPeta(); } }catch(e){}
+}
+function renderRider(){
+  const el = $("#v-rider"), [, , label] = tempohRider();
+  const link = new URL("rider/", location.href).href;
+  const T = RT || {rider: [], order: [], bayar: 5};
+  const jum = T.rider.reduce((s, r) => s + r.trip, 0);
+  el.innerHTML = `
+    <p style="margin:0 0 10px;font-weight:800;font-size:.9rem">🟢 ${(RP || []).filter(r => r.online).length} rider online${HANTAR && !(RP || []).some(r => r.online) ? " · pilihan Hantar disorok sampai ada rider buka app GSB Rider" : ""}${!HANTAR ? " · Penghantaran TUTUP (tekan butang biru di atas untuk buka)" : ""}</p>
+    <div class="card"><h3>🗺️ Rider sekarang</h3>
+      <div id="rpeta"></div>
+      <div id="rlist" style="margin-top:6px"></div>
+      <small style="opacity:.75">Peta dikemas kini setiap 10 saat. Lokasi rider hanya ada bila app GSB Rider dibuka.</small>
+    </div>
+    <div class="card"><h3>📦 Order hantar · ${label}</h3>
+      <div class="rnav">${[["hari","Hari ini"],["semalam","Semalam"],["minggu","Minggu ini"],["bulan","Bulan ini"]].map(([k, l]) => `<button data-rtempoh="${k}" class="${rTempoh === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      ${T.order.length ? T.order.map(o => `<div class="row" data-ropen="${esc(o.no)}"><div class="w"><b>${esc(o.nama)}</b> <small>· ${esc(o.no)} · ${esc(fmtTime(o.masa))}</small><br>
+          <small>🏠 ${esc(o.alamat)}</small><br>
+          <small>${o.rider ? "👤 " + esc(o.rider) + " · " : "⏳ Belum ada rider · "}${o.rs ? (RS_L[o.rs] || esc(o.rs)) : ""}${o.masaRider ? " · " + esc(fmtTime(o.masaRider)) : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}${o.fotoPickup ? " · 📦📷" : ""}${o.fotoHantar ? " · 🏠📷" : ""}</small></div>
+          <button data-ropen="${esc(o.no)}">Lihat</button></div>`).join("") : `<p style="opacity:.8">Tiada order hantar.</p>`}
+    </div>
+    <div class="card"><h3>💰 Trip & bayaran rider · ${label}</h3>
+      ${T.rider.length ? `<table><thead><tr><th>Rider</th><th class="r">Trip</th><th class="r">Bayaran</th><th class="r">Rating</th></tr></thead><tbody>
+        ${T.rider.map(r => `<tr><td>${esc(r.name)}</td><td class="r">${r.trip}</td><td class="r">${rm(r.bayar)}</td><td class="r">${r.nRating ? "⭐ " + r.rating + ` <small>(${r.nRating})</small>` : "-"}</td></tr>`).join("")}
+        <tr class="sum"><td>Jumlah</td><td class="r">${jum}</td><td class="r">${rm(jum * (T.bayar || 5))}</td><td></td></tr></tbody></table>
+        <small style="opacity:.75">1 trip = 1 order selesai dihantar · RM${T.bayar || 5} setiap trip</small>` : `<p style="opacity:.8">Belum ada rider.</p>`}
+    </div>
+    <div class="card"><h3>👥 Akaun rider</h3>
+      <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap rider ada nama & PIN sendiri. Rider isi gambar, jenis motor dan no. plat sendiri dalam app GSB Rider.</p>
+      ${RIDERS.length ? RIDERS.map(r => { const p = (RP || []).find(x => x.name === r.name) || {};
+        return `<div class="row">${p.foto ? `<img class="rfoto" src="${esc(p.foto)}" alt="">` : '<div class="rfoto">🛵</div>'}<div class="w"><b>${esc(r.name)}</b><br><small>${r.motor ? "🏍️ " + esc(r.motor) : "Profil belum diisi"}</small> ${r.plat ? `<span class="plat">${esc(r.plat)}</span>` : ""}</div><button class="del" data-delrider="${esc(r.name)}">🗑 Buang</button></div>`; }).join("") : `<p style="opacity:.8">Belum ada rider.</p>`}
+      <input id="rd-name" placeholder="Nama rider baru" maxlength="20" autocomplete="off">
+      <input id="rd-pin" placeholder="PIN rider (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
+      <button class="bigbtn" style="margin-top:8px" data-addrider="1">➕ Tambah rider</button>
+      <p style="font-size:.85rem;margin-top:4px">📲 Link app GSB Rider untuk rider:<br><b style="word-break:break-all">${esc(link)}</b></p>
+      <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ridershare="1">📤 Kongsi link app GSB Rider</button>
+    </div>`;
+  rPeta = null; drawPeta();
+}
+function drawPeta(){
+  const box = $("#rpeta"); if(!box || !window.L) return;
+  if(!rPeta || !box.contains(rPeta.getContainer().firstChild)){ rPeta = gsbPeta(box, 5.3302, 103.1408, 12); rLayer = L.layerGroup().addTo(rPeta); rFit = false; }
+  rLayer.clearLayers();
+  const pts = [], warna = ["#1565c0", "#6a1b9a", "#00838f", "#2e7d32", "#ef6c00"];
+  (RP || []).forEach((r, i) => {
+    const c = warna[i % warna.length];
+    if(r.loc){
+      pts.push([r.loc.lat, r.loc.lng]);
+      const lama = Math.round((Date.now() - r.loc.t) / 60000);
+      L.marker([r.loc.lat, r.loc.lng], {icon: gsbPin("🛵", c), zIndexOffset: 500}).addTo(rLayer)
+        .bindPopup(`<b>${esc(r.name)}</b>${r.plat ? " · " + esc(r.plat) : ""}<br>${r.order.length} order dalam tangan<br><small>${lama < 1 ? "baru tadi" : lama + " min lalu"}</small>`);
+    }
+    r.order.forEach(o => {
+      if(!isFinite(o.lat)) return;
+      pts.push([o.lat, o.lng]);
+      L.marker([o.lat, o.lng], {icon: gsbPin("🏠", c)}).addTo(rLayer).bindPopup(`<b>${esc(o.nama)}</b> · ${esc(o.no)}<br>${esc(o.alamat)}<br>👤 ${esc(r.name)} · ${RS_L[o.rs] || ""}`);
+      if(r.loc && o.rs === "hantar") L.polyline([[r.loc.lat, r.loc.lng], [o.lat, o.lng]], {color: c, weight: 3, dashArray: "6 8"}).addTo(rLayer);
+    });
+  });
+  const fit = !rFit && pts.length; if(fit) rFit = true;
+  const m = rPeta;
+  setTimeout(() => { m.invalidateSize(); if(fit){ if(pts.length > 1) m.fitBounds(L.latLngBounds(pts).pad(0.25)); else m.setView(pts[0], 15); } }, 80);
+  const rl = $("#rlist");
+  if(rl) rl.innerHTML = (RP || []).length ? RP.map(r => {
+    const lama = r.loc ? Math.round((Date.now() - r.loc.t) / 60000) : null;
+    return `<div class="row">${r.foto ? `<img class="rfoto" src="${esc(r.foto)}" alt="">` : '<div class="rfoto">🛵</div>'}<div class="w"><b>${esc(r.name)}</b> ${r.plat ? `<span class="plat">${esc(r.plat)}</span>` : ""}<br>
+      <small>${r.order.length ? r.order.map(o => `${RS_L[o.rs] || ""} → ${esc(o.nama)}`).join("<br>") : "Tiada order"}</small><br>
+      <small>${r.online ? "🟢 Online" : "⚪ Offline"} · ${lama === null ? "📡 Lokasi tiada" : lama < 1 ? "📡 Lokasi baru tadi" : `📡 Lokasi ${lama} min lalu`}</small></div></div>`; }).join("")
+    : `<p style="opacity:.8">Belum ada rider. Tambah rider di bawah.</p>`;
+}
+async function loadLeafletAdmin(){
+  if(window.L) return;
+  await new Promise((ok, no) => {
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "lib/leaflet/leaflet.css"; document.head.appendChild(c);
+    const s = document.createElement("script"); s.src = "lib/leaflet/leaflet.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+  });
+}
+function riderClick(t){
+  const b = t.closest("button");
+  const op = t.closest("[data-ropen]");
+  if(op){
+    const no = op.dataset.ropen, x = (RT && RT.order || []).find(o => o.no === no);
+    if(!findOrder(no) && x) orders.push(Object.assign({nama: x.nama, masa: x.masa, status: "", pesanan: "", jumlah: 0, cara: "Hantar"}, x));
+    openDetail(no); return true;
+  }
+  if(!b) return false;
+  if(b.dataset.hantar){ toggleHantar(); return true; }
+  if(b.dataset.rtempoh){ rTempoh = b.dataset.rtempoh; loadRider(); return true; }
+  if(b.dataset.addrider){ addRider(); return true; }
+  if(b.dataset.delrider){ delRider(b.dataset.delrider); return true; }
+  if(b.dataset.ridershare){
+    const link = new URL("rider/", location.href).href, txt = "📲 App GSB Rider (Gerai Singgoh Betor)\n" + link + "\n\nBuka link, tekan ⋮ → Add to Home screen / Install app. Login guna PIN rider anda.";
+    if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+    return true;
+  }
+  return false;
+}
+async function addRider(){
+  const name = $("#rd-name").value.trim(), np = $("#rd-pin").value.trim();
+  if(!name){ alert("Isi nama rider"); return; }
+  if(!/^\d{6,}$/.test(np)){ alert("PIN mesti 6 nombor atau lebih"); return; }
+  busy("Menyimpan…");
+  try{
+    const out = await api({action: "addrider", name, newpin: np});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    RIDERS = out.riders; await loadRider(); alert(`✅ Rider "${name}" ditambah. Beri PIN kepada dia secara peribadi, bersama link app GSB Rider.`);
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+  busy("");
+}
+async function delRider(name){
+  if(!(await ownerCheck(`Buang rider "${name}"?\n\nPIN dia tak boleh digunakan lagi. Rekod trip lama kekal.`))) return;
+  try{
+    const out = await api({action: "delrider", name});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    RIDERS = out.riders; loadRider();
+  }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
+}
+
 function setView(v){
   view = v; $("#app").classList.toggle("v-orders", v === "orders");
   $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
@@ -1636,6 +1833,8 @@ function setView(v){
   $("#v-sales").classList.toggle("hidden", v !== "sales");
   $("#v-club").classList.toggle("hidden", v !== "club");
   $("#v-menu").classList.toggle("hidden", v !== "menu");
+  $("#v-rider").classList.toggle("hidden", v !== "rider");
+  if(v === "rider") loadRider(true); else riderStop();
   if(v === "sales") loadReport();
   if(v === "club"){ renderClub(); loadAll(true).then(() => { if(view === "club") renderClub(); }); }
   if(v === "menu"){ menuDirty = false; renderMenu(); }
@@ -1656,6 +1855,7 @@ document.addEventListener("click", e => {
   const wc = t.closest("button[data-wachat]"); if(wc){ const m = memberList().find(x => x.key === wc.dataset.wachat); const n = m && waNumber(m.telefon); if(n) window.open(`https://wa.me/${n}?text=${encodeURIComponent(`Salam ${m.nama} 👋\n\n👑 Kad GSB Club anda (${TIERS[m.tier].nama}): *${m.cur}/${CARD} cop*.` + (m.belum ? `\n🎁 Anda ada *${m.belum} set PERCUMA* belum ditebus. Pilih Set A, Set B atau Nasi Ayam Penyet!` : ` Lagi ${CARD - m.cur} set untuk 1 set PERCUMA!`) + (m.luputAt ? `\n⏰ Cop anda akan *luput pada ${fmtD(m.luputAt)}*. Datang beli sebelum tarikh tu untuk kekalkan cop! 🍗` : ""))}`, "_blank"); return; }
   const ac = t.closest("button[data-addcopfor]"); if(ac){ const m = memberList().find(x => x.key === ac.dataset.addcopfor); closeDetail(); addCop(m); return; }
   if(t.closest("#v-club") && clubClick(t)) return;
+  if(t.closest("#v-rider") && riderClick(t)) return;
   if(t.closest("#v-menu") && menuClick(t)) return;
   const del = t.closest("button[data-del]"); if(del){ deleteOrder(del.dataset.del); return; }
   const dl = t.closest("button[data-dl]"); if(dl){ downloadProof(dl.dataset.dl); return; }
@@ -1686,6 +1886,7 @@ $("#tetapanbtn").onclick = () => {
   $("#tetapanbtn").classList.toggle("on", open); $("#tetapanbtn").setAttribute("aria-expanded", String(open));
 };
 $("#mapsbtn").onclick = () => { if(isOwner()) openMaps(); };
+$("#hantarbtn").onclick = () => toggleHantar();
 $("#wabtn").onclick = () => { if(isOwner()) openWa(); };
 $("#bannerbtn").onclick = () => { if(isOwner()) openBanner(); };
 $("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };

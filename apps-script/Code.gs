@@ -80,7 +80,240 @@ const DEFAULT_MENU = [
   { id: "nasi", name: "Nasi", desc: "", price: 2, main: false, habis: false },
 ];
 const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar", "Item", "Telefon",
-                 "Cop Disahkan Oleh", "Masa Cop Disahkan", "Hadiah Diberi", "ID POS", "No. POS", "Bayaran OK Oleh"];
+                 "Cop Disahkan Oleh", "Masa Cop Disahkan", "Hadiah Diberi", "ID POS", "No. POS", "Bayaran OK Oleh",
+                 "Cara", "Alamat", "Lokasi Customer", "Rider", "Status Rider", "Masa Rider",
+                 "Gambar Pick Up", "Gambar Hantar", "Rating Rider"];
+
+// ===== Penghantaran (Hantar) & app GSB Rider =====
+// Lajur (indeks 0): 17 Cara ("Hantar"), 18 Alamat, 19 "lat,lng", 20 Rider, 21 Status Rider (pickup/hantar/selesai), 22 Masa Rider,
+//                  23 ID gambar pick up, 24 ID gambar hantar (Drive, folder bukti), 25 Rating rider (1-5) dari customer
+const BAYAR_TRIP = 5;                       // RM bayaran rider setiap trip (untuk kiraan owner)
+const CAJ_HANTAR = 5;                       // RM, ditambah pada jumlah
+const NAMA_CAJ = "Caj penghantaran";
+// Kawasan penghantaran: Daerah Kuala Terengganu (+ ~1.5 km supaya tepi pantai, Pulau Duyung & Seberang Takir termasuk)
+const KAWASAN = [[5.2274,102.9669],[5.2679,102.9683],[5.2758,102.9748],[5.2952,102.967],[5.3113,102.9719],[5.3207,102.9863],[5.3186,103.002],[5.3277,103.0142],[5.3363,103.0375],[5.3495,103.0515],[5.36,103.056],[5.3638,103.0641],[5.3632,103.0728],[5.3564,103.0808],[5.3522,103.0976],[5.3345,103.1191],[5.345,103.1243],[5.3554,103.141],[5.3545,103.155],[5.3427,103.1654],[5.3298,103.1667],[5.2687,103.2],[5.2611,103.1985],[5.2539,103.1901],[5.2421,103.1848],[5.2368,103.1649],[5.2288,103.1616],[5.2175,103.1624],[5.207,103.1565],[5.1963,103.1266],[5.1977,103.1148],[5.2039,103.1084],[5.2162,103.1079],[5.2361,103.116],[5.247,103.1035],[5.2443,103.097],[5.2454,103.0887],[5.2368,103.0878],[5.2224,103.0785],[5.2113,103.0609],[5.2019,103.0543],[5.1994,103.0441],[5.2052,103.0321],[5.2181,103.0255],[5.2218,103.0169],[5.2113,102.992],[5.2133,102.9809],[5.2274,102.9669]];
+function dalamKawasan_(lat, lng) {
+  if (!(isFinite(lat) && isFinite(lng))) return false;
+  let c = false;
+  for (let i = 0, j = KAWASAN.length - 1; i < KAWASAN.length; j = i++) {
+    const yi = KAWASAN[i][0], xi = KAWASAN[i][1], yj = KAWASAN[j][0], xj = KAWASAN[j][1];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function hantarOn_(props) { return props.getProperty("hantar") === "1"; }
+// Rider "online" = app GSB Rider sedang dibuka (app tanya server setiap 30 saat). Tamat selepas 3 minit tanpa berita.
+const RIDER_ONLINE_S = 180;
+function riderOnline_(props) {
+  const keys = riders_(props).map(function (r) { return "ron:" + r.name.toLowerCase(); });
+  if (!keys.length) return [];
+  const got = CacheService.getScriptCache().getAll(keys);
+  return Object.keys(got).map(function (k) { return k.slice(4); });
+}
+// Pilihan Hantar di laman order: suis owner BUKA + sekurang-kurangnya 1 rider online
+function hantarAda_(props) { return hantarOn_(props) && riderOnline_(props).length > 0; }
+const isHantar_ = function (r) { return r[17] === "Hantar"; };
+// Senarai rider: [{name, pin, motor, plat}]. Gambar disimpan berasingan (rfoto:nama).
+function riders_(props) {
+  try { return JSON.parse(props.getProperty("riderList") || "[]"); } catch (err) { return []; }
+}
+function riderInfo_(props, name) {        // untuk customer: tiada no. telefon / PIN
+  const k = String(name || "").toLowerCase();
+  const r = riders_(props).filter(function (x) { return x.name.toLowerCase() === k; })[0];
+  if (!name) return null;
+  return { nama: String(name), motor: r ? r.motor || "" : "", plat: r ? r.plat || "" : "", foto: props.getProperty("rfoto:" + k) || "" };
+}
+function pinDipakai_(props, pin) {
+  return pin === props.getProperty("ownerPin") || !!PINS[pin] || staff_(props).some(function (s) { return s.pin === pin; })
+      || riders_(props).some(function (r) { return r.pin === pin; });
+}
+// Status Dapur POS, disimpan 15 saat (customer & rider tanya selalu)
+function posStatusCache_(ids) {
+  const cache = CacheService.getScriptCache(), out = {}, perlu = [];
+  ids.forEach(function (id) { const v = cache.get("ps:" + id); if (v) out[id] = v; else if (id) perlu.push(id); });
+  if (perlu.length) {
+    const ps = posStatuses_(perlu);
+    Object.keys(ps).forEach(function (id) { out[id] = ps[id]; cache.put("ps:" + id, ps[id], 15); });
+  }
+  return out;
+}
+// Customer jejak order Hantar (perlu no. order + no. telefon yang sama). Tanpa kunci (lock) supaya laju.
+function jejak_(d) {
+  const props = PropertiesService.getScriptProperties();
+  const key = phoneKey_(d.telefon), sh = sheet_(), row = findRow_(sh, String(d.no || ""));
+  if (!key || !row) return json({ ok: false, error: "Order tak dijumpai" });
+  const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+  if (phoneKey_(r[10]) !== key) return json({ ok: false, error: "Order tak dijumpai" });
+  const out = { ok: true, no: r[1], status: r[7], bayar: !!r[16], hantar: isHantar_(r), rs: String(r[21] || ""), lok: String(r[19] || "") };
+  if (r[14]) { const ps = posStatusCache_([String(r[14])]); if (ps[String(r[14])]) out.pos = ps[String(r[14])]; }
+  if (r[20]) out.rider = riderInfo_(props, r[20]);
+  if (r[25]) out.rating = r[25];
+  if (out.rs === "pickup" || out.rs === "hantar") {
+    const rk = String(r[20]).toLowerCase();
+    try { out.loc = JSON.parse(CacheService.getScriptCache().get("rp:" + rk) || "null"); } catch (err) {}
+    if (out.rs === "pickup") {                // rider sedang hantar order lain dulu?
+      const n = sh.getLastRow() - 1, m = Math.min(n, 300);
+      out.lain = sh.getRange(n - m + 2, 1, m, HEADERS.length).getValues().some(function (x) {
+        return isHantar_(x) && x[1] !== r[1] && x[7] !== "Batal" && String(x[20] || "").toLowerCase() === rk && x[21] === "hantar";
+      });
+    }
+  }
+  return json(out);
+}
+// Customer beri rating rider (1-5 bintang) selepas order selesai. Sekali sahaja.
+function rating_(d) {
+  const b = Math.floor(Number(d.bintang));
+  if (!(b >= 1 && b <= 5)) return json({ ok: false, error: "Pilih 1 hingga 5 bintang" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = sheet_(), row = findRow_(sh, String(d.no || ""));
+    if (!row) return json({ ok: false, error: "Order tak dijumpai" });
+    const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+    if (!phoneKey_(d.telefon) || phoneKey_(r[10]) !== phoneKey_(d.telefon)) return json({ ok: false, error: "Order tak dijumpai" });
+    if (r[21] !== "selesai") return json({ ok: false, error: "Order belum selesai" });
+    if (r[25]) return json({ ok: true, rating: r[25] });
+    sh.getRange(row, 26).setValue(b);
+    return json({ ok: true, rating: b });
+  } finally { lock.releaseLock(); }
+}
+// Owner: lokasi semua rider (peta) + ke mana mereka menghantar
+function riderPeta_(props, sh) {
+  const cache = CacheService.getScriptCache(), list = riders_(props), n = sh.getLastRow() - 1, aktif = {};
+  if (n > 0) {
+    const m = Math.min(n, 300);
+    sh.getRange(n - m + 2, 1, m, HEADERS.length).getValues().forEach(function (r) {
+      if (!isHantar_(r) || r[7] === "Batal" || !r[20] || r[21] === "selesai" || !r[21]) return;
+      const k = String(r[20]).toLowerCase(), lok = String(r[19] || "").split(",");
+      (aktif[k] = aktif[k] || []).push({ no: r[1], nama: r[2], alamat: r[18], rs: r[21], lat: Number(lok[0]), lng: Number(lok[1]) });
+    });
+  }
+  return list.map(function (r) {
+    const k = r.name.toLowerCase();
+    let loc = null; try { loc = JSON.parse(cache.get("rp:" + k) || "null"); } catch (err) {}
+    return { name: r.name, motor: r.motor || "", plat: r.plat || "", foto: props.getProperty("rfoto:" + k) || "", loc: loc, order: aktif[k] || [], online: !!cache.get("ron:" + k) };
+  });
+}
+// Owner: trip rider dalam tempoh (from..to milisaat) untuk kira bayaran
+function riderTrip_(props, sh, from, to) {
+  const n = sh.getLastRow() - 1, per = {}, list = [];
+  riders_(props).forEach(function (r) { per[r.name.toLowerCase()] = { name: r.name, trip: 0, rating: 0, nRating: 0 }; });
+  if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
+    if (!isHantar_(r) || r[7] === "Batal") return;
+    const tm = time_(r[22] || r[0]);
+    if (!(tm >= from && tm < to) && !(r[21] && r[21] !== "selesai" && time_(r[0]) >= from - 86400000 && time_(r[0]) < to)) return;
+    const k = String(r[20] || "").toLowerCase();
+    if (r[21] === "selesai" && k) {
+      const x = per[k] = per[k] || { name: String(r[20]), trip: 0, rating: 0, nRating: 0 };
+      x.trip++; if (r[25]) { x.rating += Number(r[25]); x.nRating++; }
+    }
+    list.push({ no: r[1], masa: new Date(time_(r[0])).toISOString(), nama: r[2], alamat: r[18], lok: r[19], rider: String(r[20] || ""), rs: String(r[21] || ""),
+                masaRider: r[22] ? new Date(time_(r[22])).toISOString() : "", fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "" });
+  });
+  return { bayar: BAYAR_TRIP, rider: Object.keys(per).map(function (k) { const x = per[k]; return { name: x.name, trip: x.trip, bayar: x.trip * BAYAR_TRIP,
+           rating: x.nRating ? Math.round(x.rating / x.nRating * 10) / 10 : 0, nRating: x.nRating }; }), order: list.reverse() };
+}
+
+const MAX_ORDER_RIDER = 5;                  // had order serentak setiap rider
+function aktifRider_(sh, k) {                // bilangan order rider ini yang belum selesai
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  const m = Math.min(n, 300);
+  return sh.getRange(n - m + 2, 1, m, HEADERS.length).getValues().filter(function (r) {
+    return isHantar_(r) && r[7] !== "Batal" && String(r[20] || "").toLowerCase() === k && r[21] && r[21] !== "selesai";
+  }).length;
+}
+
+// ----- App GSB Rider (PIN rider) -----
+function rider_(p, who, props) {
+  const sh = sheet_(), lock = LockService.getScriptLock(), cache = CacheService.getScriptCache();
+  const k = who.name.toLowerCase();
+  cache.put("ron:" + k, "1", RIDER_ONLINE_S);
+  if (p.action === "offline") { cache.remove("ron:" + k); return json({ ok: true }); }
+  if (p.action === "loc") {                 // lokasi rider semasa menghantar (setiap beberapa saat)
+    const lat = Number(p.lat), lng = Number(p.lng);
+    if (!(isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return json({ ok: false, error: "Lokasi tidak sah" });
+    cache.put("rp:" + k, JSON.stringify({ lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, t: Date.now() }), 21600);  // peta customer & owner
+    return json({ ok: true });
+  }
+  if (p.action === "profil") {
+    const motor = clean_(p.motor, 40), plat = clean_(p.plat, 15).toUpperCase(), foto = String(p.foto || "");
+    if (foto && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(foto) || foto.length > 8500)) return json({ ok: false, error: "Gambar terlalu besar. Cuba gambar lain." });
+    lock.waitLock(20000);
+    try {
+      const list = riders_(props);
+      list.forEach(function (r) { if (r.name.toLowerCase() === k) { r.motor = motor; r.plat = plat; } });
+      props.setProperty("riderList", JSON.stringify(list));
+      if (foto) props.setProperty("rfoto:" + k, foto);
+      else if (p.buangfoto === "1") props.deleteProperty("rfoto:" + k);
+    } finally { lock.releaseLock(); }
+    return json({ ok: true, profil: riderInfo_(props, who.name) });
+  }
+  if (p.action === "rstatus") {
+    const s = String(p.s || "");
+    if (["ambil", "pickup", "hantar", "selesai", "lepas"].indexOf(s) < 0) return json({ ok: false, error: "Status tidak sah" });
+    lock.waitLock(20000);
+    try {
+      const row = findRow_(sh, p.no);
+      if (!row) return json({ ok: false, error: "Order tak dijumpai" });
+      const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+      if (!isHantar_(r) || r[7] === "Batal") return json({ ok: false, error: "Order ini bukan untuk dihantar" });
+      const milik = String(r[20] || "").toLowerCase(), cur = String(r[21] || "");
+      if (milik && milik !== k) return json({ ok: false, error: "Order ini dah diambil oleh " + r[20] });
+      if (cur === "selesai") return json({ ok: false, error: "Order ini dah selesai" });
+      if (!milik) {                            // ambil order baru: mesti dah bayar & had 5 order serentak
+        if (s !== "ambil" && s !== "pickup") return json({ ok: false, error: "Tekan Ambil order dulu" });
+        if (!(r[16] || r[7] === "Siap" || r[7] === "Diambil")) return json({ ok: false, error: "Bayaran belum disahkan owner" });
+        if (aktifRider_(sh, k) >= MAX_ORDER_RIDER) return json({ ok: false, error: "Had " + MAX_ORDER_RIDER + " order serentak. Hantar order yang ada dulu." });
+      }
+      if (s === "ambil" && milik) return json({ ok: true });
+      if ((s === "hantar" && cur !== "pickup" && cur !== "hantar") || (s === "selesai" && cur !== "hantar" && cur !== "pickup"))
+        return json({ ok: false, error: "Tekan Pick up dulu" });
+      if (s === "lepas") {
+        if (cur !== "ambil" && cur !== "pickup") return json({ ok: false, error: "Hanya boleh lepaskan sebelum mula menghantar" });
+        sh.getRange(row, 21, 1, 4).setValues([["", "", "", ""]]);
+        return json({ ok: true });
+      }
+      let fotoId = "";
+      if (s === "pickup" || s === "selesai") {   // wajib gambar (dah dikecilkan dalam telefon rider)
+        const g = String(p.gambar || "").match(/^data:image\/jpeg;base64,(.+)$/);
+        if (!g || p.gambar.length > MAX_IMAGE_CHARS) return json({ ok: false, error: "Sila ambil gambar dulu" });
+        fotoId = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(g[1]), "image/jpeg", r[1] + "-" + (s === "pickup" ? "pickup" : "hantar") + ".jpg")).getId();
+        sh.getRange(row, s === "pickup" ? 24 : 25).setValue(fotoId);
+      }
+      sh.getRange(row, 21, 1, 3).setValues([[who.name, s, new Date()]]);
+      if (s === "selesai") {
+        sh.getRange(row, 8).setValue("Diambil");
+        if (r[14] && r[16] && posOn_(props)) { try { posUpdate_(String(r[14]), { status: "completed", completed_at: new Date().toISOString() }); } catch (err) {} }
+      }
+      return json({ ok: true });
+    } finally { lock.releaseLock(); }
+  }
+  // Senarai order Hantar: yang belum selesai + yang selesai 24 jam terakhir
+  const n = sh.getLastRow() - 1, out = [], dari = Date.now() - 24 * 3600000;
+  if (n > 0) {
+    const m = Math.min(n, 300);
+    sh.getRange(n - m + 2, 1, m, HEADERS.length).getValues().forEach(function (r) {
+      if (!isHantar_(r) || r[7] === "Batal") return;
+      const rs = String(r[21] || ""), tm = time_(r[0]);
+      if (!(r[16] || r[7] === "Siap" || r[7] === "Diambil" || rs)) return;       // tunggu owner sahkan bayaran
+      if (rs === "selesai" ? time_(r[22]) < dari : tm < Date.now() - 3 * 86400000) return;
+      let items = [];
+      try { items = r[9] ? JSON.parse(r[9]) : []; } catch (err) {}
+      const lok = String(r[19] || "").split(",");
+      out.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], telefon: String(r[10] || "").replace(/^'/, ""), alamat: r[18],
+                 lat: Number(lok[0]), lng: Number(lok[1]), items: items.filter(function (i) { return i.name !== NAMA_CAJ; }),
+                 jumlah: r[4], nota: r[5], status: r[7], posId: String(r[14] || ""), rider: String(r[20] || ""), rs: rs,
+                 mine: String(r[20] || "").toLowerCase() === k });
+    });
+  }
+  const ps = posStatusCache_(out.filter(function (o) { return o.posId && o.rs !== "selesai"; }).map(function (o) { return o.posId; }));
+  out.forEach(function (o) {
+    o.siap = o.status === "Siap" || o.status === "Diambil" || ps[o.posId] === "ready" || ps[o.posId] === "completed";
+    o.dapur = ps[o.posId] || ""; delete o.posId;
+  });
+  return json({ ok: true, user: who.name, profil: riderInfo_(props, who.name), orders: out.reverse() });
+}
 
 // ----- Sambungan ke GSB POS (Supabase): order online masuk Dapur "Online" -----
 // Owner simpan sendiri dalam Script Properties: posKey = secret key Supabase (sb_secret_...).
@@ -380,6 +613,17 @@ function counts_(r, since) {
 
 /** Laman order / laman cop */
 function doPost(e) {
+  try {
+    const d0 = JSON.parse(e.postData.contents);
+    if (d0.action === "jejak") return jejak_(d0);
+    if (d0.action === "rating") return rating_(d0);
+    if (d0.app === "rider") {                 // app GSB Rider: hantar gambar (pick up / selesai / profil)
+      const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin);
+      if (a.err) return a.err;
+      if (a.who.role !== "rider") return json({ ok: false, error: "Ini bukan PIN rider" });
+      return rider_(d0, a.who, props);
+    }
+  } catch (err) { return json({ ok: false, error: String(err) }); }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -389,7 +633,8 @@ function doPost(e) {
     const closed = !open_(props);
     const menu = menuStok_(props);
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
-                                           notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", bannerVer: props.getProperty("bannerVer") || "" });
+                                           notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", bannerVer: props.getProperty("bannerVer") || "",
+                                           hantar: hantarAda_(props), caj: CAJ_HANTAR });
     if (d.action === "banner") return bannerGet_(props);
     if (d.action === "setbanner") return bannerPost_(d, props);
 
@@ -403,7 +648,11 @@ function doPost(e) {
       const order = [], posId = {}, dari = Date.now() - 24 * 3600000;    // status order 24 jam terakhir (tanpa nama / butiran)
       if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
         if (phoneKey_(r[10]) !== key) return;
-        if (!isOffline_(r[5]) && time_(r[0]) >= dari) { order.push({ no: r[1], status: r[7], masa: time_(r[0]) }); if (r[14]) posId[r[1]] = String(r[14]); }
+        if (!isOffline_(r[5]) && time_(r[0]) >= dari) {
+          const o = { no: r[1], status: r[7], masa: time_(r[0]), bayar: !!r[16] };
+          if (isHantar_(r)) { o.hantar = true; o.rs = String(r[21] || ""); o.rider = String(r[20] || ""); }
+          order.push(o); if (r[14]) posId[r[1]] = String(r[14]);
+        }
         const c = copsOf_(r, mains);
         if (counts_(r, since)) {
           const tm = time_(r[0]);
@@ -448,6 +697,20 @@ function doPost(e) {
     if (!lines.length) return json({ ok: false, error: "Tiada menu" });
     if (!hasMain) return json({ ok: false, error: "Add-on mesti bersama set utama" });
 
+    // Penghantaran: hanya dalam kawasan Kuala Terengganu, caj tetap ditambah pada jumlah
+    let cara = "", alamat = "", lok = "";
+    if (d.cara === "hantar" && !offline) {
+      if (!hantarAda_(props)) return json({ ok: false, hantarOff: true, error: "Maaf, penghantaran tak tersedia sekarang. Sila pilih Ambil sendiri." });
+      const lat = Number(d.lat), lng = Number(d.lng);
+      if (!dalamKawasan_(lat, lng)) return json({ ok: false, luar: true, error: "Maaf, luar kawasan penghantaran" });
+      alamat = clean_(d.alamat, 300);
+      if (alamat.length < 8) return json({ ok: false, error: "Sila isi alamat penuh" });
+      cara = "Hantar"; lok = lat.toFixed(6) + "," + lng.toFixed(6);
+      total += CAJ_HANTAR;
+      lines.push("1 x " + NAMA_CAJ);
+      items.push({ name: NAMA_CAJ, qty: 1, price: CAJ_HANTAR, main: false });
+    }
+
     // Gambar bukti (tidak perlu untuk cop di gerai)
     const img = String(d.image || "");
     const m = img.match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
@@ -463,7 +726,8 @@ function doPost(e) {
       url = "https://drive.google.com/file/d/" + file.getId() + "/view";
       fileId = file.getId();
     }
-    sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", fileId, JSON.stringify(items), "'" + telefon, "", "", ""]);
+    sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", fileId, JSON.stringify(items), "'" + telefon, "", "", "",
+                  "", "", "", cara, alamat, lok, "", "", "", "", "", ""]);
     // Salinan ke GSB POS (Menunggu bayaran). Jika gagal, order tetap berjaya; owner boleh cuba lagi dengan "Bayaran OK".
     if (!offline && posOn_(props)) {
       try { const row = sh.getLastRow(); posInsert_(props, sh, row, sh.getRange(row, 1, 1, HEADERS.length).getValues()[0]); }
@@ -496,6 +760,7 @@ function saveStaff_(props, list) {
   props.setProperty("staffList", JSON.stringify(list.filter(function (s) { return !(legacy && s.pin === legacy); })));
 }
 const names_ = function (props) { return staff_(props).map(function (s) { return s.name; }); };
+const riderList_ = function (props) { return riders_(props).map(function (r) { return { name: r.name, motor: r.motor || "", plat: r.plat || "" }; }); };
 
 function findRow_(sh, no) {
   const n = sh.getLastRow() - 1;
@@ -506,23 +771,34 @@ function findRow_(sh, no) {
 }
 
 /** App Rekod Pesanan (perlu PIN) */
-function doGet(e) {
-  const p = e.parameter || {};
+// Semak PIN: pulangkan { who } atau { err: json }
+function auth_(props, pin) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get("fails") || 0);
-  if (fails >= MAX_FAILS) return json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." });
-  const props = PropertiesService.getScriptProperties();
-  const pin = String(p.pin || "");
+  if (fails >= MAX_FAILS) return { err: json({ ok: false, error: "Terlalu banyak cubaan. Cuba lagi selepas " + LOCK_MINUTES + " minit." }) };
+  pin = String(pin || "");
   // Login kali pertama: PIN pertama (6+ nombor) menjadi PIN Owner
   if (!props.getProperty("ownerPin") && !Object.keys(PINS).length && /^\d{6,}$/.test(pin)) props.setProperty("ownerPin", pin);
   const all = Object.assign({}, PINS);
   staff_(props).forEach(function (s) { all[s.pin] = { name: s.name, role: "staff" }; });
+  riders_(props).forEach(function (r) { all[r.pin] = { name: r.name, role: "rider" }; });
   if (props.getProperty("ownerPin")) all[props.getProperty("ownerPin")] = { name: "Owner", role: "owner" };
   if (!pin || !Object.prototype.hasOwnProperty.call(all, pin)) {
     cache.put("fails", String(fails + 1), LOCK_MINUTES * 60);
-    return json({ ok: false, error: "PIN salah" });
+    return { err: json({ ok: false, error: "PIN salah" }) };
   }
-  const who = all[pin], owner = who.role === "owner";
+  return { who: all[pin] };
+}
+
+function doGet(e) {
+  const p = e.parameter || {};
+  const props = PropertiesService.getScriptProperties();
+  const a = auth_(props, p.pin);
+  if (a.err) return a.err;
+  const who = a.who, owner = who.role === "owner";
+  // App GSB Rider hanya untuk PIN rider; PIN rider tak boleh buka app Rekod Pesanan
+  if (p.app === "rider") return who.role === "rider" ? rider_(p, who, props) : json({ ok: false, error: "Ini bukan PIN rider" });
+  if (who.role === "rider") return json({ ok: false, error: "Ini PIN rider. Guna app GSB Rider." });
   const copPlus = owner || STAF_COP.some(function (n) { return String(n).trim().toLowerCase() === String(who.name).trim().toLowerCase(); });
   const since = copSince_(props);
   const lock = LockService.getScriptLock();
@@ -533,7 +809,7 @@ function doGet(e) {
     const np = String(p.newpin || "");
     if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
     if (p.target !== "owner") return json({ ok: false, error: "Sasaran tidak sah" });
-    if (staff_(props).some(function (s) { return s.pin === np; })) return json({ ok: false, error: "PIN ini sudah digunakan staf" });
+    if (staff_(props).some(function (s) { return s.pin === np; }) || riders_(props).some(function (r) { return r.pin === np; })) return json({ ok: false, error: "PIN ini sudah digunakan staf / rider" });
     props.setProperty("ownerPin", np);
     return json({ ok: true });
   }
@@ -543,7 +819,7 @@ function doGet(e) {
     if (!name) return json({ ok: false, error: "Nama staf kosong" });
     if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
     const list = staff_(props);
-    if (np === props.getProperty("ownerPin") || list.some(function (s) { return s.pin === np; })) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
+    if (pinDipakai_(props, np)) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
     if (name.toLowerCase() === "owner" || list.some(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })) return json({ ok: false, error: "Nama ini sudah ada. Guna nama lain." });
     list.push({ name: name, pin: np });
     saveStaff_(props, list);
@@ -554,6 +830,39 @@ function doGet(e) {
     if (p.name === "Staf" && props.getProperty("staffPin")) props.deleteProperty("staffPin");
     else saveStaff_(props, staff_(props).filter(function (s) { return s.name !== p.name; }));
     return json({ ok: true, staff: names_(props) });
+  }
+
+  // ----- Rider & penghantaran (owner) -----
+  if (p.action === "addrider") {
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    const name = clean_(p.name, 20), np = String(p.newpin || "");
+    if (!name) return json({ ok: false, error: "Nama rider kosong" });
+    if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
+    const list = riders_(props);
+    if (pinDipakai_(props, np)) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
+    if (list.some(function (r) { return r.name.toLowerCase() === name.toLowerCase(); })) return json({ ok: false, error: "Nama ini sudah ada. Guna nama lain." });
+    list.push({ name: name, pin: np, motor: "", plat: "" });
+    props.setProperty("riderList", JSON.stringify(list));
+    return json({ ok: true, riders: riderList_(props) });
+  }
+  if (p.action === "delrider") {
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    props.setProperty("riderList", JSON.stringify(riders_(props).filter(function (r) { return r.name !== p.name; })));
+    props.deleteProperty("rfoto:" + String(p.name || "").toLowerCase());
+    return json({ ok: true, riders: riderList_(props) });
+  }
+  if (p.action === "riderpeta") {
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    return json({ ok: true, riders: riderPeta_(props, sheet_()) });
+  }
+  if (p.action === "ridertrip") {
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    return json(Object.assign({ ok: true }, riderTrip_(props, sheet_(), Number(p.from), Number(p.to))));
+  }
+  if (p.action === "sethantar") {
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    props.setProperty("hantar", p.on === "1" ? "1" : "0");
+    return json({ ok: true, hantar: hantarOn_(props), riderOnline: riderOnline_(props) });
   }
 
   // ----- Kedai & menu -----
@@ -755,7 +1064,8 @@ function doGet(e) {
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
-  if (owner) base.staff = names_(props);
+  if (owner) { base.staff = names_(props); base.riders = riderList_(props); }
+  base.hantar = hantarOn_(props); base.caj = CAJ_HANTAR; base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;
   base.pos = posOn_(props);
   const n = sh.getLastRow() - 1;
@@ -781,7 +1091,9 @@ function doGet(e) {
     return { masa: t(r[0]), no: r[1], nama: r[2], pesanan: r[3], jumlah: r[4], nota: r[5], bukti: r[6], status: r[7], imgId: r[8],
              items: items, telefon: String(r[10] || ""), sah: String(r[11] || ""), sahAt: t(r[12]), hadiah: String(r[13] || ""),
              copN: copN[i], copEnd: copEnd[i], kira: kira[i], hangus: hangus[i],
-             posId: String(r[14] || ""), posNo: String(r[15] || ""), posOk: String(r[16] || "") };
+             posId: String(r[14] || ""), posNo: String(r[15] || ""), posOk: String(r[16] || ""),
+             cara: String(r[17] || ""), alamat: String(r[18] || ""), lok: String(r[19] || ""), rider: String(r[20] || ""), rs: String(r[21] || ""),
+             fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "" };
   };
 
   // Laporan jualan (owner sahaja): semua pesanan antara from..to (milisaat)

@@ -153,6 +153,35 @@
   .ulang button{width:100%;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:900;font-size:1rem;background:var(--gold);color:var(--red-deep);cursor:pointer}
   .baki-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--red-deep);font-size:.72rem;font-weight:900;vertical-align:middle}
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
+  /* ===== Penghantaran ===== */
+  #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
+  #hantar-box .gps{width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:900;font-size:1.02rem;background:#1565c0;color:#fff;cursor:pointer}
+  #peta-hantar{height:230px;border-radius:12px;margin-top:10px;border:2px solid var(--gold);background:#ddd}
+  #peta-hantar.hidden{display:none}
+  .pin-msg{display:block;margin-top:6px;font-size:.85rem;font-weight:700}
+  .pin-msg.luar{color:#fff;background:#b3261e;padding:10px;border-radius:10px;text-align:center;font-size:.95rem}
+  .pin-msg.ok{color:#7dff9a}
+  .gsb-pin{background:none;border:0}
+  .jk{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+  .jk .box{background:var(--red-deep);border:3px solid var(--gold);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px;color:var(--cream)}
+  .jk h3{color:var(--gold);margin:0 0 4px;font-size:1.1rem;display:flex;justify-content:space-between;align-items:center}
+  .jk h3 button{background:none;border:2px solid var(--gold);color:var(--gold);border-radius:10px;padding:6px 12px;font:inherit;font-weight:900}
+  .steps{list-style:none;margin:12px 0;padding:0}
+  .steps li{display:flex;gap:10px;align-items:center;padding:6px 0;opacity:.45;font-weight:700}
+  .steps li i{font-style:normal;width:30px;height:30px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.95rem}
+  .steps li.done{opacity:1} .steps li.done i{background:var(--gold);color:var(--red-deep)}
+  .steps li.now{opacity:1;color:#7dff9a} .steps li.now i{background:#1e8e3e;border-color:#7dff9a;color:#fff;animation:pulseS 1.6s ease-in-out infinite}
+  .steps li small{display:block;font-weight:600;opacity:.8;font-size:.78rem}
+  .rcard{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#0d47a1;border:2px solid #90caf9;margin:10px 0}
+  .rcard img,.rcard .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #fff;background:#1565c0;display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0}
+  .rcard b{display:block;font-size:1.1rem} .rcard small{display:block;opacity:.9}
+  .rcard .plat{display:inline-block;margin-top:4px;background:#111;color:#fff;font-weight:900;letter-spacing:1.5px;padding:3px 10px;border-radius:6px;border:2px solid #fff}
+  #jk-peta{height:260px;border-radius:12px;border:2px solid var(--gold);margin-top:8px}
+  .jk .kedai{display:block;text-align:center;margin-top:10px;padding:12px;border-radius:12px;background:var(--green);color:#fff;font-weight:900;text-decoration:none}
+  .bintang{display:flex;justify-content:center;gap:6px;margin-top:8px}
+  .bintang button{font-size:2rem;background:none;border:0;cursor:pointer;filter:grayscale(1);opacity:.6}
+  .bintang button.on{filter:none;opacity:1}
+  .ks-ord .jbtn{display:block;margin-top:6px;border:0;border-radius:8px;padding:7px 10px;background:var(--gold);color:var(--red-deep);font:inherit;font-weight:900;font-size:.82rem;cursor:pointer}
 </style>
 <link rel="stylesheet" href="kad.css">
 </head>
@@ -191,6 +220,22 @@
 
   <h2>Maklumat Pesanan</h2>
   <div class="card form">
+    <div id="cara-box" class="hidden">
+      <label>🚚 Cara terima order</label>
+      <div class="seg" id="cara">
+        <label><input type="radio" name="cara" value="ambil" checked><span>🛍️ Ambil sendiri</span></label>
+        <label><input type="radio" name="cara" value="hantar"><span>🛵 Hantar (+RM<b id="caj-tag">5</b>)</span></label>
+      </div>
+      <div id="hantar-box" class="hidden">
+        <small style="display:block;margin-bottom:8px;font-weight:700">🛵 Hantar dalam kawasan <b>Kuala Terengganu</b> sahaja. Caj <b>RM<span class="caj">5</span></b>.</small>
+        <button type="button" class="gps" id="gps">📍 Guna lokasi saya</button>
+        <div id="peta-hantar" class="hidden" aria-label="Peta lokasi penghantaran"></div>
+        <span class="pin-msg" id="pin-msg">Tekan butang di atas. Lepas tu, seret pin 🏠 ke rumah anda jika tak tepat.</span>
+        <label for="alamat">Alamat penuh</label>
+        <textarea id="alamat" autocomplete="street-address" placeholder="No. rumah, jalan, taman / kampung, poskod"></textarea>
+      </div>
+    </div>
+
     <label for="nama">Nama</label>
     <input id="nama" autocomplete="name" placeholder="Nama anda">
 
@@ -198,7 +243,7 @@
     <input id="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 012-345 6789">
     <small style="display:block;margin-top:4px;opacity:.8;font-size:.78rem">Kami akan WhatsApp anda bila pesanan dah siap.</small>
 
-    <label>⏰ Masa ambil</label>
+    <label id="masa-lbl">⏰ Masa ambil</label>
     <div class="seg" id="ambil">
       <label><input type="radio" name="ambil" value="asap" checked><span>Secepat mungkin</span></label>
       <label><input type="radio" name="ambil" value="pilih"><span>Pilih masa</span></label>
@@ -210,7 +255,7 @@
     </div>
 
     <div class="info-note">
-      <div>🛍️ <b>Ambil sendiri</b> di gerai</div>
+      <div id="cara-note">🛍️ <b>Ambil sendiri</b> di gerai</div>
       <a id="maps" class="hidden" target="_blank" rel="noopener" style="display:block;margin-top:6px;background:var(--gold);color:var(--red-deep);text-align:center;padding:10px;border-radius:10px;font-weight:900;text-decoration:none">📍 Lokasi gerai (Google Maps)</a>
       <div id="bayar-note">💳 Bayar dengan <b>DuitNow QR</b> atau <b>Bank Transfer</b></div>
     </div>
@@ -265,6 +310,7 @@
 
 <script src="config.js"></script>
 <script src="kad.js"></script>
+<script src="kawasan.js"></script>
 <script>
 // ===== Tukar menu & harga di sini =====
 let WHATSAPP = "601135199411"; // 011-3519 9411 (asal; owner boleh tukar dari app)
@@ -363,7 +409,8 @@ render(MENU.sets, $("#menu-sets"));
 render(MENU.addons, $("#menu-addons"));
 renderUlang();
 
-function total(){ return all.reduce((s,i) => s + (qty[i.id]||0) * i.price, 0); }
+function subtotal(){ return all.reduce((s,i) => s + (qty[i.id]||0) * i.price, 0); }
+function total(){ const t = subtotal(); return t && isHantar() ? t + CAJ : t; }
 function update(){
   all.forEach(i => $("#q-"+i.id).textContent = qty[i.id]||0);
   const t = total();
@@ -389,6 +436,11 @@ function semakKosong(){
   const tanda = (el, nama, msg) => { if(!el) return; el.classList.add("perlu"); k.push({el, nama});
     if(msg) el.insertAdjacentHTML("afterend", `<span class="perlu-msg">⚠️ ${msg}</span>`); };
   if(!MENU.sets.some(i => qty[i.id])) tanda($("#menu-sets"), "Menu", total() ? "Add-on mesti bersama set utama. Tekan + pada set." : "Pilih menu dulu (tekan +)");
+  if(isHantar()){
+    if(!PIN_HANTAR) tanda($("#gps"), "Lokasi", "Tekan 📍 Guna lokasi saya");
+    else if(!gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng)) tanda($("#peta-hantar"), "Lokasi", "Maaf, luar kawasan penghantaran");
+    if($("#alamat").value.trim().length < 8) tanda($("#alamat"), "Alamat", "Sila isi alamat penuh");
+  }
   if(!$("#nama").value.trim()) tanda($("#nama"), "Nama", "Sila isi nama");
   const d = $("#telefon").value.replace(/\D/g, "");
   if(d.length < 9 || d.length > 13) tanda($("#telefon"), "No. Telefon", "Sila isi No. Telefon yang betul");
@@ -428,17 +480,18 @@ $("#send").addEventListener("click", async () => {
   const lines = all.filter(i => qty[i.id]).map(i =>
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
-          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: Ambil sendiri\nBayaran: ${cara}\n`;
+          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? `Hantar (caj RM${CAJ} termasuk)` : "Ambil sendiri"}\nBayaran: ${cara}\n`
+          + (isHantar() ? `Alamat: ${$("#alamat").value.trim()}\nPin lokasi: https://maps.google.com/?q=${PIN_HANTAR.lat.toFixed(6)},${PIN_HANTAR.lng.toFixed(6)}\n` : "");
   try{
     localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon}));
     localStorage.setItem("gsb_last", JSON.stringify({nama, items: all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}))}));
   }catch(e){}
   const ambil = pickupText();
   if(!ambil){ toast("Sila pilih masa ambil"); $("#ambil-masa").focus(); return; }
-  msg += `Masa ambil: ${ambil}\n`;
+  msg += `Masa ${isHantar() ? "hantar" : "ambil"}: ${ambil}\n`;
   const notaUser = $("#nota").value.trim();
   if(notaUser) msg += `Nota: ${notaUser}\n`;
-  const nota = `⏰ Ambil: ${ambil} · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
+  const nota = (isHantar() ? `🛵 Hantar: ${ambil}` : `⏰ Ambil: ${ambil}`) + ` · 💳 ${cara}` + (notaUser ? ` · ${notaUser}` : "");
 
   if(!(await confirmOrder(all.filter(i => qty[i.id]), nama, telefon, ambil, cara, notaUser))) return;
 
@@ -450,12 +503,16 @@ $("#send").addEventListener("click", async () => {
       const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(receipt); });
       const items = all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}));
       const res = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"},
-        body: JSON.stringify({nama, telefon, nota, items, image})});
+        body: JSON.stringify({nama, telefon, nota, items, image, ...(isHantar() ? {cara: "hantar", lat: PIN_HANTAR.lat, lng: PIN_HANTAR.lng, alamat: $("#alamat").value.trim()} : {})})});
       const out = await res.json();
       if(out.closed){ shopClosed(); return; }
+      if(out.luar){ toast("Maaf, luar kawasan penghantaran"); $("#hantar-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
+      if(out.hantarOff){ setHantar(false); toast("Maaf, penghantaran ditutup sekarang. Sila pilih Ambil sendiri."); $("#cara-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
+      if(!out.ok && /alamat/i.test(out.error || "")){ toast(out.error); $("#alamat").focus(); return; }
       if(out.kurang){ setMenu(out.menu); toast("Maaf, stok tak cukup: " + out.kurang.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.habis){ setMenu(out.menu); toast("Maaf, dah habis: " + out.habis.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok) throw new Error(out.error || "Gagal");
+      if(isHantar()) try{ localStorage.setItem("gsb_jejak", JSON.stringify({no: out.no, telefon, t: Date.now()})); }catch(e){}
       msg = `*No. Pesanan: ${out.no}*\n` + msg + `\nBukti pembayaran: ${out.url}` + lokasiTxt();
       window.location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
     }catch(err){
@@ -545,10 +602,12 @@ function confirmOrder(items, nama, telefon, ambil, cara, nota){
     w.innerHTML = `<div class="box">
       <h3>✅ Semak pesanan anda</h3>
       ${items.map(i => `<div class="row"><span>${qty[i.id]} x ${e(i.name)}</span><b>${rm(qty[i.id]*i.price)}</b></div>`).join("")}
+      ${isHantar() ? `<div class="row"><span>🛵 Caj penghantaran</span><b>${rm(CAJ)}</b></div>` : ""}
       <div class="row"><span>Jumlah</span><span class="tot">${rm(total())}</span></div>
       <div class="row"><span>Nama</span><b>${e(nama)}</b></div>
       <div class="row"><span>Telefon</span><b>${e(telefon)}</b></div>
-      <div class="row"><span>⏰ Masa ambil</span><b>${e(ambil)}</b></div>
+      ${isHantar() ? `<div class="row"><span>🛵 Hantar ke</span><b style="text-align:right">${e($("#alamat").value.trim())}</b></div>` : ""}
+      <div class="row"><span>⏰ Masa ${isHantar() ? "hantar" : "ambil"}</span><b>${e(ambil)}</b></div>
       <div class="row"><span>💳 Bayaran</span><b>${e(cara)}</b></div>
       ${nota ? `<div class="row"><span>📝 Nota</span><b>${e(nota)}</b></div>` : ""}
       <div class="btns"><button class="back" type="button">✏️ Ubah</button><button class="ok" type="button">Betul, Hantar</button></div>
@@ -610,6 +669,8 @@ function banner(ver){
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
   .then(r => r.json()).then(o => {
     if(o && o.menu) setMenu(o.menu);
+    if(o && o.caj) CAJ = Number(o.caj) || CAJ;
+    setHantar(!!(o && o.hantar));
     banner(o && o.bannerVer);
     if(o && o.wa) setWa(o.wa);
     if(o && o.maps) setMaps(o.maps);
@@ -626,6 +687,159 @@ if(API_URL) document.querySelector(".qrbox p.first").remove();
 // Sementara sistem belum disambungkan: pautan untuk owner memasang sistem
 if(!API_URL){ const f = document.querySelector("footer"); f.insertAdjacentHTML("beforeend", '<br><a href="salin-kod.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:10px 16px;border-radius:10px">⚙️ Pasang sistem (owner)</a>'); }
 update();
+// ===== Penghantaran (Hantar) =====
+let CAJ = 5, HANTAR_ON = false, PIN_HANTAR = null, PETA = null, PIN_M = null;
+const isHantar = () => HANTAR_ON && (document.querySelector('input[name="cara"]:checked') || {}).value === "hantar";
+// Leaflet (peta) dimuat hanya bila perlu, supaya laman order kekal ringan
+let leafletP = null;
+function loadLeaflet(){
+  if(window.L) return Promise.resolve();
+  if(!leafletP) leafletP = new Promise((ok, no) => {
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "lib/leaflet/leaflet.css"; document.head.appendChild(c);
+    const s = document.createElement("script"); s.src = "lib/leaflet/leaflet.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+  });
+  return leafletP;
+}
+function setHantar(on){
+  HANTAR_ON = on;
+  $("#cara-box").classList.toggle("hidden", !on);
+  document.querySelectorAll(".caj, #caj-tag").forEach(x => x.textContent = CAJ);
+  if(!on){ const a = document.querySelector('input[name="cara"][value="ambil"]'); if(a) a.checked = true; }
+  caraUI();
+}
+function caraUI(){
+  const h = isHantar();
+  $("#hantar-box").classList.toggle("hidden", !h);
+  $("#masa-lbl").textContent = h ? "⏰ Masa hantar" : "⏰ Masa ambil";
+  $("#cara-note").innerHTML = h ? `🛵 <b>Hantar</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)` : "🛍️ <b>Ambil sendiri</b> di gerai";
+  update();
+  if(h && PETA) setTimeout(() => PETA.invalidateSize(), 50);
+}
+document.querySelectorAll('input[name="cara"]').forEach(r => r.addEventListener("change", caraUI));
+function pinMsg(){
+  const m = $("#pin-msg");
+  if(!PIN_HANTAR){ m.className = "pin-msg"; return; }
+  const ok = gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng);
+  m.className = "pin-msg " + (ok ? "ok" : "luar");
+  m.innerHTML = ok ? "✅ Lokasi dalam kawasan penghantaran. Seret pin 🏠 jika tak tepat." : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar dalam kawasan Kuala Terengganu sahaja. Sila pilih Ambil sendiri.</small>";
+  if(ok) buangTanda($("#peta-hantar"));
+}
+async function letakPin(lat, lng){
+  await loadLeaflet();
+  PIN_HANTAR = {lat, lng};
+  $("#peta-hantar").classList.remove("hidden");
+  if(!PETA){
+    PETA = gsbPeta($("#peta-hantar"), lat, lng, 17);
+    PETA.on("click", e => { PIN_M.setLatLng(e.latlng); PIN_HANTAR = {lat: e.latlng.lat, lng: e.latlng.lng}; pinMsg(); });
+    PIN_M = L.marker([lat, lng], {draggable: true, icon: gsbPin("🏠")}).addTo(PETA);
+    PIN_M.on("dragend", () => { const p = PIN_M.getLatLng(); PIN_HANTAR = {lat: p.lat, lng: p.lng}; pinMsg(); });
+  } else { PIN_M.setLatLng([lat, lng]); PETA.setView([lat, lng], 17); }
+  setTimeout(() => PETA.invalidateSize(), 50);
+  pinMsg();
+}
+$("#gps").addEventListener("click", () => {
+  buangTanda($("#gps"));
+  if(!navigator.geolocation){ toast("Telefon ini tak boleh beri lokasi. Tekan pada peta untuk letak pin."); letakPin(5.3302, 103.1408); return; }
+  const b = $("#gps"); b.disabled = true; b.textContent = "📡 Mencari lokasi…";
+  navigator.geolocation.getCurrentPosition(p => {
+    b.disabled = false; b.textContent = "📍 Guna lokasi saya (cari semula)";
+    letakPin(p.coords.latitude, p.coords.longitude);
+  }, err => {
+    b.disabled = false; b.textContent = "📍 Guna lokasi saya";
+    toast(err.code === 1 ? "Sila benarkan lokasi (Location) untuk laman ini, atau tekan pada peta." : "Lokasi tak dapat dikesan. Tekan pada peta untuk letak pin.");
+    letakPin(PIN_HANTAR ? PIN_HANTAR.lat : 5.3302, PIN_HANTAR ? PIN_HANTAR.lng : 103.1408);
+  }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000});
+});
+
+// ===== Jejak order Hantar (status + rider + peta live) =====
+const LANGKAH = [["💳", "Terima bayaran"], ["🧾", "Terima order"], ["🍳", "Order sedang dibuat"], ["✅", "Order dah siap"],
+                 ["🛵", "Rider dah pick up"], ["📍", "Rider sedang menghantar"], ["🎉", "Selesai"]];
+function tahap(o){
+  if(o.status === "Batal" || o.pos === "cancelled") return -1;
+  let t = 1;
+  if(o.bayar || ["new", "in_progress", "ready", "completed"].includes(o.pos) || o.status === "Siap" || o.status === "Diambil") t = 2;
+  if(o.pos === "in_progress") t = 3;
+  if(o.pos === "ready" || o.pos === "completed" || o.status === "Siap") t = 4;
+  if(o.rs === "pickup") t = 5;
+  if(o.rs === "hantar") t = 6;
+  if(o.rs === "selesai") t = 7;
+  return t;
+}
+let JK = null;   // {no, telefon, timer, peta, mR, mC}
+function tutupJejak(){ if(!JK) return; clearTimeout(JK.timer); const w = document.querySelector(".jk"); if(w) w.remove(); JK = null; }
+function bukaJejak(no, telefon){
+  tutupJejak();
+  const w = document.createElement("div"); w.className = "jk"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
+  w.innerHTML = `<div class="box"><h3><span>🛵 Order ${gsbEsc(no)}</span><button type="button" class="tutup">✕ Tutup</button></h3><div id="jk-isi"><p style="opacity:.8">Memuatkan…</p></div></div>`;
+  w.querySelector(".tutup").onclick = tutupJejak;
+  w.addEventListener("click", e => { if(e.target === w) tutupJejak(); });
+  document.body.appendChild(w);
+  JK = {no, telefon};
+  jejakLoad();
+}
+async function jejakLoad(){
+  const jk = JK; if(!jk) return;
+  let o = null;
+  try{
+    const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"jejak", no: jk.no, telefon: jk.telefon})});
+    o = await r.json();
+  }catch(e){}
+  if(JK !== jk) return;
+  if(o && o.ok) await jejakRender(o);
+  else if(!jk.done) $("#jk-isi").innerHTML = `<p class="err">${o && o.error ? gsbEsc(o.error) : "Tak dapat semak. Semak internet."}</p>`;
+  const t = o && o.ok ? tahap(o) : 0;
+  if(t !== 7 && t !== -1) jk.timer = setTimeout(jejakLoad, o && o.rs === "hantar" ? 5000 : 15000);
+}
+async function jejakRender(o){
+  const jk = JK, t = tahap(o), isi = $("#jk-isi");
+  const kunci = [t, o.rs, o.rider && o.rider.nama, o.rating, o.lain, o.bayar].join("|");
+  if(jk.kunci !== kunci){
+    jk.kunci = kunci; jk.done = true; jk.peta = null;
+    const sub = {1: o.bayar ? "" : "Bukti bayaran diterima, sedang disemak", 2: "Order masuk dapur",
+                 4: o.rs === "ambil" ? "Rider sedang ke kedai untuk ambil order" : "", 5: o.lain ? "Rider sedang hantar order lain dulu, kemudian ke rumah anda" : ""};
+    const steps = t < 0 ? `<p class="closed" style="margin:12px 0">✖ Order ini dibatalkan</p>`
+      : `<ol class="steps">${LANGKAH.map((x, i) => `<li class="${i + 1 < t || t === 7 ? "done" : i + 1 === t ? "now" : ""}"><i>${i + 1 < t || t === 7 ? "✓" : x[0]}</i><span>${x[1]}${i + 1 === t && sub[t] ? `<small>${sub[t]}</small>` : ""}</span></li>`).join("")}</ol>`;
+    const rd = o.rider;
+    const rcard = rd ? `<div class="rcard">${rd.foto ? `<img src="${gsbEsc(rd.foto)}" alt="Gambar rider">` : '<div class="ph">🛵</div>'}<div><small>Rider anda</small><b>${gsbEsc(rd.nama)}</b>${rd.motor ? `<small>🏍️ ${gsbEsc(rd.motor)}</small>` : ""}${rd.plat ? `<span class="plat">${gsbEsc(rd.plat)}</span>` : ""}</div></div>` : "";
+    const peta = o.rs === "hantar" ? `<div id="jk-peta"></div><small id="jk-masa" style="display:block;margin-top:4px;opacity:.85"></small>` : "";
+    const rating = t === 7 ? (o.rating ? `<p class="kadmsg">Terima kasih! Anda beri ${"⭐".repeat(Number(o.rating))}</p>`
+      : `<p class="kadmsg" style="margin-top:12px">Macam mana servis rider kami?</p><div class="bintang">${[1,2,3,4,5].map(n => `<button type="button" data-b="${n}" aria-label="${n} bintang">⭐</button>`).join("")}</div>`) : "";
+    isi.innerHTML = steps + rcard + peta + rating + `<a class="kedai" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Salam, saya nak tanya order " + o.no)}" target="_blank" rel="noopener">💬 Hubungi kedai (WhatsApp)</a>`;
+    isi.querySelectorAll(".bintang button").forEach(b => {
+      b.onmouseenter = () => isi.querySelectorAll(".bintang button").forEach(x => x.classList.toggle("on", +x.dataset.b <= +b.dataset.b));
+      b.onclick = async () => {
+        isi.querySelectorAll(".bintang button").forEach(x => { x.disabled = true; x.classList.toggle("on", +x.dataset.b <= +b.dataset.b); });
+        try{
+          const r = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"rating", no: o.no, telefon: jk.telefon, bintang: +b.dataset.b})})).json();
+          if(!r.ok) throw new Error(r.error);
+          o.rating = r.rating; jejakRender(o);
+        }catch(e){ toast("Tak dapat simpan. Cuba lagi."); isi.querySelectorAll(".bintang button").forEach(x => x.disabled = false); }
+      };
+    });
+  }
+  if(o.rs === "hantar"){
+    await loadLeaflet();
+    if(JK !== jk) return;
+    const c = (o.lok || "").split(",").map(Number), cust = c.length === 2 && isFinite(c[0]) ? c : null;
+    if(!jk.peta){
+      jk.peta = gsbPeta($("#jk-peta"), cust ? cust[0] : 5.3302, cust ? cust[1] : 103.1408, 15);
+      if(cust) jk.mC = L.marker(cust, {icon: gsbPin("🏠")}).addTo(jk.peta);
+      jk.mR = null; jk.mula = false;
+    }
+    if(o.loc){
+      if(!jk.mR) jk.mR = L.marker([o.loc.lat, o.loc.lng], {icon: gsbPin("🛵", "#1565c0"), zIndexOffset: 500}).addTo(jk.peta);
+      else jk.mR.setLatLng([o.loc.lat, o.loc.lng]);
+      if(!jk.mula){ jk.mula = true; jk.peta.fitBounds(L.latLngBounds([[o.loc.lat, o.loc.lng]].concat(cust ? [cust] : [])).pad(0.3)); }
+      const s = Math.round((Date.now() - o.loc.t) / 1000);
+      $("#jk-masa").textContent = s < 60 ? "📡 Lokasi rider dikemas kini " + Math.max(1, s) + " saat lalu" : "📡 Lokasi rider kali terakhir " + Math.round(s / 60) + " min lalu";
+    } else $("#jk-masa").textContent = "📡 Menunggu lokasi rider…";
+  }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-jejak]"); if(!b) return;
+  bukaJejak(b.dataset.jejak, $("#ks-tel").value.trim());
+});
+
 // ===== Semak kad GSB Club =====
 try{ const c = JSON.parse(localStorage.getItem("gsb_cust") || "null"); if(c && c.telefon) $("#ks-tel").value = c.telefon; }catch(e){}
 $("#ks-go").addEventListener("click", async () => {
@@ -642,6 +856,10 @@ $("#ks-go").addEventListener("click", async () => {
     const PST = {pending_payment: ["⏳ Menunggu semakan bayaran", ""], new: ["💳 Bayaran diterima", "bayar"], in_progress: ["🍳 Sedang dibuat", "masak"],
                  ready: ["✅ Siap, boleh ambil", "siap"], completed: ["👍 Selesai", ""], cancelled: ["✖ Dibatalkan", "batal"]};
     const ord = (k.order || []).map(o => {
+      if(o.hantar){
+        const t = tahap(o), lbl = t < 0 ? "✖ Dibatalkan" : LANGKAH[t - 1][0] + " " + LANGKAH[t - 1][1];
+        return `<div class="ks-ord ${t < 0 ? "batal" : t === 6 ? "bayar" : t === 7 ? "" : t >= 4 ? "siap" : t === 3 ? "masak" : ""}"><span>🛵 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})} · Hantar</small></span><b>${lbl}${t >= 0 ? `<button type="button" class="jbtn" data-jejak="${gsbEsc(o.no)}">${t === 6 ? "🗺️ Lihat rider live" : t === 7 ? "⭐ Lihat / beri rating" : "📋 Lihat status penuh"}</button>` : ""}</b></div>`;
+      }
       const p = o.status === "Batal" ? PST.cancelled : PST[o.pos];
       const label = p ? p[0] : (ST[o.status] || gsbEsc(o.status)), cls = p ? p[1] : (o.status === "Siap" ? "siap" : "");
       return `<div class="ks-ord ${cls}"><span>🧾 ${gsbEsc(o.no)}<small>${new Date(o.masa).toLocaleTimeString("ms-MY", {hour:"numeric", minute:"2-digit"})}</small></span><b>${label}</b></div>`;
