@@ -161,6 +161,10 @@
   .pin-msg{display:block;margin-top:6px;font-size:.85rem;font-weight:700}
   .pin-msg.luar{color:#fff;background:#b3261e;padding:10px;border-radius:10px;text-align:center;font-size:.95rem}
   .pin-msg.ok{color:#7dff9a}
+  .bukti-h{margin-top:12px;background:rgba(255,255,255,.08);border:2px solid var(--gold,#f5b700);border-radius:14px;padding:10px;text-align:center}
+  .bukti-h b{display:block} .bukti-h small{display:block;opacity:.85;margin-bottom:6px}
+  .bukti-h img{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:10px;background:#0002}
+  .bukti-h img:not([src]){display:none} .bukti-h span{font-size:.85rem;opacity:.85}
   .tepat-box{margin-top:8px;background:#fff4cc;color:#4d0a08;border:2px solid #f5b700;border-radius:12px;padding:10px 12px;font-size:.86rem;line-height:1.45}
   .tepat-box b.h{display:block;color:#b3261e;font-size:.95rem;margin-bottom:4px}
   .tepat-box ol{margin:4px 0 6px 18px;padding:0}
@@ -906,7 +910,14 @@ async function jejakRender(o){
       : `<p class="kadmsg" style="margin-top:12px">Macam mana servis rider kami?</p><div class="bintang">${[1,2,3,4,5].map(n => `<button type="button" data-b="${n}" aria-label="${n} bintang">⭐</button>`).join("")}</div>`) : "";
     const SEBAB = {sesak: "jalan sesak 🚗", hujan: "hujan 🌧️", lain: "ada hal di jalan"};
     const lambat = o.lambat && t > 0 && t < 7 ? `<div class="lambat">⏰ <span><b>Rider lambat sikit kerana ${SEBAB[o.lambat.s] || "ada hal di jalan"}.</b><small>Harap maaf ya. Order anda tetap akan dihantar secepat mungkin.</small></span></div>` : "";
-    isi.innerHTML = lambat + steps + rcard + peta + rating + `<a class="kedai" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Salam, saya nak tanya order " + o.no)}" target="_blank" rel="noopener">💬 Hubungi kedai (WhatsApp)</a>`;
+    const bukti = t === 7 && o.fotoHantar ? `<div class="bukti-h"><b>📸 Gambar bukti hantar</b><small>Rider letak order anda di sini${o.masaHantar ? " · " + new Date(o.masaHantar).toLocaleTimeString("ms-MY", {hour: "2-digit", minute: "2-digit"}) : ""}</small><img id="jk-bukti" alt="Gambar bukti hantar" ${jk.bukti ? `src="${jk.bukti}"` : ""}><span id="jk-bmsg">${jk.bukti ? "" : "Memuatkan gambar…"}</span></div>` : "";
+    isi.innerHTML = lambat + steps + rcard + peta + bukti + rating + `<a class="kedai" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Salam, saya nak tanya order " + o.no)}" target="_blank" rel="noopener">💬 Hubungi kedai (WhatsApp)</a>`;
+    if(bukti && !jk.bukti){
+      fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action: "jejakfoto", no: o.no, telefon: jk.telefon})})
+        .then(r => r.json()).then(r => { const im = $("#jk-bukti"), m = $("#jk-bmsg");
+          if(r.ok){ jk.bukti = r.img; if(im) im.src = r.img; if(m) m.textContent = ""; } else if(m) m.textContent = "Gambar tak dapat dimuat."; })
+        .catch(() => { const m = $("#jk-bmsg"); if(m) m.textContent = "Gambar tak dapat dimuat. Semak internet."; });
+    }
     isi.querySelectorAll(".bintang button").forEach(b => {
       b.onmouseenter = () => isi.querySelectorAll(".bintang button").forEach(x => x.classList.toggle("on", +x.dataset.b <= +b.dataset.b));
       b.onclick = async () => {

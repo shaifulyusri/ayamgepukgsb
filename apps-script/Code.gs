@@ -407,6 +407,7 @@ function jejak_(d) {
   if (r[14]) { const ps = posStatusCache_([String(r[14])]); if (ps[String(r[14])]) out.pos = ps[String(r[14])]; }
   if (r[20]) out.rider = riderInfo_(props, r[20]);
   if (r[25]) out.rating = r[25];
+  if (out.rs === "selesai" && r[24]) { out.fotoHantar = true; if (r[28]) out.masaHantar = new Date(time_(r[28])).toISOString(); }
   if (out.rs && out.rs !== "selesai") out.lambat = lambat_(r[1]);
   if (out.rs === "pickup" || out.rs === "hantar") {
     const rk = String(r[20]).toLowerCase();
@@ -419,6 +420,18 @@ function jejak_(d) {
     }
   }
   return json(out);
+}
+// Customer lihat gambar bukti hantar (order sendiri sahaja: no. order + no. telefon sama, dan dah selesai)
+function jejakFoto_(d) {
+  const key = phoneKey_(d.telefon), sh = sheet_(), row = findRow_(sh, String(d.no || ""));
+  if (!key || !row) return json({ ok: false, error: "Order tak dijumpai" });
+  const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+  if (phoneKey_(r[10]) !== key || r[21] !== "selesai" || !r[24]) return json({ ok: false, error: "Tiada gambar" });
+  const cache = CacheService.getScriptCache(), ck = "jf:" + r[1], c = cache.get(ck);
+  if (c) return json({ ok: true, img: c });
+  const b = DriveApp.getFileById(String(r[24])).getBlob(), img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes());
+  if (img.length < 95000) cache.put(ck, img, 21600);
+  return json({ ok: true, img: img });
 }
 // Customer beri rating rider (1-5 bintang) selepas order selesai. Sekali sahaja.
 function rating_(d) {
@@ -434,6 +447,7 @@ function rating_(d) {
     if (r[21] !== "selesai") return json({ ok: false, error: "Order belum selesai" });
     if (r[25]) return json({ ok: true, rating: r[25] });
     sh.getRange(row, 26).setValue(b);
+    CacheService.getScriptCache().remove("rtg:all");
     return json({ ok: true, rating: b });
   } finally { lock.releaseLock(); }
 }
@@ -636,7 +650,7 @@ function rider_(p, who, props) {
   });
   let vapid = ""; try { vapid = vapid_(props).pub; } catch (err) {}
   return json({ ok: true, user: who.name, profil: Object.assign(riderInfo_(props, who.name), riderBank_(props, who.name)), orders: out.reverse(), vapid: vapid, push: !!props.getProperty("rpush:" + k),
-                kedai: kedaiRider_(props), tugas: bertugas_(props, k) });
+                kedai: kedaiRider_(props), tugas: bertugas_(props, k), rating: ratingSemua_()[k] || { avg: 0, n: 0 } });
 }
 
 // ----- Sambungan ke GSB POS (Supabase): order online masuk Dapur "Online" -----
@@ -1264,6 +1278,7 @@ function doPost(e) {
   try {
     const d0 = JSON.parse(e.postData.contents);
     if (d0.action === "jejak") return jejak_(d0);
+    if (d0.action === "jejakfoto") return jejakFoto_(d0);
     if (d0.action === "rating") return rating_(d0);
     if (d0.action === "promo") {
       const props = PropertiesService.getScriptProperties();
@@ -1438,7 +1453,24 @@ function saveStaff_(props, list) {
   props.setProperty("staffList", JSON.stringify(list.filter(function (s) { return !(legacy && s.pin === legacy); })));
 }
 const names_ = function (props) { return staff_(props).map(function (s) { return s.name; }); };
-const riderList_ = function (props) { return riders_(props).map(function (r) { return { name: r.name, motor: r.motor || "", plat: r.plat || "", bank: r.bank || "", akaun: r.akaun || "", pin: r.pin }; }); };  // owner sahaja (termasuk PIN)
+const riderList_ = function (props) { const R = ratingSemua_(); return riders_(props).map(function (r) { const x = R[r.name.toLowerCase()] || { avg: 0, n: 0 };
+  return { name: r.name, motor: r.motor || "", plat: r.plat || "", bank: r.bank || "", akaun: r.akaun || "", pin: r.pin, ratingAll: x.avg, nRatingAll: x.n }; }); };
+// Purata rating keseluruhan setiap rider (semua order, termasuk arkib). Disimpan 10 minit; dikosongkan bila customer beri rating.
+function ratingSemua_() {
+  const cache = CacheService.getScriptCache(), c = cache.get("rtg:all");
+  if (c) { try { return JSON.parse(c); } catch (err) {} }
+  const sum = {}, out = {};
+  let rows = barisPesanan_(sheet_(), arkibT_());
+  try { rows = barisArkib_(0, Infinity).concat(rows); } catch (err) {}
+  rows.forEach(function (r) {
+    if (!r[20] || !r[25]) return;
+    const k = String(r[20]).toLowerCase(), x = sum[k] = sum[k] || { t: 0, n: 0 };
+    x.t += Number(r[25]); x.n++;
+  });
+  Object.keys(sum).forEach(function (k) { out[k] = { avg: Math.round(sum[k].t / sum[k].n * 10) / 10, n: sum[k].n }; });
+  cache.put("rtg:all", JSON.stringify(out), 600);
+  return out;
+}  // owner sahaja (termasuk PIN)
 
 function findRow_(sh, no) {
   const n = sh.getLastRow() - 1;

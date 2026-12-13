@@ -108,6 +108,7 @@
   .mini-r{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:12px;box-shadow:0 2px 8px rgba(11,58,130,.1)}
   .mini-r img,.mini-r .ph{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#dbe9ff;display:flex;align-items:center;justify-content:center;font-size:1.4rem}
   .mini-r div{flex:1}
+  .mini-r small.rtg{display:block;color:#b07800;font-weight:800;margin-top:2px}
   .mini-r small{display:block;opacity:.8}
   .mini-r .plat{background:#111;color:#fff;font-weight:900;letter-spacing:1px;padding:2px 8px;border-radius:6px;font-size:.85rem}
   .gps-st{font-size:.8rem;font-weight:800;margin-top:6px}
@@ -208,7 +209,7 @@ async function load(){
   try{
     const out = await api({});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    USER = out.user; PROFIL = out.profil; ORDERS = out.orders || [];
+    USER = out.user; PROFIL = out.profil; ORDERS = out.orders || []; RATING = out.rating || {avg: 0, n: 0};
     VAPID = out.vapid || ""; PUSH_SERVER = !!out.push; renderKedai(out.kedai); TUGAS = !!out.tugas; renderTugas();
     $("#who").textContent = "👤 " + USER;
     const baru = ORDERS.filter(o => !o.rider).map(o => o.no);
@@ -224,7 +225,7 @@ async function load(){
 }
 // Status kedai (lihat sahaja; hanya owner boleh buka/tutup dalam Pesanan GSB)
 function jam12(hm){ const [h, m] = String(hm || "").split(":").map(Number); if(!isFinite(h)) return ""; return `${(h % 12) || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
-let TUGAS = false;
+let TUGAS = false, RATING = {avg: 0, n: 0};
 const ACC_MAX = 150;   // meter: lokasi rider mesti tepat (GPS)
 function skrinTepat(jenis, acc){
   const w = document.createElement("div"); w.className = "modal";
@@ -274,7 +275,7 @@ const BANKS = ["Maybank", "CIMB Bank", "Bank Islam", "Bank Rakyat", "Public Bank
                "Alliance Bank", "Agrobank", "Bank Muamalat", "MBSB Bank", "OCBC Bank", "UOB Bank", "HSBC Bank", "Standard Chartered", "Al Rajhi Bank", "Kuwait Finance House", "GXBank", "AEON Bank", "Boost Bank"];
 function renderMini(){
   const p = PROFIL || {};
-  $("#mini").innerHTML = `${p.foto ? `<img src="${esc(p.foto)}" alt="">` : '<div class="ph">🛵</div>'}<div><b>${esc(USER)}</b><small>${p.motor ? "🏍️ " + esc(p.motor) : "Motor belum diisi"}</small></div>${p.plat ? `<span class="plat">${esc(p.plat)}</span>` : `<button class="b-ambil" style="border:0;border-radius:10px;padding:8px 10px;font-weight:900" onclick="openProfil()">Isi profil</button>`}`;
+  $("#mini").innerHTML = `${p.foto ? `<img src="${esc(p.foto)}" alt="">` : '<div class="ph">🛵</div>'}<div><b>${esc(USER)}</b><small>${p.motor ? "🏍️ " + esc(p.motor) : "Motor belum diisi"}</small><small class="rtg">${RATING.n ? `⭐ <b>${Number(RATING.avg).toFixed(1)}</b> rating keseluruhan (${RATING.n} customer)` : "⭐ Belum ada rating"}</small></div>${p.plat ? `<span class="plat">${esc(p.plat)}</span>` : `<button class="b-ambil" style="border:0;border-radius:10px;padding:8px 10px;font-weight:900" onclick="openProfil()">Isi profil</button>`}`;
   if(p.plat && !lengkap()) $("#mini").insertAdjacentHTML("beforeend", `<button class="b-ambil" style="border:0;border-radius:10px;padding:8px 10px;font-weight:900;margin-left:6px" onclick="openProfil(true)">Isi bank</button>`);
 }
 

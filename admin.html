@@ -1957,6 +1957,7 @@ function renderRider(){
   rPeta = null; drawPeta(); renderAkaunRider();
 }
 // Akaun rider (dipindah dari tab Rider ke tab Tetapan; isi sama)
+const bintangTag = (avg, n) => n ? `<span style="color:#f5b700;font-weight:900">⭐ ${Number(avg).toFixed(1)}</span> <small>keseluruhan (${n} rating)</small>` : `<small>⭐ Belum ada rating</small>`;
 function renderAkaunRider(){
   const el = $("#t-rider"); if(!el || !isOwner()) return;
   const link = new URL("rider/", location.href).href;
@@ -1965,6 +1966,7 @@ function renderAkaunRider(){
       <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap rider ada nama & PIN sendiri. Rider isi gambar, jenis motor dan no. plat sendiri dalam app GSB Rider.</p>
       ${RIDERS.length ? RIDERS.map(r => { const p = (RP || []).find(x => x.name === r.name) || {};
         return `<div class="row">${p.foto ? `<img class="rfoto" src="${esc(p.foto)}" alt="">` : '<div class="rfoto">🛵</div>'}<div class="w"><b>${esc(r.name)}</b><br><small>${r.motor ? "🏍️ " + esc(r.motor) : "Profil belum diisi"}</small> ${r.plat ? `<span class="plat">${esc(r.plat)}</span>` : ""}
+          <br>${bintangTag(r.ratingAll, r.nRatingAll)}
           <br><small>${r.akaun ? `🏦 ${esc(r.bank)} · <b>${esc(r.akaun)}</b> <button type="button" class="salin-s" data-salin="${esc(r.akaun)}">📋 Salin</button>` : "🏦 Akaun bank belum diisi"}</small>${r.pin ? `<br>${pinTag(r.pin)}` : ""}</div><button class="del" data-delrider="${esc(r.name)}">🗑 Buang</button></div>`; }).join("") : `<p style="opacity:.8">Belum ada rider.</p>`}
       <input id="rd-name" placeholder="Nama rider baru" maxlength="20" autocomplete="off">
       <input id="rd-pin" placeholder="PIN rider (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
@@ -2000,6 +2002,7 @@ function drawPeta(){
   if(rl) rl.innerHTML = (RP || []).length ? RP.map(r => {
     const lama = r.loc ? Math.round((Date.now() - r.loc.t) / 60000) : null;
     return `<div class="row">${r.foto ? `<img class="rfoto" src="${esc(r.foto)}" alt="">` : '<div class="rfoto">🛵</div>'}<div class="w"><b>${esc(r.name)}</b> ${r.plat ? `<span class="plat">${esc(r.plat)}</span>` : ""}<br>
+      ${(x => bintangTag(x.ratingAll, x.nRatingAll))((RIDERS || []).find(y => y.name === r.name) || {})}<br>
       <small>${r.order.length ? r.order.map(o => `${RS_L[o.rs] || ""} → ${esc(o.nama)}${o.lambat ? " " + lbTag(o) : ""}`).join("<br>") : "Tiada order"}</small><br>
       <small>${r.tugas ? "🟢 Sedang bertugas" : "🔴 Tidak bertugas"}${r.tugas && !r.online ? (r.push ? " (app ditutup, notifikasi aktif)" : " (app ditutup)") : ""} · ${lama === null ? "📡 Lokasi tiada" : lama < 1 ? "📡 Lokasi baru tadi" : `📡 Lokasi ${lama} min lalu`}</small></div></div>`; }).join("")
     : `<p style="opacity:.8">Belum ada rider. Tambah rider di bawah.</p>`;
