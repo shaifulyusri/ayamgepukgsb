@@ -86,6 +86,8 @@
 - PIN staf dan PIN rider boleh sama (LIVE 14 Dis 2026): app Rekod Pesanan semak PIN owner & staf sahaja, app GSB Rider semak PIN rider sahaja.
   Staf dengan staf, rider dengan rider tetap mesti lain. PIN owner tetap tak boleh dikongsi sesiapa.
 - Butang "📤 Kongsi link app staf" dalam ⚙️ Tetapan → Staf (LIVE 14 Dis 2026): kongsi link admin.html ke WhatsApp, macam link app rider.
+- App GSB Rider berasingan dari app Pesanan GSB (LIVE 14 Dis 2026): skop app Pesanan GSB dihadkan kepada admin.html sahaja,
+  jadi link /rider/ (dan laman order) tak lagi terbuka dalam app Pesanan GSB. Telefon yang dah pasang mungkin perlu pasang semula app Pesanan GSB.
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". LIVE 14 Dis 2026.
