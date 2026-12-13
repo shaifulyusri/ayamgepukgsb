@@ -96,9 +96,9 @@
   Rider: "▶ Mula bertugas" juga perlukan lokasi tepat.
 - Notifikasi order baru untuk owner & staf (LIVE 14 Dis 2026): app Pesanan GSB minta "Benarkan notifikasi" setiap kali dibuka sehingga dibenarkan.
   Setiap order baru (Ambil sendiri & GSB Rider) bunyikan telefon owner & staf walaupun app ditutup (Web Push, kunci VAPID sama).
-- Gambar bukti hantar untuk customer (BELUM LIVE): bila order GSB Rider Selesai, "Semak order" tunjuk gambar yang rider tangkap masa hantar
+- Gambar bukti hantar untuk customer (LIVE 14 Dis 2026): bila order GSB Rider Selesai, "Semak order" tunjuk gambar yang rider tangkap masa hantar
   (hanya gambar hantar, bukan pick up), dengan masa. Hanya untuk no. order + no. telefon yang sama.
-- Rating keseluruhan rider (BELUM LIVE): owner nampak ⭐ purata keseluruhan setiap rider (Tetapan → Akaun rider & tab Rider), selain rating
+- Rating keseluruhan rider (LIVE 14 Dis 2026): owner nampak ⭐ purata keseluruhan setiap rider (Tetapan → Akaun rider & tab Rider), selain rating
   setiap order. Rider nampak rating keseluruhan dia sendiri sahaja di kad atas app GSB Rider.
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
