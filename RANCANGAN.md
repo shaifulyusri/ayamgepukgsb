@@ -87,6 +87,12 @@
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Label pilihan penghantaran di laman order & app owner: "🛵 GSB Rider" (dulu "Hantar"). Data dalam sheet kekal "Hantar". BELUM LIVE.
 - Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
+- Stok dikongsi Online ↔ GSB POS (branch claude/stok-pos, BELUM LIVE; Apps Script sahaja, fail POS Netlify tak diubah):
+  stok ayam harian online kini tolak order online + jualan kaunter POS hari ini (set utama yang sepadan; item lain guna Script Property
+  "posAyam", nama dipisah koma). Status Habis / Belum ada stok / Stok Barang 0 dalam POS = menu online HABIS ("HABIS dalam POS").
+  Butang Habis/Ada dalam app Pesanan GSB tukar status POS juga. Ayam tinggal 0 → set utama Habis dalam POS; isi stok semula → Ada semula
+  (Habis yang staf tekan sendiri dalam POS kekal). Bacaan POS di-cache 30 saat. Pilihan: jalankan pasangSemakStok (semakan setiap 5 minit).
+  Uji: ujiStokPOS dalam editor Apps Script.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)

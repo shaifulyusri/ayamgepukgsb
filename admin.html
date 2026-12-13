@@ -1660,9 +1660,10 @@ function renderMenu(){
   const el = $("#v-menu");
   if(!V2 || !MENU){ el.innerHTML = `<div class="card"><h3>🍗 Menu</h3><p>Ciri ini perlu <b>kemas kini Apps Script</b> dulu.</p><a href="kemaskini.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:12px 16px;border-radius:10px;font-weight:900;text-decoration:none">🔄 Kemas kini sistem</a></div>`; return; }
   if(!menuDirty) menuEdit = MENU.map(m => ({...m}));
-  const hb = (m, i) => `<button class="hb ${m.habis ? "on" : ""}" data-habis="${i}">${m.habis ? "🚫 HABIS · tekan bila ada" : "✅ Ada · tekan bila habis"}</button>`;
+  const hb = (m, i) => `<button class="hb ${m.habis ? "on" : ""}" data-habis="${i}">${m.habis ? (m.habisPOS ? "🚫 HABIS dalam POS · tekan bila ada" : "🚫 HABIS · tekan bila ada") : "✅ Ada · tekan bila habis"}</button>`;
   const a = AYAM, stk = `<div class="stk"><span>🍗 Stok ayam hari ini</span><small class="${a && a.baki === 0 ? "zero" : a && a.baki <= 5 ? "low" : ""}">${!a ? "Tiada had" : a.baki === 0 ? "HABIS" : `Tinggal ${a.baki} / ${a.stok}`}</small>
-      <p>Set A, Set B & Nasi Ayam Penyet guna ayam yang sama: 1 set = 1 ayam. Bila tinggal 0, semua set jadi HABIS sendiri. Kosongkan = tiada had.</p>
+      ${a && a.kaunter != null ? `<p style="font-weight:700">Dah jual hari ini: 🌐 Online ${a.online} · 🏪 Kaunter POS ${a.kaunter}</p>` : ""}
+      <p>Set A, Set B & Nasi Ayam Penyet guna ayam yang sama: 1 set = 1 ayam. Jualan kaunter POS pun ditolak. Bila tinggal 0, semua set jadi HABIS sendiri (online & POS). Kosongkan = tiada had.</p>
       <div class="r2"><input type="number" inputmode="numeric" min="0" max="9999" placeholder="Contoh: 50" id="stok-ayam" value="${a ? a.stok : ""}" aria-label="Stok ayam hari ini"><button data-setstok="1">Simpan</button></div></div>`;
   if(!isOwner()){
     el.innerHTML = stk + `<p style="margin-bottom:10px;font-weight:700">Tekan bila menu habis. Customer tak boleh order menu yang habis.</p>` +
@@ -1718,7 +1719,8 @@ async function toggleHabis(i){
   try{
     const out = await api({action:"sethabis", id: m.id, habis: m.habis ? "0" : "1"});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
-    MENU = out.menu; menuEdit.forEach(x => { const s = MENU.find(y => y.id === x.id); if(s) x.habis = s.habis; }); renderMenu();
+    if(out.posErr) alert(out.posErr);
+    MENU = out.menu; menuEdit.forEach(x => { const s = MENU.find(y => y.id === x.id); if(s){ x.habis = s.habis; x.habisPOS = s.habisPOS; } }); renderMenu();
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
