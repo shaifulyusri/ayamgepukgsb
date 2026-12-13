@@ -264,6 +264,14 @@
     <textarea id="nota" placeholder="Contoh: kurang pedas, tak nak timun"></textarea>
   </div>
 
+  <div id="promo-box" class="hidden">
+    <h2>🏷️ Kod Promo</h2>
+    <div class="card" style="padding:12px 14px">
+      <div class="ks-look" style="margin-top:0"><input id="promo-kod" placeholder="Masukkan kod promo" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" aria-label="Kod promo"><button type="button" id="promo-go">Guna</button></div>
+      <div id="promo-msg" class="msg" style="font-weight:800"></div>
+    </div>
+  </div>
+
   <div>
     <h2>Cara Bayaran</h2>
     <div class="card qrbox">
@@ -410,11 +418,30 @@ render(MENU.addons, $("#menu-addons"));
 renderUlang();
 
 function subtotal(){ return all.reduce((s,i) => s + (qty[i.id]||0) * i.price, 0); }
-function total(){ const t = subtotal(); return t && isHantar() ? t + CAJ : t; }
+function total(){ const t = subtotal(); if(!t) return 0; const k = isHantar() ? t + CAJ : t; return Math.max(0, Math.round((k - promoDiskaun()) * 100) / 100); }
+// ===== Kod promo =====
+let PROMO = null;   // {kod, jenis, nilai, min, label}
+function promoDiskaun(){
+  if(!PROMO) return 0;
+  const t = subtotal(); if(!t || t < PROMO.min) return 0;
+  if(PROMO.jenis === "hantar") return isHantar() ? CAJ : 0;
+  const d = PROMO.jenis === "peratus" ? Math.round(t * PROMO.nilai) / 100 : PROMO.nilai;
+  return Math.min(d, t + (isHantar() ? CAJ : 0));
+}
+function promoUI(){
+  const m = $("#promo-msg"); if(!m) return;
+  if(!PROMO){ return; }
+  const d = promoDiskaun(), t = subtotal();
+  m.style.color = d ? "#7dff9a" : "var(--gold-soft)";
+  m.innerHTML = d ? `✅ Kod <b>${gsbEsc(PROMO.kod)}</b> (${gsbEsc(PROMO.label)}): jimat <b>${rm(d)}</b> <button type="button" id="promo-x" style="margin-left:6px;border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:900;background:rgba(0,0,0,.3);color:var(--cream)">✕ Buang</button>`
+    : PROMO.jenis === "hantar" && !isHantar() && t >= PROMO.min ? `⚠️ Kod <b>${gsbEsc(PROMO.kod)}</b> untuk order Hantar sahaja. <button type="button" id="promo-x" style="border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:900">✕</button>`
+    : `⚠️ Kod <b>${gsbEsc(PROMO.kod)}</b> perlukan order minimum <b>${rm(PROMO.min)}</b> (tanpa caj hantar). Tambah lagi ${rm(Math.max(0, PROMO.min - t))}. <button type="button" id="promo-x" style="border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:900">✕</button>`;
+}
+document.addEventListener("click", e => { if(e.target.closest("#promo-x")){ PROMO = null; $("#promo-msg").textContent = ""; $("#promo-kod").value = ""; update(); } });
 function update(){
   all.forEach(i => $("#q-"+i.id).textContent = qty[i.id]||0);
   const t = total();
-  $("#total").textContent = rm(t);
+  $("#total").textContent = rm(t); promoUI();
   $("#send").classList.toggle("empty", t === 0);
 }
 document.addEventListener("click", e => {
@@ -479,8 +506,10 @@ $("#send").addEventListener("click", async () => {
 
   const lines = all.filter(i => qty[i.id]).map(i =>
     `• ${qty[i.id]} x ${i.name} — ${rm(qty[i.id]*i.price)}`);
+  if(isHantar()) lines.push(`• Caj penghantaran — ${rm(CAJ)}`);
+  if(promoDiskaun()) lines.push(`• Promo ${PROMO.kod} — -${rm(promoDiskaun())}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
-          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? `Hantar (caj RM${CAJ} termasuk)` : "Ambil sendiri"}\nBayaran: ${cara}\n`
+          + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? "Hantar" : "Ambil sendiri"}\nBayaran: ${cara}\n`
           + (isHantar() ? `Alamat: ${$("#alamat").value.trim()}\nPin lokasi: https://maps.google.com/?q=${PIN_HANTAR.lat.toFixed(6)},${PIN_HANTAR.lng.toFixed(6)}\n` : "");
   try{
     localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon}));
@@ -503,12 +532,13 @@ $("#send").addEventListener("click", async () => {
       const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(receipt); });
       const items = all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}));
       const res = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"},
-        body: JSON.stringify({nama, telefon, nota, items, image, ...(isHantar() ? {cara: "hantar", lat: PIN_HANTAR.lat, lng: PIN_HANTAR.lng, alamat: $("#alamat").value.trim()} : {})})});
+        body: JSON.stringify({nama, telefon, nota, items, image, ...(PROMO && promoDiskaun() ? {promo: PROMO.kod} : {}), ...(isHantar() ? {cara: "hantar", lat: PIN_HANTAR.lat, lng: PIN_HANTAR.lng, alamat: $("#alamat").value.trim()} : {})})});
       const out = await res.json();
       if(out.closed){ shopClosed(); return; }
       if(out.luar){ toast("Maaf, luar kawasan penghantaran"); $("#hantar-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.hantarOff){ setHantar(false); toast("Maaf, penghantaran ditutup sekarang. Sila pilih Ambil sendiri."); $("#cara-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok && /alamat/i.test(out.error || "")){ toast(out.error); $("#alamat").focus(); return; }
+      if(out.promoErr){ PROMO = null; update(); $("#promo-msg").style.color = "#ff8a7a"; $("#promo-msg").textContent = "❌ " + out.error; toast(out.error); $("#promo-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.kurang){ setMenu(out.menu); toast("Maaf, stok tak cukup: " + out.kurang.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.habis){ setMenu(out.menu); toast("Maaf, dah habis: " + out.habis.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok) throw new Error(out.error || "Gagal");
@@ -603,6 +633,7 @@ function confirmOrder(items, nama, telefon, ambil, cara, nota){
       <h3>✅ Semak pesanan anda</h3>
       ${items.map(i => `<div class="row"><span>${qty[i.id]} x ${e(i.name)}</span><b>${rm(qty[i.id]*i.price)}</b></div>`).join("")}
       ${isHantar() ? `<div class="row"><span>🛵 Caj penghantaran</span><b>${rm(CAJ)}</b></div>` : ""}
+      ${promoDiskaun() ? `<div class="row"><span>🏷️ Promo ${e(PROMO.kod)}</span><b>-${rm(promoDiskaun())}</b></div>` : ""}
       <div class="row"><span>Jumlah</span><span class="tot">${rm(total())}</span></div>
       <div class="row"><span>Nama</span><b>${e(nama)}</b></div>
       <div class="row"><span>Telefon</span><b>${e(telefon)}</b></div>
@@ -670,6 +701,7 @@ if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;c
   .then(r => r.json()).then(o => {
     if(o && o.menu) setMenu(o.menu);
     if(o && o.caj) CAJ = Number(o.caj) || CAJ;
+    $("#promo-box").classList.toggle("hidden", !(o && o.adaPromo));
     setHantar(!!(o && o.hantar));
     banner(o && o.bannerVer);
     if(o && o.wa) setWa(o.wa);
@@ -687,6 +719,26 @@ if(API_URL) document.querySelector(".qrbox p.first").remove();
 // Sementara sistem belum disambungkan: pautan untuk owner memasang sistem
 if(!API_URL){ const f = document.querySelector("footer"); f.insertAdjacentHTML("beforeend", '<br><a href="salin-kod.html" style="display:inline-block;margin-top:10px;background:#f5b700;color:#4d0a08;padding:10px 16px;border-radius:10px">⚙️ Pasang sistem (owner)</a>'); }
 update();
+$("#promo-go").addEventListener("click", async () => {
+  const kod = $("#promo-kod").value.trim().toUpperCase(), m = $("#promo-msg");
+  if(!kod){ m.textContent = "Masukkan kod promo dulu"; return; }
+  m.style.color = "var(--gold-soft)"; m.textContent = "Menyemak kod…";
+  try{
+    const r = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"promo", kod, subtotal: subtotal(), cara: isHantar() ? "hantar" : "ambil"})})).json();
+    if(r.ok || /minimum|Hantar sahaja/.test(r.error || "")){
+      if(!r.ok){
+        const mm = /RM([\d.]+)/.exec(r.error || "");
+        PROMO = {kod, jenis: /Hantar sahaja/.test(r.error) ? "hantar" : "x", nilai: 0, min: mm ? Number(mm[1]) : 0, label: ""};
+        m.style.color = "var(--gold-soft)"; m.textContent = "⚠️ " + r.error; if(PROMO.jenis === "x") PROMO = null; else update();
+        return;
+      }
+      PROMO = {kod: r.kod, jenis: r.jenis, nilai: r.nilai, min: r.min, label: r.label}; update();
+      toast(promoDiskaun() ? "✅ Kod promo diguna" : "Kod sah, tapi syarat belum cukup");
+    } else { PROMO = null; m.style.color = "#ff8a7a"; m.textContent = "❌ " + (r.error || "Kod tak sah"); update(); }
+  }catch(e){ m.textContent = "Tak dapat semak kod. Semak internet."; }
+});
+$("#promo-kod").addEventListener("keydown", e => { if(e.key === "Enter") $("#promo-go").click(); });
+
 // ===== Penghantaran (Hantar) =====
 let CAJ = 5, HANTAR_ON = false, PIN_HANTAR = null, PETA = null, PIN_M = null;
 const isHantar = () => HANTAR_ON && (document.querySelector('input[name="cara"]:checked') || {}).value === "hantar";

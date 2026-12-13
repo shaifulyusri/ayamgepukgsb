@@ -53,6 +53,11 @@
   GPS dihantar setiap 5 saat bila ada order dalam tangan (berhenti bila app ditutup / skrin dikunci).
   App Pesanan GSB (owner): suis Penghantaran, tab 🛵 Rider: peta live semua rider, order hantar + gambar pick up/hantar + rating,
   trip & bayaran rider (RM5 setiap trip, BAYAR_TRIP) ikut hari/minggu/bulan, tambah/buang rider (nama + PIN).
+  Rider: tab Rekod (Hari ini/Semalam/Minggu/Bulan): order selesai, pendapatan, gambar bukti, muat turun penyata Gambar/PDF
+  atau kongsi ke WhatsApp owner. Owner bayar rider setiap hari selepas kedai tutup (tab Rider → Hari ini).
+- Kod promo (branch claude/gsb-rider, BELUM LIVE): owner cipta dalam Tetapan kedai → 🏷️ Kod promo. Jenis: potong RM, potong %,
+  atau free hantar. Minimum order (harga makanan, tanpa caj hantar), suis ON/OFF, padam, kiraan dipakai.
+  Customer taip kod di laman order; server semak semula. Promo ditanggung kedai: bayaran rider tetap RM5. POS: discount + discount_name.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)

@@ -117,12 +117,12 @@
     <div class="sum">
       <div><b id="n-baru">0</b><small>Order baru</small></div>
       <div><b id="n-saya">0</b><small>Order saya (had 5)</small></div>
-      <div><b id="n-trip">0</b><small>Trip hari ini</small></div>
+      <div><b id="n-trip">0</b><small>Selesai hari ini</small></div>
     </div>
     <div class="tabs" role="tablist">
       <button data-t="baru" class="on">🆕 Baru<em id="e-baru"></em></button>
       <button data-t="saya">🛵 Saya<em id="e-saya"></em></button>
-      <button data-t="selesai">✅ Selesai</button>
+      <button data-t="selesai">✅ Rekod</button>
     </div>
     <div id="petaBtnBox"></div>
     <div id="list"></div>
@@ -193,6 +193,7 @@ async function load(){
     if(seenBaru && baru.some(n => !seenBaru.includes(n))) ding();
     seenBaru = baru;
     show("app"); render(); renderMini();
+    if(TAB === "selesai" || !REKOD) loadRekod();
     if(PROFIL && (!PROFIL.motor || !PROFIL.plat) && !sessionStorage.getItem("gsb_prof_ask")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY", {hour: "2-digit", minute: "2-digit"}) + " · auto setiap 30 saat";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Tekan ↻"; }
@@ -230,8 +231,9 @@ function render(){
   const selesai = ORDERS.filter(o => o.mine && o.rs === "selesai");
   $("#n-baru").textContent = baru.length; $("#e-baru").textContent = baru.length || "";
   $("#n-saya").textContent = saya.length + "/5"; $("#e-saya").textContent = saya.length || "";
-  $("#n-trip").textContent = selesai.length;
-  const list = TAB === "baru" ? baru : TAB === "saya" ? saya : selesai;
+  if(REKOD && rekodKey === "hari") $("#n-trip").textContent = REKOD.trip; else $("#n-trip").textContent = selesai.length;
+  if(TAB === "selesai"){ renderRekod(); return; }
+  const list = TAB === "baru" ? baru : saya;
   $("#petaBtnBox").innerHTML = TAB === "saya" && saya.length ? `<button class="b-pick" style="width:100%;border:0;border-radius:12px;padding:12px;font-weight:900;margin-bottom:10px" onclick="openPeta()">🗺️ Peta semua order saya</button>` : "";
   if(!list.length){ $("#list").innerHTML = `<div class="empty">${TAB === "baru" ? "Tiada order baru untuk dihantar. 👍" : TAB === "saya" ? "Tiada order dalam tangan. Ambil order di tab Baru." : "Belum ada order selesai."}</div>`; return; }
   $("#list").innerHTML = list.map((o, i) => card(o, TAB === "saya" && ME ? i + 1 : 0)).join("");
@@ -264,6 +266,117 @@ function card(o, seq){
   </div>`;
 }
 
+// ===== Rekod selesai & pendapatan =====
+let rTempoh = "hari", REKOD = null, rekodKey = "";
+function tempoh(){
+  const d = new Date(); d.setHours(0, 0, 0, 0); const day = 86400000, t0 = d.getTime();
+  if(rTempoh === "semalam") return [t0 - day, t0, "Semalam"];
+  if(rTempoh === "minggu") return [t0 - ((d.getDay() + 6) % 7) * day, t0 + day, "Minggu ini"];
+  if(rTempoh === "bulan") return [new Date(d.getFullYear(), d.getMonth(), 1).getTime(), t0 + day, "Bulan ini"];
+  return [t0, t0 + day, "Hari ini"];
+}
+async function loadRekod(){
+  const [from, to] = tempoh(), key = rTempoh;
+  try{
+    const out = await api({action: "rekod", from, to});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    if(key !== rTempoh) return;
+    REKOD = out; rekodKey = key; if(rTempoh === "hari") $("#n-trip").textContent = out.trip;
+    if(TAB === "selesai") renderRekod();
+  }catch(e){ if(TAB === "selesai" && !REKOD) $("#list").innerHTML = '<div class="empty">Tak dapat muat rekod. Tekan ↻</div>'; }
+}
+function renderRekod(){
+  const [, , label] = tempoh();
+  $("#petaBtnBox").innerHTML = `<div class="tabs" style="position:static;padding:0;margin-bottom:8px">${[["hari","Hari ini"],["semalam","Semalam"],["minggu","Minggu"],["bulan","Bulan"]].map(([k, l]) => `<button data-rt="${k}" class="${rTempoh === k ? "on" : ""}" style="font-size:.82rem">${l}</button>`).join("")}</div>`;
+  if(!REKOD || rekodKey !== rTempoh){ $("#list").innerHTML = '<div class="empty">Memuatkan rekod…</div>'; loadRekod(); return; }
+  const R = REKOD;
+  $("#list").innerHTML = `<div class="card" style="border-left-color:var(--green)"><div class="bd" style="text-align:center">
+      <small style="font-weight:800;opacity:.75">${label}</small>
+      <div style="display:flex;justify-content:space-around;margin-top:4px">
+        <div><b style="font-size:1.8rem;color:var(--navy)">${R.trip}</b><br><small>Order selesai</small></div>
+        <div><b style="font-size:1.8rem;color:var(--green)">${rm(R.pendapatan)}</b><br><small>Pendapatan (RM${R.bayar} × trip)</small></div>
+      </div></div>
+      ${R.trip ? `<div class="acts"><button class="b-selesai big" data-penyata="kongsi">📤 Hantar penyata ke owner (WhatsApp)</button><button class="b-lain" data-penyata="img">⬇ Gambar</button><button class="b-lain" data-penyata="pdf">⬇ PDF</button></div>` : ""}</div>` +
+    (R.order.length ? R.order.map(o => `<div class="card siap"><div class="top"><span class="no">${esc(o.no)}</span><small>${new Date(o.masa).toLocaleString("ms-MY", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})}</small><span class="km" style="color:var(--green)">+${rm(R.bayar)}</span></div>
+      <div class="bd"><div>👤 <b>${esc(o.nama)}</b>${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}</div><div class="alamat">🏠 ${esc(o.alamat)}</div>
+      ${o.foto ? `<button class="b-lain" style="border:0;border-radius:10px;padding:9px;font-weight:900" data-foto="${esc(o.foto)}">📷 Lihat gambar bukti hantar</button>` : ""}</div></div>`).join("")
+      : '<div class="empty">Tiada order selesai dalam tempoh ini.</div>');
+}
+// ===== Penyata pendapatan (gambar / PDF) untuk tuntut bayaran daripada owner =====
+function namaFail(){ const [, , l] = tempoh(); return `Penyata-GSB-Rider-${USER}-${l.replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}`; }
+function penyataCanvas(){
+  const R = REKOD, [from, to, label] = tempoh(), W = 1080, rowH = 66, n = R.order.length;
+  const H = 520 + n * rowH + 220;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "#0b3a82"); g.addColorStop(1, "#1565c0");
+  x.fillStyle = g; x.fillRect(0, 0, W, 190);
+  x.fillStyle = "#fff"; x.font = "900 56px system-ui, sans-serif"; x.fillText("GSB Rider", 60, 92);
+  x.font = "600 30px system-ui, sans-serif"; x.fillText("Penyata pendapatan rider · Gerai Singgoh Betor", 60, 145);
+  x.fillStyle = "#10223f"; x.font = "800 36px system-ui, sans-serif"; x.fillText("👤 " + USER + (PROFIL && PROFIL.plat ? "  ·  " + PROFIL.plat : ""), 60, 260);
+  const tkh = d => new Date(d).toLocaleDateString("ms-MY", {day: "numeric", month: "short", year: "numeric"});
+  x.font = "600 30px system-ui, sans-serif"; x.fillStyle = "#444";
+  x.fillText(`📅 ${label}: ${tkh(from)}${to - from > 86400000 ? " – " + tkh(to - 1) : ""}`, 60, 310);
+  x.fillStyle = "#e8f0fb"; x.fillRect(40, 350, W - 80, 64);
+  x.fillStyle = "#0b3a82"; x.font = "800 28px system-ui, sans-serif";
+  x.fillText("No. order", 60, 392); x.fillText("Masa", 330, 392); x.fillText("Customer", 540, 392); x.textAlign = "right"; x.fillText("Bayaran", W - 60, 392); x.textAlign = "left";
+  x.font = "500 28px system-ui, sans-serif";
+  R.order.slice().reverse().forEach((o, i) => {
+    const y = 414 + i * rowH;
+    if(i % 2) { x.fillStyle = "#f6f9ff"; x.fillRect(40, y, W - 80, rowH); }
+    x.fillStyle = "#10223f";
+    x.fillText(o.no, 60, y + 44);
+    x.fillText(new Date(o.masa).toLocaleString("ms-MY", rTempoh === "hari" || rTempoh === "semalam" ? {hour: "numeric", minute: "2-digit"} : {day: "numeric", month: "short"}), 330, y + 44);
+    x.fillText(String(o.nama).slice(0, 22), 540, y + 44);
+    x.textAlign = "right"; x.fillText(rm(R.bayar), W - 60, y + 44); x.textAlign = "left";
+  });
+  const yT = 414 + n * rowH + 30;
+  x.fillStyle = "#1e8e3e"; x.fillRect(40, yT, W - 80, 120);
+  x.fillStyle = "#fff"; x.font = "800 34px system-ui, sans-serif"; x.fillText(`${R.trip} order selesai × RM${R.bayar}`, 70, yT + 52);
+  x.font = "900 48px system-ui, sans-serif"; x.fillText("Jumlah: " + rm(R.pendapatan), 70, yT + 104);
+  x.fillStyle = "#777"; x.font = "500 22px system-ui, sans-serif";
+  x.fillText("Dijana oleh app GSB Rider · " + new Date().toLocaleString("ms-MY"), 60, H - 30);
+  return c;
+}
+async function penyata(kind){
+  if(!REKOD || !REKOD.trip) return;
+  const c = penyataCanvas(), nama = namaFail();
+  const blob = await new Promise(ok => c.toBlob(ok, "image/png"));
+  if(kind === "img"){ simpan(blob, nama + ".png"); return; }
+  if(kind === "pdf"){
+    try{
+      await muatSkrip("../lib/jspdf.umd.min.js");
+      const { jsPDF } = window.jspdf, w = 190, h = w * c.height / c.width;
+      const doc = new jsPDF({unit: "mm", format: [210, Math.max(297, h + 20)]});
+      doc.addImage(c.toDataURL("image/jpeg", .9), "JPEG", 10, 10, w, h);
+      doc.save(nama + ".pdf");
+    }catch(e){ alert("PDF gagal. Cuba muat turun Gambar."); }
+    return;
+  }
+  // Kongsi terus ke WhatsApp owner (gambar)
+  const [, , label] = tempoh(), teks = `Salam boss 👋 Penyata GSB Rider (${USER}) ${label}: ${REKOD.trip} order selesai × RM${REKOD.bayar} = *${rm(REKOD.pendapatan)}*. Terima kasih!`;
+  const file = new File([blob], nama + ".png", {type: "image/png"});
+  if(navigator.canShare && navigator.canShare({files: [file]})){
+    try{ await navigator.share({files: [file], text: teks}); return; }catch(e){ if(e.name === "AbortError") return; }
+  }
+  simpan(blob, nama + ".png");
+  window.open(`https://wa.me/${OWNER_WA}?text=${encodeURIComponent(teks + "\n(Gambar penyata dah dimuat turun, sila lampirkan.)")}`, "_blank");
+}
+function simpan(blob, nama){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function muatSkrip(src){ return window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+let OWNER_WA = "601135199411";
+fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action: "shop"})}).then(r => r.json()).then(o => { if(o && /^601\d{7,9}$/.test(o.wa || "")) OWNER_WA = o.wa; }).catch(() => {});
+
+async function lihatFoto(id, btn){
+  btn.disabled = true; btn.textContent = "Memuatkan gambar…";
+  try{
+    const out = await api({action: "img", id});
+    if(!out.ok) throw new Error(out.error);
+    btn.outerHTML = `<img src="data:${out.type};base64,${out.data}" alt="Gambar bukti hantar" style="width:100%;border-radius:10px">`;
+  }catch(e){ btn.disabled = false; btn.textContent = "📷 Gagal, cuba lagi"; }
+}
+
 // ===== Butang =====
 let camFor = null;
 document.addEventListener("click", async e => {
@@ -276,7 +389,10 @@ document.addEventListener("click", async e => {
     return;
   }
   const p = e.target.closest("[data-peta]"); if(p){ openPeta(p.dataset.peta); return; }
-  const tb = e.target.closest(".tabs button"); if(tb){ TAB = tb.dataset.t; $$(".tabs button").forEach(x => x.classList.toggle("on", x === tb)); render(); }
+  const rt = e.target.closest("[data-rt]"); if(rt){ rTempoh = rt.dataset.rt; renderRekod(); return; }
+  const ft = e.target.closest("[data-foto]"); if(ft){ lihatFoto(ft.dataset.foto, ft); return; }
+  const py = e.target.closest("[data-penyata]"); if(py){ penyata(py.dataset.penyata); return; }
+  const tb = e.target.closest(".tabs button[data-t]"); if(tb){ TAB = tb.dataset.t; $$(".tabs button").forEach(x => x.classList.toggle("on", x === tb)); render(); }
 });
 async function setStatus(no, s, gambar){
   busy(s === "ambil" ? "Mengambil order…" : gambar ? "Menghantar gambar…" : "Menyimpan…");
@@ -286,6 +402,7 @@ async function setStatus(no, s, gambar){
     const o = ORDERS.find(x => x.no === no);
     if(o){ if(s === "lepas"){ o.rider = ""; o.rs = ""; o.mine = false; } else { o.rider = USER; o.rs = s; o.mine = true; } }
     if(s === "ambil"){ TAB = "saya"; $$(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === "saya")); }
+    if(s === "selesai") REKOD = null;
     render(); kirimLokasi(true);
     busy({ambil: "✅ Order diambil", pickup: "✅ Pick up direkod", hantar: "🛵 Customer nampak anda di peta", selesai: "🎉 Selesai! Terima kasih", lepas: "Order dilepaskan"}[s]);
     setTimeout(() => busy(""), 1800);

@@ -420,9 +420,10 @@
     <div class="hero top1">
     <button id="shopbtn" class="shop unk hidden" type="button"></button>
     <button id="hantarbtn" class="hantarbtn hidden" type="button"></button>
-    <button id="tetapanbtn" class="setbtn hidden" type="button" aria-expanded="false">⚙️ Tetapan kedai <small>waktu · pengumuman · banner · WhatsApp · lokasi</small><i>›</i></button>
+    <button id="tetapanbtn" class="setbtn hidden" type="button" aria-expanded="false">⚙️ Tetapan kedai <small>waktu · promo · pengumuman · banner · WhatsApp · lokasi</small><i>›</i></button>
     <div id="tetapan" class="hidden">
     <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
+    <button id="promobtn" class="jadualbtn hidden" type="button">🏷️ Kod promo</button>
     <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
     <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
     <button id="wabtn" class="jadualbtn hidden" type="button"></button>
@@ -548,7 +549,7 @@ function checkNew(list){
 }
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
-let HANTAR = null, RIDERS = [], CAJ_H = 5, RON = [];
+let HANTAR = null, RIDERS = [], CAJ_H = 5, RON = [], PROMOS = null;
 let POS = false, allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", WA_NO = "", MAPS = "", MENU = null, STAFF = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
@@ -916,6 +917,7 @@ async function load(){
     JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || ""; WA_NO = out.wa || ""; MAPS = out.maps || "";
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
     HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj || 5; RON = out.riderOnline || []; renderHantar();
+    if(out.promo) PROMOS = out.promo; renderPromoBtn();
     if(pickDate) await loadDay();
     await loadAll(false);
     checkCopLog();
@@ -1657,6 +1659,53 @@ async function saveMenu(){
 
 // ====================== PERISTIWA ======================
 
+// ====================== KOD PROMO (owner) ======================
+// Promo ditanggung owner: bayaran rider tetap RM5 setiap trip walaupun customer guna promo / free hantar.
+const promoLabel = p => p.jenis === "hantar" ? "🛵 Free hantar" : p.jenis === "peratus" ? `${p.nilai}% off` : `RM${p.nilai} off`;
+function renderPromoBtn(){
+  const b = $("#promobtn"); b.classList.toggle("hidden", !isOwner() || PROMOS === null);
+  if(PROMOS){ const on = PROMOS.filter(p => p.on); b.textContent = on.length ? `🏷️ Kod promo: ${on.map(p => p.kod).join(", ")}` : "🏷️ Kod promo (tiada yang ON)"; }
+}
+function openPromo(){
+  const L = PROMOS || [];
+  $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
+  const inp = "width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem;margin-top:4px";
+  $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">🏷️ Kod promo</h3>
+    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Customer taip kod di laman order. Sistem semak kod ON dan order cukup minimum (tak kira caj hantar) sebelum tolak harga. Promo ditanggung kedai: bayaran rider tetap RM${CAJ_H} setiap trip.</p>
+    ${L.length ? L.map((p, i) => `<div style="display:flex;gap:8px;align-items:center;padding:10px;margin-bottom:8px;border-radius:12px;border:2px solid ${p.on ? "#7dff9a" : "rgba(245,183,0,.4)"};background:rgba(0,0,0,.2)">
+        <div style="flex:1;min-width:0"><b style="font-size:1.1rem;letter-spacing:1px">${esc(p.kod)}</b><br><small>${promoLabel(p)} · min RM${p.min} · dipakai ${p.guna || 0}×</small></div>
+        <button type="button" data-ptog="${i}" style="border:0;border-radius:10px;padding:9px 12px;font-weight:900;background:${p.on ? "#1e8e3e" : "#666"};color:#fff">${p.on ? "ON" : "OFF"}</button>
+        <button type="button" data-pdel="${i}" style="border:0;border-radius:10px;padding:9px 10px;font-weight:900;background:#ff5a4e;color:#fff">🗑</button></div>`).join("") : `<p style="opacity:.8">Belum ada kod promo.</p>`}
+    <h3 style="margin:14px 0 4px;font-size:1rem">➕ Kod baru</h3>
+    <input id="pk-kod" placeholder="Kod (contoh: LIVE10)" maxlength="20" autocomplete="off" style="${inp};text-transform:uppercase">
+    <select id="pk-jenis" style="${inp}"><option value="rm">Potong harga (RM)</option><option value="peratus">Potong peratus (%)</option><option value="hantar">Free hantar (RM${CAJ_H})</option></select>
+    <input id="pk-nilai" type="number" inputmode="decimal" placeholder="Nilai diskaun (contoh: 3)" style="${inp}">
+    <input id="pk-min" type="number" inputmode="decimal" placeholder="Minimum order RM (0 = tiada)" style="${inp}">
+    <button type="button" id="pk-add" style="width:100%;margin-top:10px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">➕ Tambah & ON</button>
+    <button class="close" id="dclose">Tutup ✕</button>`;
+  $("#detail").classList.remove("staff", "hidden");
+  const jenis = () => { const j = $("#pk-jenis").value; $("#pk-nilai").classList.toggle("hidden", j === "hantar"); $("#pk-nilai").placeholder = j === "peratus" ? "Peratus (contoh: 10 untuk 10%)" : "Nilai diskaun RM (contoh: 3)"; };
+  $("#pk-jenis").onchange = jenis; jenis();
+  $("#pk-add").onclick = () => {
+    const kod = $("#pk-kod").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), j = $("#pk-jenis").value, nilai = Number($("#pk-nilai").value), min = Number($("#pk-min").value || 0);
+    if(kod.length < 3){ alert("Kod mesti 3 huruf/nombor atau lebih (tanpa jarak)"); return; }
+    if(L.some(p => p.kod === kod)){ alert("Kod ini dah ada"); return; }
+    if(j !== "hantar" && !(nilai > 0)){ alert("Isi nilai diskaun"); return; }
+    if(j === "peratus" && nilai > 100){ alert("Peratus maksimum 100"); return; }
+    savePromo(L.concat([{kod, jenis: j, nilai: j === "hantar" ? 0 : nilai, min, on: true, guna: 0}]));
+  };
+  $$("#dbox [data-ptog]").forEach(b => b.onclick = () => { const n = L.map(x => ({...x})); n[+b.dataset.ptog].on = !n[+b.dataset.ptog].on; savePromo(n); });
+  $$("#dbox [data-pdel]").forEach(b => b.onclick = () => { const p = L[+b.dataset.pdel]; if(confirm(`Padam kod ${p.kod}?`)) savePromo(L.filter((_, i) => i !== +b.dataset.pdel)); });
+}
+async function savePromo(list){
+  busy("Menyimpan…");
+  try{
+    const out = await api({action: "setpromo", promo: JSON.stringify(list)});
+    if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+    PROMOS = out.promo; renderPromoBtn(); openPromo(); busy("✅ Disimpan"); setTimeout(() => busy(""), 1200);
+  }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
+}
+
 // ====================== PENGHANTARAN & RIDER ======================
 const RS_L = {ambil: "✋ Rider dah ambil", pickup: "📦 Dah pick up", hantar: "🛵 Sedang menghantar", selesai: "✅ Dah dihantar"};
 const hantarTag = o => o.cara === "Hantar" ? `<span class="htag">🛵 Hantar${o.rider ? " · " + esc(o.rider) : ""}${o.rs ? " · " + (RS_L[o.rs] || esc(o.rs)) : " · menunggu rider"}</span>` : "";
@@ -1887,6 +1936,7 @@ $("#tetapanbtn").onclick = () => {
 };
 $("#mapsbtn").onclick = () => { if(isOwner()) openMaps(); };
 $("#hantarbtn").onclick = () => toggleHantar();
+$("#promobtn").onclick = () => { if(isOwner()) openPromo(); };
 $("#wabtn").onclick = () => { if(isOwner()) openWa(); };
 $("#bannerbtn").onclick = () => { if(isOwner()) openBanner(); };
 $("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };
