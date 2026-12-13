@@ -190,7 +190,25 @@ function riderOnline_(props) {              // rider app terbuka (ron:) atau ada
   return out;
 }
 // Pilihan Hantar di laman order: suis owner BUKA + sekurang-kurangnya 1 rider online
-function hantarAda_(props) { return hantarOn_(props) && riderOnline_(props).length > 0; }
+// + masih ada ruang: jumlah slot kosong rider online (had 5 setiap rider) > order Hantar yang masih menunggu rider.
+// Bila semua rider penuh, Hantar disorok sementara dan keluar semula sendiri bila ada ruang.
+function hantarAda_(props) {
+  if (!hantarOn_(props)) return false;
+  const on = riderOnline_(props);
+  if (!on.length) return false;
+  const sh = sheet_(), n = sh.getLastRow() - 1, aktif = {}, dari = Date.now() - 12 * 3600000;
+  let tunggu = 0;
+  if (n > 0) {
+    const m = Math.min(n, 300);
+    sh.getRange(n - m + 2, 1, m, HEADERS.length).getValues().forEach(function (r) {
+      if (!isHantar_(r) || r[7] === "Batal" || r[7] === "Diambil" || r[21] === "selesai") return;
+      if (r[20]) { const k = String(r[20]).toLowerCase(); aktif[k] = (aktif[k] || 0) + 1; }
+      else if (time_(r[0]) >= dari) tunggu++;            // order Hantar belum ada rider (12 jam terakhir)
+    });
+  }
+  const slot = on.reduce(function (a, k) { return a + Math.max(0, MAX_ORDER_RIDER - (aktif[k] || 0)); }, 0);
+  return slot > tunggu;
+}
 const isHantar_ = function (r) { return r[17] === "Hantar"; };
 
 // ----- Notifikasi push GSB Rider (Web Push + VAPID, tanpa payload) -----
@@ -982,7 +1000,7 @@ function doPost(e) {
     // Penghantaran: hanya dalam kawasan Kuala Terengganu, caj tetap ditambah pada jumlah
     let cara = "", alamat = "", lok = "", cajOrder = 0;
     if (d.cara === "hantar" && !offline) {
-      if (!hantarAda_(props)) return json({ ok: false, hantarOff: true, error: "Maaf, penghantaran tak tersedia sekarang. Sila pilih Ambil sendiri." });
+      if (!hantarAda_(props)) return json({ ok: false, hantarOff: true, error: "Maaf, penghantaran tak tersedia sekarang (semua rider sibuk). Sila pilih Ambil sendiri atau cuba sebentar lagi." });
       const lat = Number(d.lat), lng = Number(d.lng);
       if (!dalamKawasan_(lat, lng)) return json({ ok: false, luar: true, error: "Maaf, luar kawasan penghantaran" });
       alamat = clean_(d.alamat, 300);

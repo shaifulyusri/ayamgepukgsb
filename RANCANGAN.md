@@ -83,6 +83,8 @@
   Pengaman: 100 salah dari mana-mana dalam 10 minit = semua dikunci sementara (serangan). App hantar id rawak telefon (gsb_dev).
 - PIN staf & rider nampak dalam app owner (BELUM LIVE): Club → Staf dan Rider → Akaun rider, disorok "••••••", tekan 👁 Lihat
   (auto sorok selepas 15 saat). Hanya owner; staf & rider tak terima PIN orang lain dari server.
+- Hantar disorok sementara bila semua rider online penuh (BELUM LIVE): slot kosong (5 setiap rider online, tolak order dalam tangan)
+  mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
 - Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
