@@ -183,6 +183,7 @@
   .hantarbtn.off{background:#555}
   .hantarbtn small{display:block;font-weight:700;font-size:.78rem;opacity:.9}
   .htag{display:inline-block;padding:3px 9px;border-radius:999px;background:#1565c0;color:#fff;font-weight:900;font-size:.78rem}
+  .lbtag{display:inline-block;padding:3px 9px;border-radius:999px;background:#ffe08a;color:#5c3d00;font-weight:900;font-size:.78rem;margin-left:4px}
   .alamat-h{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(21,101,192,.25);border:1px solid #90caf9;font-size:.88rem}
   #rpeta{height:320px;border-radius:12px;border:2px solid var(--gold);margin-top:6px;background:#ddd}
   .gsb-pin{background:none;border:0}
@@ -424,6 +425,7 @@
     <div id="tetapan" class="hidden">
     <button id="jadualbtn" class="jadualbtn hidden" type="button"></button>
     <button id="promobtn" class="jadualbtn hidden" type="button">🏷️ Kod promo</button>
+    <button id="hargabtn" class="jadualbtn hidden" type="button">🛵 Caj hantar & bayaran rider</button>
     <button id="notisbtn" class="jadualbtn hidden" type="button"></button>
     <button id="bannerbtn" class="jadualbtn hidden" type="button">🖼️ Tukar banner laman order</button>
     <button id="wabtn" class="jadualbtn hidden" type="button"></button>
@@ -549,7 +551,7 @@ function checkNew(list){
 }
 // ===== GSB Club: 1 set utama = 1 cop (add-on tak dikira), 12 cop = 1 set PERCUMA =====
 const CARD = 12;
-let HANTAR = null, RIDERS = [], CAJ_H = 5, RON = [], PROMOS = null;
+let HANTAR = null, RIDERS = [], CAJ_H = 5, BAYAR_R = 5, RON = [], PROMOS = null;
 let POS = false, allOrders = null, allAt = 0, V2 = false, JADUAL = null, CUTI = false, AYAM = null, NOTIS = "", WA_NO = "", MAPS = "", MENU = null, STAFF = [], LUPUT = 90;
 const LUPUT_MS = () => LUPUT * 86400000;
 const luput = (c, last, tm) => last && tm - last > LUPUT_MS() ? Math.floor(c / CARD) * CARD : c;   // cop kad belum penuh hangus selepas 3 bulan
@@ -916,8 +918,8 @@ async function load(){
     $("#stats").classList.toggle("two", !isOwner());
     JADUAL = out.jadual || null; CUTI = !!out.cuti; AYAM = out.ayam || null; NOTIS = out.notis || ""; WA_NO = out.wa || ""; MAPS = out.maps || "";
     SHOP = typeof out.open === "boolean" ? out.open : null; renderShop();
-    HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj || 5; RON = out.riderOnline || []; renderHantar();
-    if(out.promo) PROMOS = out.promo; renderPromoBtn();
+    HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj ?? 5; BAYAR_R = out.bayarTrip ?? 5; RON = out.riderOnline || []; renderHantar();
+    if(out.promo) PROMOS = out.promo; renderPromoBtn(); renderHargaBtn();
     if(pickDate) await loadDay();
     await loadAll(false);
     checkCopLog();
@@ -1660,7 +1662,7 @@ async function saveMenu(){
 // ====================== PERISTIWA ======================
 
 // ====================== KOD PROMO (owner) ======================
-// Promo ditanggung owner: bayaran rider tetap RM5 setiap trip walaupun customer guna promo / free hantar.
+// Promo ditanggung owner: bayaran rider tetap (kadar owner) setiap trip walaupun customer guna promo / free hantar.
 const promoLabel = p => p.jenis === "hantar" ? "🛵 Free hantar" : p.jenis === "peratus" ? `${p.nilai}% off` : `RM${p.nilai} off`;
 function renderPromoBtn(){
   const b = $("#promobtn"); b.classList.toggle("hidden", !isOwner() || PROMOS === null);
@@ -1671,9 +1673,9 @@ function openPromo(){
   $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
   const inp = "width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1rem;margin-top:4px";
   $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">🏷️ Kod promo</h3>
-    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Customer taip kod di laman order. Sistem semak kod ON dan order cukup minimum (tak kira caj hantar) sebelum tolak harga. Promo ditanggung kedai: bayaran rider tetap RM${CAJ_H} setiap trip.</p>
+    <p style="margin:0 0 10px;font-size:.85rem;opacity:.9">Customer taip kod di laman order. Sistem semak kod ON dan order cukup minimum (tak kira caj hantar) sebelum tolak harga. Promo ditanggung kedai: bayaran rider tetap RM${BAYAR_R} setiap trip. <b>Setiap customer (ikut no. telefon) boleh guna satu kod sekali sahaja.</b></p>
     ${L.length ? L.map((p, i) => `<div style="display:flex;gap:8px;align-items:center;padding:10px;margin-bottom:8px;border-radius:12px;border:2px solid ${p.on ? "#7dff9a" : "rgba(245,183,0,.4)"};background:rgba(0,0,0,.2)">
-        <div style="flex:1;min-width:0"><b style="font-size:1.1rem;letter-spacing:1px">${esc(p.kod)}</b><br><small>${promoLabel(p)} · min RM${p.min} · dipakai ${p.guna || 0}×</small></div>
+        <div style="flex:1;min-width:0"><b style="font-size:1.1rem;letter-spacing:1px">${esc(p.kod)}</b><br><small>${promoLabel(p)} · min RM${p.min} · dipakai ${p.guna || 0}×</small><br><small>${p.tamat ? (hariMY() > p.tamat ? `<b style="color:#ff8a7a">⛔ Dah tamat ${esc(tarikhMY(p.tamat))}</b>` : `📅 Sampai ${esc(tarikhMY(p.tamat))}`) : "📅 Tiada tarikh tamat"}</small></div>
         <button type="button" data-ptog="${i}" style="border:0;border-radius:10px;padding:9px 12px;font-weight:900;background:${p.on ? "#1e8e3e" : "#666"};color:#fff">${p.on ? "ON" : "OFF"}</button>
         <button type="button" data-pdel="${i}" style="border:0;border-radius:10px;padding:9px 10px;font-weight:900;background:#ff5a4e;color:#fff">🗑</button></div>`).join("") : `<p style="opacity:.8">Belum ada kod promo.</p>`}
     <h3 style="margin:14px 0 4px;font-size:1rem">➕ Kod baru</h3>
@@ -1681,21 +1683,57 @@ function openPromo(){
     <select id="pk-jenis" style="${inp}"><option value="rm">Potong harga (RM)</option><option value="peratus">Potong peratus (%)</option><option value="hantar">Free hantar (RM${CAJ_H})</option></select>
     <input id="pk-nilai" type="number" inputmode="decimal" placeholder="Nilai diskaun (contoh: 3)" style="${inp}">
     <input id="pk-min" type="number" inputmode="decimal" placeholder="Minimum order RM (0 = tiada)" style="${inp}">
+    <label for="pk-tamat" style="display:block;margin-top:8px;font-size:.85rem;font-weight:800">📅 Tarikh tamat (kosongkan = tiada tarikh tamat)</label>
+    <input id="pk-tamat" type="date" min="${hariMY()}" style="${inp}">
     <button type="button" id="pk-add" style="width:100%;margin-top:10px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">➕ Tambah & ON</button>
     <button class="close" id="dclose">Tutup ✕</button>`;
   $("#detail").classList.remove("staff", "hidden");
   const jenis = () => { const j = $("#pk-jenis").value; $("#pk-nilai").classList.toggle("hidden", j === "hantar"); $("#pk-nilai").placeholder = j === "peratus" ? "Peratus (contoh: 10 untuk 10%)" : "Nilai diskaun RM (contoh: 3)"; };
   $("#pk-jenis").onchange = jenis; jenis();
   $("#pk-add").onclick = () => {
-    const kod = $("#pk-kod").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), j = $("#pk-jenis").value, nilai = Number($("#pk-nilai").value), min = Number($("#pk-min").value || 0);
+    const kod = $("#pk-kod").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), j = $("#pk-jenis").value, nilai = Number($("#pk-nilai").value), min = Number($("#pk-min").value || 0), tamat = $("#pk-tamat").value || "";
     if(kod.length < 3){ alert("Kod mesti 3 huruf/nombor atau lebih (tanpa jarak)"); return; }
     if(L.some(p => p.kod === kod)){ alert("Kod ini dah ada"); return; }
     if(j !== "hantar" && !(nilai > 0)){ alert("Isi nilai diskaun"); return; }
     if(j === "peratus" && nilai > 100){ alert("Peratus maksimum 100"); return; }
-    savePromo(L.concat([{kod, jenis: j, nilai: j === "hantar" ? 0 : nilai, min, on: true, guna: 0}]));
+    if(tamat && tamat < hariMY()){ alert("Tarikh tamat dah lepas"); return; }
+    savePromo(L.concat([{kod, jenis: j, nilai: j === "hantar" ? 0 : nilai, min, on: true, guna: 0, tamat}]));
   };
   $$("#dbox [data-ptog]").forEach(b => b.onclick = () => { const n = L.map(x => ({...x})); n[+b.dataset.ptog].on = !n[+b.dataset.ptog].on; savePromo(n); });
   $$("#dbox [data-pdel]").forEach(b => b.onclick = () => { const p = L[+b.dataset.pdel]; if(confirm(`Padam kod ${p.kod}?`)) savePromo(L.filter((_, i) => i !== +b.dataset.pdel)); });
+}
+const hariMY = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+const tarikhMY = d => { const [y, m, h] = String(d).split("-"); return `${+h}/${+m}/${y}`; };
+
+// ====================== CAJ HANTAR & BAYARAN RIDER (owner) ======================
+function renderHargaBtn(){
+  const b = $("#hargabtn"); b.classList.toggle("hidden", !isOwner() || HANTAR === null);
+  b.textContent = `🛵 Caj hantar RM${CAJ_H} · bayaran rider RM${BAYAR_R}/trip`;
+}
+function openHarga(){
+  $("#dbox").dataset.no = ""; $("#dbox").dataset.member = "";
+  const inp = "width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:#2a0f08;font:inherit;font-size:1.15rem;font-weight:800;margin-top:4px";
+  $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">🛵 Caj hantar & bayaran rider</h3>
+    <label for="hg-caj" style="display:block;margin-top:8px;font-weight:800">Caj hantar customer (RM)</label>
+    <input id="hg-caj" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${CAJ_H}" style="${inp}">
+    <small style="opacity:.85">Ditambah pada jumlah order Hantar di laman order. 0 = percuma.</small>
+    <label for="hg-bayar" style="display:block;margin-top:12px;font-weight:800">Bayaran rider setiap trip (RM)</label>
+    <input id="hg-bayar" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${BAYAR_R}" style="${inp}">
+    <small style="opacity:.85">Untuk kiraan trip & penyata rider. Promo tak potong bayaran rider. Kadar baru hanya untuk trip yang selesai selepas ini; rekod lama kekal.</small>
+    <button type="button" id="hg-save" style="width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan</button>
+    <button class="close" id="dclose">Tutup ✕</button>`;
+  $("#detail").classList.remove("staff", "hidden");
+  $("#hg-save").onclick = async () => {
+    const caj = $("#hg-caj").value.trim(), bayar = $("#hg-bayar").value.trim();
+    if(caj === "" || !(+caj >= 0 && +caj <= 50) || bayar === "" || !(+bayar >= 0 && +bayar <= 50)){ alert("Isi nilai RM0 hingga RM50"); return; }
+    busy("Menyimpan…");
+    try{
+      const out = await api({action: "setharga", caj, bayar});
+      if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+      CAJ_H = out.caj; BAYAR_R = out.bayarTrip; renderHargaBtn(); renderHantar(); $("#detail").classList.add("hidden");
+      busy("✅ Disimpan"); setTimeout(() => busy(""), 1200);
+    }catch(e){ busy(""); alert("Gagal: " + (e.message || "semak internet")); }
+  };
 }
 async function savePromo(list){
   busy("Menyimpan…");
@@ -1708,12 +1746,15 @@ async function savePromo(list){
 
 // ====================== PENGHANTARAN & RIDER ======================
 const RS_L = {ambil: "✋ Rider dah ambil", pickup: "📦 Dah pick up", hantar: "🛵 Sedang menghantar", selesai: "✅ Dah dihantar"};
-const hantarTag = o => o.cara === "Hantar" ? `<span class="htag">🛵 Hantar${o.rider ? " · " + esc(o.rider) : ""}${o.rs ? " · " + (RS_L[o.rs] || esc(o.rs)) : " · menunggu rider"}</span>` : "";
+const LB_L = {sesak: "jalan sesak", hujan: "hujan", lain: "hal di jalan"};
+const lbTag = o => o && o.lambat ? `<span class="lbtag">⏰ Rider lambat · ${esc(LB_L[o.lambat.s] || "hal di jalan")}</span>` : "";
+const hantarTag = o => o.cara === "Hantar" ? `<span class="htag">🛵 Hantar${o.rider ? " · " + esc(o.rider) : ""}${o.rs ? " · " + (RS_L[o.rs] || esc(o.rs)) : " · menunggu rider"}</span>${lbTag(o)}` : "";
 function hantarInfo(o){
   const lok = String(o.lok || "");
-  return `<div class="alamat-h">🛵 <b>Hantar</b> · caj RM${CAJ_H} termasuk<br>🏠 ${esc(o.alamat)}
+  const cj = (o.items || []).find(i => i.name === "Caj penghantaran");
+  return `<div class="alamat-h">🛵 <b>Hantar</b> · ${cj ? `caj RM${cj.price} termasuk` : "caj hantar percuma"}<br>🏠 ${esc(o.alamat)}
     ${lok ? `<br><a href="https://www.google.com/maps?q=${esc(lok)}" target="_blank" rel="noopener" style="color:#90caf9;font-weight:900">📍 Lihat pin lokasi customer</a>` : ""}
-    <br>👤 Rider: <b>${o.rider ? esc(o.rider) : "belum ada"}</b>${o.rs ? " · " + (RS_L[o.rs] || "") : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}</div>
+    <br>👤 Rider: <b>${o.rider ? esc(o.rider) : "belum ada"}</b>${o.rs ? " · " + (RS_L[o.rs] || "") : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}${o.lambat ? "<br>" + lbTag(o) : ""}</div>
     ${o.fotoPickup || o.fotoHantar ? `<div class="bukti2">${o.fotoPickup ? `<figure><img data-bukti="${esc(o.fotoPickup)}" alt="Gambar pick up">📦 Pick up</figure>` : ""}${o.fotoHantar ? `<figure><img data-bukti="${esc(o.fotoHantar)}" alt="Gambar bukti hantar">🏠 Bukti hantar</figure>` : ""}</div>` : ""}`;
 }
 function renderHantar(){
@@ -1765,7 +1806,7 @@ function renderRider(){
   const T = RT || {rider: [], order: [], bayar: 5};
   const jum = T.rider.reduce((s, r) => s + r.trip, 0);
   el.innerHTML = `
-    <p style="margin:0 0 10px;font-weight:800;font-size:.9rem">🟢 ${(RP || []).filter(r => r.online).length} rider online${HANTAR && !(RP || []).some(r => r.online) ? " · pilihan Hantar disorok sampai ada rider buka app GSB Rider" : ""}${!HANTAR ? " · Penghantaran TUTUP (tekan butang biru di atas untuk buka)" : ""}</p>
+    <p style="margin:0 0 10px;font-weight:800;font-size:.9rem">🟢 ${(RP || []).filter(r => r.online || r.bg).length} rider online${HANTAR && !(RP || []).some(r => r.online || r.bg) ? " · pilihan Hantar disorok sampai ada rider buka app GSB Rider" : ""}${!HANTAR ? " · Penghantaran TUTUP (tekan butang biru di atas untuk buka)" : ""}</p>
     <div class="card"><h3>🗺️ Rider sekarang</h3>
       <div id="rpeta"></div>
       <div id="rlist" style="margin-top:6px"></div>
@@ -1775,14 +1816,14 @@ function renderRider(){
       <div class="rnav">${[["hari","Hari ini"],["semalam","Semalam"],["minggu","Minggu ini"],["bulan","Bulan ini"]].map(([k, l]) => `<button data-rtempoh="${k}" class="${rTempoh === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${T.order.length ? T.order.map(o => `<div class="row" data-ropen="${esc(o.no)}"><div class="w"><b>${esc(o.nama)}</b> <small>· ${esc(o.no)} · ${esc(fmtTime(o.masa))}</small><br>
           <small>🏠 ${esc(o.alamat)}</small><br>
-          <small>${o.rider ? "👤 " + esc(o.rider) + " · " : "⏳ Belum ada rider · "}${o.rs ? (RS_L[o.rs] || esc(o.rs)) : ""}${o.masaRider ? " · " + esc(fmtTime(o.masaRider)) : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}${o.fotoPickup ? " · 📦📷" : ""}${o.fotoHantar ? " · 🏠📷" : ""}</small></div>
+          <small>${o.rider ? "👤 " + esc(o.rider) + " · " : "⏳ Belum ada rider · "}${o.rs ? (RS_L[o.rs] || esc(o.rs)) : ""}${o.masaRider ? " · " + esc(fmtTime(o.masaRider)) : ""}${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}${o.fotoPickup ? " · 📦📷" : ""}${o.fotoHantar ? " · 🏠📷" : ""}</small>${o.lambat ? "<br>" + lbTag(o) : ""}</div>
           <button data-ropen="${esc(o.no)}">Lihat</button></div>`).join("") : `<p style="opacity:.8">Tiada order hantar.</p>`}
     </div>
     <div class="card"><h3>💰 Trip & bayaran rider · ${label}</h3>
       ${T.rider.length ? `<table><thead><tr><th>Rider</th><th class="r">Trip</th><th class="r">Bayaran</th><th class="r">Rating</th></tr></thead><tbody>
         ${T.rider.map(r => `<tr><td>${esc(r.name)}</td><td class="r">${r.trip}</td><td class="r">${rm(r.bayar)}</td><td class="r">${r.nRating ? "⭐ " + r.rating + ` <small>(${r.nRating})</small>` : "-"}</td></tr>`).join("")}
-        <tr class="sum"><td>Jumlah</td><td class="r">${jum}</td><td class="r">${rm(jum * (T.bayar || 5))}</td><td></td></tr></tbody></table>
-        <small style="opacity:.75">1 trip = 1 order selesai dihantar · RM${T.bayar || 5} setiap trip</small>` : `<p style="opacity:.8">Belum ada rider.</p>`}
+        <tr class="sum"><td>Jumlah</td><td class="r">${jum}</td><td class="r">${rm(T.rider.reduce((a, r) => a + (r.bayar || 0), 0))}</td><td></td></tr></tbody></table>
+        <small style="opacity:.75">1 trip = 1 order selesai dihantar · kadar sekarang RM${T.bayar ?? 5} setiap trip (ubah di ⚙️ Tetapan kedai)</small>` : `<p style="opacity:.8">Belum ada rider.</p>`}
     </div>
     <div class="card"><h3>👥 Akaun rider</h3>
       <p style="font-size:.85rem;opacity:.85;margin-bottom:6px">Setiap rider ada nama & PIN sendiri. Rider isi gambar, jenis motor dan no. plat sendiri dalam app GSB Rider.</p>
@@ -1823,8 +1864,8 @@ function drawPeta(){
   if(rl) rl.innerHTML = (RP || []).length ? RP.map(r => {
     const lama = r.loc ? Math.round((Date.now() - r.loc.t) / 60000) : null;
     return `<div class="row">${r.foto ? `<img class="rfoto" src="${esc(r.foto)}" alt="">` : '<div class="rfoto">🛵</div>'}<div class="w"><b>${esc(r.name)}</b> ${r.plat ? `<span class="plat">${esc(r.plat)}</span>` : ""}<br>
-      <small>${r.order.length ? r.order.map(o => `${RS_L[o.rs] || ""} → ${esc(o.nama)}`).join("<br>") : "Tiada order"}</small><br>
-      <small>${r.online ? "🟢 Online" : "⚪ Offline"} · ${lama === null ? "📡 Lokasi tiada" : lama < 1 ? "📡 Lokasi baru tadi" : `📡 Lokasi ${lama} min lalu`}</small></div></div>`; }).join("")
+      <small>${r.order.length ? r.order.map(o => `${RS_L[o.rs] || ""} → ${esc(o.nama)}${o.lambat ? " " + lbTag(o) : ""}`).join("<br>") : "Tiada order"}</small><br>
+      <small>${r.online ? "🟢 Online" : r.bg ? "🔔 Sedia (app ditutup, notifikasi aktif)" : "⚪ Offline"} · ${lama === null ? "📡 Lokasi tiada" : lama < 1 ? "📡 Lokasi baru tadi" : `📡 Lokasi ${lama} min lalu`}</small></div></div>`; }).join("")
     : `<p style="opacity:.8">Belum ada rider. Tambah rider di bawah.</p>`;
 }
 async function loadLeafletAdmin(){
@@ -1937,6 +1978,7 @@ $("#tetapanbtn").onclick = () => {
 $("#mapsbtn").onclick = () => { if(isOwner()) openMaps(); };
 $("#hantarbtn").onclick = () => toggleHantar();
 $("#promobtn").onclick = () => { if(isOwner()) openPromo(); };
+$("#hargabtn").onclick = () => { if(isOwner()) openHarga(); };
 $("#wabtn").onclick = () => { if(isOwner()) openWa(); };
 $("#bannerbtn").onclick = () => { if(isOwner()) openBanner(); };
 $("#notisbtn").onclick = () => { if(isOwner()) openNotis(); };

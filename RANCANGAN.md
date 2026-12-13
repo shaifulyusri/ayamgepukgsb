@@ -41,7 +41,7 @@
 - Senarai ahli & Excel ahli simpan SEMUA customer yang ada no. telefon (pangkalan data pelanggan), termasuk yang cop luput / tiada cop.
   Excel ada lajur Status: Aktif / Cop luput / Cop menunggu / Tiada cop. Live 14 Dis 2026.
 - Penghantaran + app GSB Rider (branch claude/gsb-rider, BELUM LIVE):
-  Laman order: pilih Ambil sendiri / Hantar. Hantar = caj tetap RM5 (CAJ_HANTAR), tiada minimum, kawasan Daerah Kuala Terengganu
+  Laman order: pilih Ambil sendiri / Hantar. Hantar = caj RM5 (owner boleh ubah), tiada minimum, kawasan Daerah Kuala Terengganu
   (+~1.5 km: tepi pantai, Pulau Duyung, Seberang Takir; Kuala Nerus/Gong Badak & Marang disekat). Pin GPS + alamat penuh.
   Pilihan Hantar hanya keluar bila suis "Penghantaran" owner BUKA dan ada sekurang-kurangnya 1 rider online (app GSB Rider dibuka, 3 minit).
   Status customer (7 langkah): Terima bayaran → Terima order → Order sedang dibuat → Order dah siap → Rider dah pick up → Rider sedang menghantar → Selesai.
@@ -61,6 +61,16 @@
 - Kod promo (branch claude/gsb-rider, BELUM LIVE): owner cipta dalam Tetapan kedai → 🏷️ Kod promo. Jenis: potong RM, potong %,
   atau free hantar. Minimum order (harga makanan, tanpa caj hantar), suis ON/OFF, padam, kiraan dipakai.
   Customer taip kod di laman order; server semak semula. Promo ditanggung kedai: bayaran rider tetap RM5. POS: discount + discount_name.
+  Tarikh tamat pilihan (hujung hari itu, waktu Malaysia). Setiap no. telefon boleh guna satu kod sekali sahaja (order Batal tak dikira).
+- Butang "⏰ Lambat sikit" dalam GSB Rider (branch claude/gsb-rider, BELUM LIVE): rider pilih sebab (jalan sesak / hujan / hal lain).
+  Customer nampak "Rider lambat sikit kerana …" di status order; owner nampak tag ⏰ di order & tab Rider. Hilang bila Selesai / rider buang.
+- Notifikasi push GSB Rider (BELUM LIVE): telefon rider berbunyi untuk order Hantar baru (bila bayaran disahkan) walaupun app ditutup.
+  Web Push + kunci VAPID dijana sendiri oleh Apps Script (Script Properties "vapid"), tiada akaun Firebase. Android: Chrome.
+  iPhone: iOS 16.4+ dan mesti buka dari ikon Skrin Utama. Kali pertama buka app: skrin "🔔 Benarkan notifikasi". Bunyi dalam app kekal.
+  Rider yang ada notifikasi kira "online" (Hantar keluar) sampai tekan Keluar atau 6 jam selepas kali terakhir buka app.
+- Caj hantar & bayaran rider boleh ubah oleh owner (⚙️ Tetapan kedai → 🛵 Caj hantar & bayaran rider), asal RM5/RM5. BELUM LIVE.
+  Bayaran rider dikunci setiap trip masa Selesai (lajur "Bayaran Rider"), jadi kadar baru tak ubah rekod lama.
+- Status kedai di atas app GSB Rider: 🟢 KEDAI BUKA / 🔴 KEDAI TUTUP (ikut jadual automatik atau butang owner). Rider lihat sahaja. BELUM LIVE.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)

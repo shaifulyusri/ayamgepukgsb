@@ -57,6 +57,15 @@
   .card .items div{display:flex;gap:6px}
   .card .items span.q{font-weight:900;color:var(--navy);min-width:26px}
   .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:900}
+  .kedai-bar{margin:10px -14px -12px;display:flex;align-items:center;gap:8px;justify-content:center;padding:9px 12px;font-weight:900;font-size:.98rem;color:#fff;text-align:center}
+  .kedai-bar[hidden]{display:none} .kedai-bar.buka{background:#1e8e3e} .kedai-bar.tutup{background:#c62828}
+  .kedai-bar small{font-weight:700;opacity:.9;font-size:.8rem}
+  .chip.lb{background:#fff1c2;color:#7a5200}
+  .acts .b-lambat{border:2px solid #f0c44c;background:#fffaf0;color:#7a5200;border-radius:12px;padding:10px 12px;font-weight:900}
+  .acts .b-lambat.on{background:#ffe08a}
+  .lb-pilih{border:2px solid #e1e8f5;background:#f5f8ff;color:var(--navy);border-radius:14px;padding:15px;font-size:1.08rem;font-weight:900;text-align:left}
+  .lb-pilih.on{border-color:#f0c44c;background:#fff4cf}
+  .notifw{align-items:center} .notifw .box{border-radius:20px;margin:16px;max-width:420px} .notifw ol{margin:8px 0 0 20px}
   .chip.siap{background:#d8f5df;color:#11652b} .chip.masak{background:#ffe9cc;color:#8a4b00} .chip.rs{background:#dbe9ff;color:var(--navy)} .chip.lain{background:#eee;color:#444}
   .acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
   .acts button,.acts a{flex:1 1 calc(50% - 6px);padding:12px 8px;border-radius:12px;border:0;font-weight:900;text-align:center;text-decoration:none;font-size:.95rem}
@@ -111,7 +120,7 @@
     <button id="profbtn" type="button">👤 Profil</button>
     <button id="refresh" type="button" aria-label="Muat semula">↻</button>
     <button id="logout" type="button">Keluar</button>
-  </div></header>
+  </div><div class="kedai-bar" id="kedai" role="status" hidden></div></header>
   <div class="wrap">
     <div class="mini-r" id="mini"></div>
     <div class="sum">
@@ -127,7 +136,7 @@
     <div id="petaBtnBox"></div>
     <div id="list"></div>
     <div class="note" style="background:#d8f5df;border-color:#7ccf92">🟢 Anda <b>online</b> selagi app ini dibuka. Customer boleh pilih Hantar bila ada rider online.</div>
-    <div class="note" id="bgnote">📍 Lokasi anda dihantar kepada customer semasa ada order. <b>Biarkan app ini terbuka di skrin</b>. Kalau app ditutup atau skrin dikunci, lokasi berhenti dikemas kini.</div>
+    <div class="note" id="bgnote">📍 Lokasi anda dihantar kepada customer semasa ada order. <b>Biarkan app ini terbuka di skrin</b> semasa menghantar. Kalau app ditutup atau skrin dikunci, lokasi berhenti dikemas kini (tapi notifikasi order baru tetap berbunyi). Tekan <b>Keluar</b> bila habis kerja.</div>
     <div class="gps-st" id="gps-st"></div>
     <div class="upd" id="upd"></div>
   </div>
@@ -188,15 +197,26 @@ async function load(){
     const out = await api({});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     USER = out.user; PROFIL = out.profil; ORDERS = out.orders || [];
+    VAPID = out.vapid || ""; PUSH_SERVER = !!out.push; renderKedai(out.kedai);
     $("#who").textContent = "👤 " + USER;
     const baru = ORDERS.filter(o => !o.rider).map(o => o.no);
     if(seenBaru && baru.some(n => !seenBaru.includes(n))) ding();
     seenBaru = baru;
     show("app"); render(); renderMini();
     if(TAB === "selesai" || !REKOD) loadRekod();
-    if(PROFIL && (!PROFIL.motor || !PROFIL.plat || !PROFIL.foto) && !sessionStorage.getItem("gsb_prof_ask")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
+    if(notifStatus() === "granted") langgan().catch(() => {});
+    else if(!document.querySelector(".modal")) skrinNotif(false);   // kali pertama buka app: minta benarkan notifikasi
+    if(PROFIL && (!PROFIL.motor || !PROFIL.plat || !PROFIL.foto) && !sessionStorage.getItem("gsb_prof_ask") && !document.getElementById("notifw")){ sessionStorage.setItem("gsb_prof_ask", "1"); openProfil(true); }
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY", {hour: "2-digit", minute: "2-digit"}) + " · auto setiap 30 saat";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Tekan ↻"; }
+}
+// Status kedai (lihat sahaja; hanya owner boleh buka/tutup dalam Pesanan GSB)
+function jam12(hm){ const [h, m] = String(hm || "").split(":").map(Number); if(!isFinite(h)) return ""; return `${(h % 12) || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
+function renderKedai(k){
+  const el = $("#kedai"); if(!k){ el.hidden = true; return; }
+  const j = k.jadual, ikut = j && !k.manual ? `Ikut jadual ${jam12(j.buka)} – ${jam12(j.tutup)}` : k.cuti ? "Hari cuti" : "Owner tetapkan";
+  el.hidden = false; el.className = "kedai-bar " + (k.buka ? "buka" : "tutup");
+  el.innerHTML = `${k.buka ? "🟢 KEDAI BUKA" : "🔴 KEDAI TUTUP"} <small>· ${esc(ikut)}</small>`;
 }
 function renderMini(){
   const p = PROFIL || {};
@@ -249,13 +269,14 @@ function card(o, seq){
   else if(o.mine && o.rs === "ambil") acts = `<button class="big b-pick" data-act="pickup" data-no="${n}">📸 Pick up (ambil gambar makanan)</button><button class="b-lepas" data-act="lepas" data-no="${n}">↩ Lepaskan order</button>`;
   else if(o.mine && o.rs === "pickup") acts = `<button class="big b-hantar" data-act="hantar" data-no="${n}">🛵 Sedang menghantar</button><button class="b-lepas" data-act="lepas" data-no="${n}">↩ Lepaskan order</button>`;
   else if(o.mine && o.rs === "hantar") acts = `<button class="big b-selesai" data-act="selesai" data-no="${n}">📸 Selesai (ambil gambar bukti hantar)</button>`;
+  if(o.mine && o.rs && o.rs !== "selesai") acts += `<button class="b-lambat ${o.lambat ? "on" : ""}" data-lambat="${n}">⏰ ${o.lambat ? "Lambat: " + esc((LAMBAT[o.lambat.s] || "").replace(/^\S+\s/, "")) : "Lambat sikit"}</button>`;
   const nav = lok && o.rs !== "selesai" ? `<button class="b-lain" data-peta="${n}">🗺️ Peta</button><a class="b-waze" href="https://waze.com/ul?ll=${lok}&navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="b-gmaps" href="https://www.google.com/maps/dir/?api=1&destination=${lok}&travelmode=driving" target="_blank" rel="noopener">📍 Google Maps</a>` : "";
   const tel = String(o.telefon || "").replace(/[^\d+]/g, ""), wa = tel.replace(/^0/, "60").replace(/^\+/, "");
   const hubungi = o.mine && o.rs !== "selesai" && tel ? `<a class="b-lain" href="tel:${esc(tel)}">📞 Call</a><a class="b-lain" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : "";
   return `<div class="card ${o.siap ? "siap" : ""} ${o.rs === "hantar" ? "hantar" : ""}">
     <div class="top">${seq ? `<span class="seq">${seq === 1 ? "➡️ Hantar dulu" : "#" + seq}</span>` : ""}<span class="no">${n}</span><small>${masa}</small><span class="km">${d != null ? d.toFixed(1) + " km" : ""}</span></div>
     <div class="bd">
-      <div>${siap} ${o.rs ? `<span class="chip rs">${RS[o.rs] || ""}</span>` : ""} ${o.rider && !o.mine ? `<span class="chip lain">Diambil ${esc(o.rider)}</span>` : ""}</div>
+      <div>${siap} ${o.rs ? `<span class="chip rs">${RS[o.rs] || ""}</span>` : ""} ${o.rider && !o.mine ? `<span class="chip lain">Diambil ${esc(o.rider)}</span>` : ""} ${o.mine && o.lambat ? `<span class="chip lb">⏰ Customer dimaklumkan: lambat</span>` : ""}</div>
       <div class="cust">👤 <b>${esc(o.nama)}</b> ${o.mine && tel ? `· <a class="tel" href="tel:${esc(tel)}">${esc(o.telefon)}</a>` : ""}</div>
       <div class="alamat">🏠 ${esc(o.alamat)}</div>
       <div class="items">${(o.items || []).map(i => `<div><span class="q">${esc(i.qty)}×</span><span>${esc(i.name)}</span></div>`).join("")}</div>
@@ -285,6 +306,8 @@ async function loadRekod(){
     if(TAB === "selesai") renderRekod();
   }catch(e){ if(TAB === "selesai" && !REKOD) $("#list").innerHTML = '<div class="empty">Tak dapat muat rekod. Tekan ↻</div>'; }
 }
+// Kadar bayaran setiap trip (jika semua trip sama kadar); 0 jika bercampur (owner ubah kadar di tengah tempoh)
+function kadarSama(R){ const k = [...new Set((R.order || []).map(o => o.bayar ?? R.bayar))]; return k.length <= 1 ? (k[0] ?? R.bayar) : 0; }
 function renderRekod(){
   const [, , label] = tempoh();
   $("#petaBtnBox").innerHTML = `<div class="tabs" style="position:static;padding:0;margin-bottom:8px">${[["hari","Hari ini"],["semalam","Semalam"],["minggu","Minggu"],["bulan","Bulan"]].map(([k, l]) => `<button data-rt="${k}" class="${rTempoh === k ? "on" : ""}" style="font-size:.82rem">${l}</button>`).join("")}</div>`;
@@ -294,10 +317,10 @@ function renderRekod(){
       <small style="font-weight:800;opacity:.75">${label}</small>
       <div style="display:flex;justify-content:space-around;margin-top:4px">
         <div><b style="font-size:1.8rem;color:var(--navy)">${R.trip}</b><br><small>Order selesai</small></div>
-        <div><b style="font-size:1.8rem;color:var(--green)">${rm(R.pendapatan)}</b><br><small>Pendapatan (RM${R.bayar} × trip)</small></div>
+        <div><b style="font-size:1.8rem;color:var(--green)">${rm(R.pendapatan)}</b><br><small>Pendapatan${kadarSama(R) ? ` (RM${kadarSama(R)} × trip)` : ""}</small></div>
       </div></div>
       ${R.trip ? `<div class="acts"><button class="b-selesai big" data-penyata="kongsi">📤 Hantar penyata ke owner (WhatsApp)</button><button class="b-lain" data-penyata="img">⬇ Gambar</button><button class="b-lain" data-penyata="pdf">⬇ PDF</button></div>` : ""}</div>` +
-    (R.order.length ? R.order.map(o => `<div class="card siap"><div class="top"><span class="no">${esc(o.no)}</span><small>${new Date(o.masa).toLocaleString("ms-MY", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})}</small><span class="km" style="color:var(--green)">+${rm(R.bayar)}</span></div>
+    (R.order.length ? R.order.map(o => `<div class="card siap"><div class="top"><span class="no">${esc(o.no)}</span><small>${new Date(o.masa).toLocaleString("ms-MY", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"})}</small><span class="km" style="color:var(--green)">+${rm(o.bayar ?? R.bayar)}</span></div>
       <div class="bd"><div>👤 <b>${esc(o.nama)}</b>${o.rating ? " · " + "⭐".repeat(Number(o.rating)) : ""}</div><div class="alamat">🏠 ${esc(o.alamat)}</div>
       ${o.foto ? `<button class="b-lain" style="border:0;border-radius:10px;padding:9px;font-weight:900" data-foto="${esc(o.foto)}">📷 Lihat gambar bukti hantar</button>` : ""}</div></div>`).join("")
       : '<div class="empty">Tiada order selesai dalam tempoh ini.</div>');
@@ -329,11 +352,11 @@ function penyataCanvas(){
     x.fillText(o.no, 60, y + 44);
     x.fillText(new Date(o.masa).toLocaleString("ms-MY", rTempoh === "hari" || rTempoh === "semalam" ? {hour: "numeric", minute: "2-digit"} : {day: "numeric", month: "short"}), 330, y + 44);
     x.fillText(String(o.nama).slice(0, 22), 540, y + 44);
-    x.textAlign = "right"; x.fillText(rm(R.bayar), W - 60, y + 44); x.textAlign = "left";
+    x.textAlign = "right"; x.fillText(rm(o.bayar ?? R.bayar), W - 60, y + 44); x.textAlign = "left";
   });
   const yT = 414 + n * rowH + 30;
   x.fillStyle = "#1e8e3e"; x.fillRect(40, yT, W - 80, 120);
-  x.fillStyle = "#fff"; x.font = "800 34px system-ui, sans-serif"; x.fillText(`${R.trip} order selesai × RM${R.bayar}`, 70, yT + 52);
+  x.fillStyle = "#fff"; x.font = "800 34px system-ui, sans-serif"; x.fillText(kadarSama(R) ? `${R.trip} order selesai × RM${kadarSama(R)}` : `${R.trip} order selesai`, 70, yT + 52);
   x.font = "900 48px system-ui, sans-serif"; x.fillText("Jumlah: " + rm(R.pendapatan), 70, yT + 104);
   x.fillStyle = "#777"; x.font = "500 22px system-ui, sans-serif";
   x.fillText("Dijana oleh app GSB Rider · " + new Date().toLocaleString("ms-MY"), 60, H - 30);
@@ -355,7 +378,7 @@ async function penyata(kind){
     return;
   }
   // Kongsi terus ke WhatsApp owner (gambar)
-  const [, , label] = tempoh(), teks = `Salam boss 👋 Penyata GSB Rider (${USER}) ${label}: ${REKOD.trip} order selesai × RM${REKOD.bayar} = *${rm(REKOD.pendapatan)}*. Terima kasih!`;
+  const [, , label] = tempoh(), teks = `Salam boss 👋 Penyata GSB Rider (${USER}) ${label}: ${REKOD.trip} order selesai${kadarSama(REKOD) ? " × RM" + kadarSama(REKOD) : ""} = *${rm(REKOD.pendapatan)}*. Terima kasih!`;
   const file = new File([blob], nama + ".png", {type: "image/png"});
   if(navigator.canShare && navigator.canShare({files: [file]})){
     try{ await navigator.share({files: [file], text: teks}); return; }catch(e){ if(e.name === "AbortError") return; }
@@ -389,6 +412,7 @@ document.addEventListener("click", async e => {
     await setStatus(no, act);
     return;
   }
+  const lb = e.target.closest("[data-lambat]"); if(lb){ openLambat(lb.dataset.lambat); return; }
   const p = e.target.closest("[data-peta]"); if(p){ openPeta(p.dataset.peta); return; }
   const rt = e.target.closest("[data-rt]"); if(rt){ rTempoh = rt.dataset.rt; renderRekod(); return; }
   const ft = e.target.closest("[data-foto]"); if(ft){ lihatFoto(ft.dataset.foto, ft); return; }
@@ -548,6 +572,80 @@ function openPeta(no){
   setTimeout(() => m.invalidateSize(), 80);
 }
 
+// ===== Lambat sikit: beritahu customer & owner =====
+const LAMBAT = {sesak: "🚗 Jalan sesak", hujan: "🌧️ Hujan", lain: "⚠️ Hal lain di jalan"};
+function openLambat(no){
+  const o = ORDERS.find(x => x.no === no); if(!o) return;
+  const w = document.createElement("div"); w.className = "modal";
+  w.innerHTML = `<div class="box"><h3><span>⏰ Lambat sikit · ${esc(no)}</span><button type="button">✕ Tutup</button></h3>
+    <p class="note" style="margin-bottom:10px">Customer & owner akan nampak mesej <b>"Rider lambat sikit"</b> dengan sebab yang anda pilih. Tak perlu call customer.</p>
+    <div style="display:grid;gap:8px">${Object.keys(LAMBAT).map(k => `<button type="button" class="big lb-pilih ${o.lambat && o.lambat.s === k ? "on" : ""}" data-lb="${k}">${LAMBAT[k]}</button>`).join("")}
+    ${o.lambat ? '<button type="button" class="b-lepas" data-lb="batal" style="padding:12px">✅ Dah okay, buang mesej lambat</button>' : ""}</div></div>`;
+  document.body.appendChild(w);
+  w.querySelector("h3 button").onclick = () => w.remove();
+  w.querySelectorAll("[data-lb]").forEach(b => b.onclick = async () => {
+    busy("Menyimpan…");
+    try{
+      const out = await api({action: "lambat", no, s: b.dataset.lb});
+      if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
+      o.lambat = out.lambat; w.remove(); render();
+      busy(out.lambat ? "✅ Customer dimaklumkan" : "✅ Mesej lambat dibuang"); setTimeout(() => busy(""), 1500);
+    }catch(err){ busy(""); alert("Gagal: " + (err.message || "semak internet")); }
+  });
+}
+
+// ===== Notifikasi: telefon berbunyi walaupun app ditutup =====
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent), STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushBoleh = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function b64u8(s){ const b = atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+let VAPID = "", PUSH_SERVER = false;
+async function langgan(){                       // daftar telefon ini untuk notifikasi order baru
+  if(!pushBoleh() || !VAPID || Notification.permission !== "granted") return false;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if(sub && localStorage.getItem("gsb_push_k") !== VAPID){ await sub.unsubscribe().catch(() => {}); sub = null; }
+  if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u8(VAPID)});
+  localStorage.setItem("gsb_push_k", VAPID);
+  if(!PUSH_SERVER || localStorage.getItem("gsb_push_url") !== sub.endpoint){
+    const out = await post({action: "push", url: sub.endpoint});
+    if(out.ok){ PUSH_SERVER = true; localStorage.setItem("gsb_push_url", sub.endpoint); }
+  }
+  return true;
+}
+function notifStatus(){
+  if(!pushBoleh()) return IOS && !STANDALONE ? "ios" : "tiada";
+  return Notification.permission;               // default / granted / denied
+}
+function skrinNotif(paksa){
+  if(document.getElementById("notifw")) return;
+  const st = notifStatus();
+  if(!paksa && (st !== "default" || localStorage.getItem("gsb_notif_tanya"))) return;
+  const w = document.createElement("div"); w.className = "modal notifw"; w.id = "notifw";
+  const isi = st === "ios" ? `<p>Pada iPhone, notifikasi hanya berfungsi bila GSB Rider dibuka dari <b>ikon di Skrin Utama</b>.</p><ol><li>Tekan butang <b>Share</b> (kotak anak panah ⬆️) di Safari</li><li>Pilih <b>Add to Home Screen</b></li><li>Buka GSB Rider dari ikon biru itu, kemudian tekan Benarkan</li></ol>`
+    : st === "denied" ? `<p>Notifikasi telah <b>disekat</b> untuk app ini. Untuk buka semula:</p><ol><li>Tekan lama ikon GSB Rider → <b>App info</b> (atau Tetapan telefon → Apps)</li><li><b>Notifications</b> → hidupkan <b>Allow</b></li><li>Buka semula GSB Rider</li></ol>`
+    : st === "tiada" ? `<p>Telefon / browser ini tak sokong notifikasi. Guna Chrome (Android) atau tambah ke Skrin Utama (iPhone).</p>`
+    : `<p>Bila ada <b>order Hantar baru</b>, telefon anda akan <b>berbunyi</b> walaupun app ditutup atau skrin dikunci.</p><p style="margin-top:6px">Tekan butang di bawah, kemudian pilih <b>Allow / Benarkan</b>.</p>`;
+  w.innerHTML = `<div class="box" style="text-align:center"><div style="font-size:3.4rem">🔔</div><h3 style="justify-content:center">Benarkan notifikasi order</h3>
+    <div style="text-align:left;line-height:1.5">${isi}</div>
+    ${st === "default" ? '<button type="button" class="big b-ambil" id="nt-ok" style="border:0;border-radius:14px;font-weight:900;margin-top:14px;width:100%;font-size:1.15rem;padding:16px">🔔 Benarkan notifikasi</button>' : ""}
+    ${st === "granted" ? '<p style="margin-top:10px;color:var(--green);font-weight:900">✅ Notifikasi dah aktif di telefon ini.</p><button type="button" class="big b-ambil" id="nt-test" style="border:0;border-radius:14px;font-weight:900;padding:14px;margin-top:10px;width:100%">🔊 Cuba bunyi</button>' : ""}
+    <button type="button" id="nt-no" style="margin-top:10px;width:100%;border:0;background:none;color:#666;font-weight:800;padding:10px">${st === "default" ? "Nanti dulu" : "Tutup"}</button><small id="nt-msg" style="display:block;font-weight:800"></small></div>`;
+  document.body.appendChild(w);
+  const tutup = () => { localStorage.setItem("gsb_notif_tanya", "1"); w.remove(); };
+  w.querySelector("#nt-no").onclick = tutup;
+  const ok = w.querySelector("#nt-ok");
+  if(ok) ok.onclick = async () => {
+    const m = w.querySelector("#nt-msg");
+    const r = await Notification.requestPermission().catch(() => "denied");
+    if(r !== "granted"){ m.style.color = "var(--red)"; m.textContent = "Notifikasi tak dibenarkan. Anda masih boleh guna app, tapi telefon tak berbunyi bila app ditutup."; setTimeout(tutup, 3500); return; }
+    m.style.color = "var(--navy)"; m.textContent = "Mendaftar telefon…";
+    try{ await langgan(); m.style.color = "var(--green)"; m.textContent = "✅ Siap! Telefon akan berbunyi bila ada order baru."; renderMini(); setTimeout(tutup, 1800); }
+    catch(e){ m.style.color = "var(--red)"; m.textContent = "Tak dapat daftar notifikasi. Semak internet, cuba lagi di Profil."; }
+  };
+  const ts = w.querySelector("#nt-test");
+  if(ts) ts.onclick = async () => { ding(); const reg = await navigator.serviceWorker.ready; reg.showNotification("🛵 Contoh: Order baru GSB!", {body: "Beginilah rupa notifikasi order baru.", icon: "icon-any-192.png", badge: "icon-any-192.png", vibrate: [300, 100, 300, 100, 300], tag: "gsb-test"}); };
+}
+
 // ===== Profil (gambar, motor, no. plat) =====
 function openProfil(first){
   const p = PROFIL || {}; let foto = null;
@@ -561,10 +659,12 @@ function openProfil(first){
       <small id="pf-msg" style="font-weight:800">Gambar mesti nampak muka anda dengan jelas. Sistem semak muka dulu.</small>
       <div><label for="pf-motor">Jenis motor</label><input id="pf-motor" maxlength="40" placeholder="Contoh: Honda Wave 125 merah" value="${esc(p.motor || "")}"></div>
       <div><label for="pf-plat">No. plat motor</label><input id="pf-plat" maxlength="15" placeholder="Contoh: TAB 1234" style="text-transform:uppercase" value="${esc(p.plat || "")}"></div>
+      <button type="button" id="pf-notif" style="border:2px solid #e1e8f5;background:#f5f8ff;color:var(--navy);border-radius:12px;padding:11px;font-weight:900">${notifStatus() === "granted" ? "🔔 Notifikasi: AKTIF (cuba bunyi)" : "🔕 Notifikasi: belum aktif · tekan untuk benarkan"}</button>
       <button class="save" type="button">💾 Simpan profil</button>
     </div></div>`;
   document.body.appendChild(w);
   w.querySelector("h3 button").onclick = () => w.remove();
+  w.querySelector("#pf-notif").onclick = () => { w.remove(); skrinNotif(true); };
   let buang = false;
   w.querySelector("#pf-file").onchange = async e => {
     const f = e.target.files[0]; if(!f) return;
@@ -634,11 +734,14 @@ $("#masuk").onclick = () => {
   PIN = p; localStorage.setItem("gsb_rider_pin", p); $("#lerr").textContent = ""; start();
 };
 $("#pin").addEventListener("keydown", e => { if(e.key === "Enter") $("#masuk").click(); });
-$("#logout").onclick = () => { if(!confirm("Keluar dari GSB Rider? Anda akan jadi offline (customer tak boleh pilih Hantar jika tiada rider online).")) return; api({action: "offline"}).catch(() => {}); localStorage.removeItem("gsb_rider_pin"); PIN = ""; clearInterval(timer); show("login"); };
+$("#logout").onclick = () => { if(!confirm("Keluar dari GSB Rider? Anda akan jadi offline dan telefon tak berbunyi lagi untuk order baru (customer tak boleh pilih Hantar jika tiada rider online).")) return; api({action: "offline"}).catch(() => {}); localStorage.removeItem("gsb_push_url");
+  if(pushBoleh()) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {});
+  localStorage.removeItem("gsb_rider_pin"); PIN = ""; clearInterval(timer); show("login"); };
 $("#refresh").onclick = () => load();
 $("#profbtn").onclick = () => openProfil();
 if(PIN) start(); else show("login");
 if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "order-baru" && PIN){ seenBaru = seenBaru || []; load(); } });
 </script>
 </body>
 </html>

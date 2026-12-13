@@ -172,6 +172,8 @@
   .steps li.done{opacity:1} .steps li.done i{background:var(--gold);color:var(--red-deep)}
   .steps li.now{opacity:1;color:#7dff9a} .steps li.now i{background:#1e8e3e;border-color:#7dff9a;color:#fff;animation:pulseS 1.6s ease-in-out infinite}
   .steps li small{display:block;font-weight:600;opacity:.8;font-size:.78rem}
+  .lambat{display:flex;gap:10px;align-items:flex-start;background:#fff3c4;color:#5c3d00;border:2px solid #f0c44c;border-radius:14px;padding:11px 12px;margin:10px 0;font-size:1.4rem}
+  .lambat span{font-size:.95rem} .lambat b{display:block} .lambat small{display:block;margin-top:2px;opacity:.85}
   .rcard{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#0d47a1;border:2px solid #90caf9;margin:10px 0}
   .rcard img,.rcard .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #fff;background:#1565c0;display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0}
   .rcard b{display:block;font-size:1.1rem} .rcard small{display:block;opacity:.9}
@@ -724,7 +726,7 @@ $("#promo-go").addEventListener("click", async () => {
   if(!kod){ m.textContent = "Masukkan kod promo dulu"; return; }
   m.style.color = "var(--gold-soft)"; m.textContent = "Menyemak kod…";
   try{
-    const r = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"promo", kod, subtotal: subtotal(), cara: isHantar() ? "hantar" : "ambil"})})).json();
+    const r = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"promo", kod, subtotal: subtotal(), cara: isHantar() ? "hantar" : "ambil", telefon: $("#telefon").value.trim()})})).json();
     if(r.ok || /minimum|Hantar sahaja/.test(r.error || "")){
       if(!r.ok){
         const mm = /RM([\d.]+)/.exec(r.error || "");
@@ -844,7 +846,7 @@ async function jejakLoad(){
 }
 async function jejakRender(o){
   const jk = JK, t = tahap(o), isi = $("#jk-isi");
-  const kunci = [t, o.rs, o.rider && o.rider.nama, o.rating, o.lain, o.bayar].join("|");
+  const kunci = [t, o.rs, o.rider && o.rider.nama, o.rating, o.lain, o.bayar, o.lambat && o.lambat.s].join("|");
   if(jk.kunci !== kunci){
     jk.kunci = kunci; jk.done = true; jk.peta = null;
     const sub = {1: o.bayar ? "" : "Bukti bayaran diterima, sedang disemak", 2: "Order masuk dapur",
@@ -856,7 +858,9 @@ async function jejakRender(o){
     const peta = o.rs === "hantar" ? `<div id="jk-peta"></div><small id="jk-masa" style="display:block;margin-top:4px;opacity:.85"></small>` : "";
     const rating = t === 7 ? (o.rating ? `<p class="kadmsg">Terima kasih! Anda beri ${"⭐".repeat(Number(o.rating))}</p>`
       : `<p class="kadmsg" style="margin-top:12px">Macam mana servis rider kami?</p><div class="bintang">${[1,2,3,4,5].map(n => `<button type="button" data-b="${n}" aria-label="${n} bintang">⭐</button>`).join("")}</div>`) : "";
-    isi.innerHTML = steps + rcard + peta + rating + `<a class="kedai" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Salam, saya nak tanya order " + o.no)}" target="_blank" rel="noopener">💬 Hubungi kedai (WhatsApp)</a>`;
+    const SEBAB = {sesak: "jalan sesak 🚗", hujan: "hujan 🌧️", lain: "ada hal di jalan"};
+    const lambat = o.lambat && t > 0 && t < 7 ? `<div class="lambat">⏰ <span><b>Rider lambat sikit kerana ${SEBAB[o.lambat.s] || "ada hal di jalan"}.</b><small>Harap maaf ya. Order anda tetap akan dihantar secepat mungkin.</small></span></div>` : "";
+    isi.innerHTML = lambat + steps + rcard + peta + rating + `<a class="kedai" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Salam, saya nak tanya order " + o.no)}" target="_blank" rel="noopener">💬 Hubungi kedai (WhatsApp)</a>`;
     isi.querySelectorAll(".bintang button").forEach(b => {
       b.onmouseenter = () => isi.querySelectorAll(".bintang button").forEach(x => x.classList.toggle("on", +x.dataset.b <= +b.dataset.b));
       b.onclick = async () => {

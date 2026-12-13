@@ -60,6 +60,13 @@ function sempadan_(j, now) {                // masa jadual bertukar seterusnya
   if (j.cuti.length) x.push(d(0));          // tengah malam = hari bertukar
   return (Math.floor(now / 60000) + Math.min.apply(null, x)) * 60000;
 }
+// Status kedai untuk app GSB Rider (lihat sahaja): buka/tutup, ikut jadual atau butang owner
+function kedaiRider_(props) {
+  const j = jadual_(props), now = Date.now();
+  let manual = false;
+  try { const ov = JSON.parse(props.getProperty("override") || "null"); manual = !!(ov && now < ov.until); } catch (e) {}
+  return { buka: open_(props), jadual: j && j.on ? { buka: j.buka, tutup: j.tutup } : null, cuti: cutiHariIni_(j, now), manual: manual || !(j && j.on) };
+}
 function open_(props) {
   const now = Date.now(), j = jadual_(props);
   if (!j || (!j.on && !j.cuti.length)) return props.getProperty("closed") !== "1";
@@ -82,13 +89,18 @@ const DEFAULT_MENU = [
 const HEADERS = ["Masa", "No. Pesanan", "Nama", "Pesanan", "Jumlah (RM)", "Nota", "Bukti Pembayaran", "Status", "ID Gambar", "Item", "Telefon",
                  "Cop Disahkan Oleh", "Masa Cop Disahkan", "Hadiah Diberi", "ID POS", "No. POS", "Bayaran OK Oleh",
                  "Cara", "Alamat", "Lokasi Customer", "Rider", "Status Rider", "Masa Rider",
-                 "Gambar Pick Up", "Gambar Hantar", "Rating Rider"];
+                 "Gambar Pick Up", "Gambar Hantar", "Rating Rider", "Bayaran Rider"];
 
 // ===== Penghantaran (Hantar) & app GSB Rider =====
 // Lajur (indeks 0): 17 Cara ("Hantar"), 18 Alamat, 19 "lat,lng", 20 Rider, 21 Status Rider (pickup/hantar/selesai), 22 Masa Rider,
-//                  23 ID gambar pick up, 24 ID gambar hantar (Drive, folder bukti), 25 Rating rider (1-5) dari customer
-const BAYAR_TRIP = 5;                       // RM bayaran rider setiap trip (untuk kiraan owner)
-const CAJ_HANTAR = 5;                       // RM, ditambah pada jumlah
+//                  23 ID gambar pick up, 24 ID gambar hantar (Drive, folder bukti), 25 Rating rider (1-5) dari customer,
+//                  26 Bayaran rider (RM) untuk trip ini, dikunci masa Selesai (kadar baru tak ubah rekod lama)
+const BAYAR_TRIP = 5;                       // RM bayaran rider setiap trip (asal; owner boleh ubah dalam app)
+const CAJ_HANTAR = 5;                       // RM caj hantar customer (asal; owner boleh ubah dalam app)
+function harga_(props, k, asal) { const v = Number(props.getProperty(k)); return props.getProperty(k) !== null && isFinite(v) && v >= 0 ? v : asal; }
+function caj_(props) { return harga_(props, "cajHantar", CAJ_HANTAR); }
+function bayarTrip_(props) { return harga_(props, "bayarTrip", BAYAR_TRIP); }
+function bayarRow_(props, r) { const v = r[26]; return v !== "" && v !== null && v !== undefined && isFinite(Number(v)) ? Number(v) : bayarTrip_(props); }
 const NAMA_CAJ = "Caj penghantaran";
 // Kawasan penghantaran: Daerah Kuala Terengganu (+ ~1.5 km supaya tepi pantai, Pulau Duyung & Seberang Takir termasuk)
 const KAWASAN = [[5.2274,102.9669],[5.2679,102.9683],[5.2758,102.9748],[5.2952,102.967],[5.3113,102.9719],[5.3207,102.9863],[5.3186,103.002],[5.3277,103.0142],[5.3363,103.0375],[5.3495,103.0515],[5.36,103.056],[5.3638,103.0641],[5.3632,103.0728],[5.3564,103.0808],[5.3522,103.0976],[5.3345,103.1191],[5.345,103.1243],[5.3554,103.141],[5.3545,103.155],[5.3427,103.1654],[5.3298,103.1667],[5.2687,103.2],[5.2611,103.1985],[5.2539,103.1901],[5.2421,103.1848],[5.2368,103.1649],[5.2288,103.1616],[5.2175,103.1624],[5.207,103.1565],[5.1963,103.1266],[5.1977,103.1148],[5.2039,103.1084],[5.2162,103.1079],[5.2361,103.116],[5.247,103.1035],[5.2443,103.097],[5.2454,103.0887],[5.2368,103.0878],[5.2224,103.0785],[5.2113,103.0609],[5.2019,103.0543],[5.1994,103.0441],[5.2052,103.0321],[5.2181,103.0255],[5.2218,103.0169],[5.2113,102.992],[5.2133,102.9809],[5.2274,102.9669]];
@@ -102,22 +114,35 @@ function dalamKawasan_(lat, lng) {
   return c;
 }
 // ===== Kod promo (owner cipta dalam app; customer masukkan di laman order) =====
-// [{ kod, jenis: "rm" | "peratus" | "hantar", nilai, min, on, guna }]  min = minimum harga makanan (tanpa caj hantar)
+// [{ kod, jenis: "rm" | "peratus" | "hantar", nilai, min, on, guna, tamat }]  min = minimum harga makanan (tanpa caj hantar)
+// tamat = "yyyy-mm-dd" (kod boleh guna sampai hujung hari itu, waktu Malaysia; kosong = tiada tarikh tamat)
+// Setiap customer (ikut no. telefon) hanya boleh guna satu kod sekali sahaja.
+function hariIni_() { return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); }
+function promoDahGuna_(kod, telefon) {      // no. telefon ini dah pernah guna kod ini? (order batal tak dikira)
+  const key = phoneKey_(telefon), sh = sheet_(), n = sh.getLastRow() - 1;
+  if (!key || n < 1) return false;
+  const tag = JSON.stringify("Promo " + kod);
+  return sh.getRange(2, 1, n, 11).getValues().some(function (r) {
+    return r[7] !== "Batal" && String(r[9] || "").indexOf(tag) >= 0 && phoneKey_(r[10]) === key;
+  });
+}
 function promos_(props) { try { return JSON.parse(props.getProperty("promo") || "[]"); } catch (err) { return []; } }
 function kodPromo_(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20); }
 // Kira diskaun. Pulangkan { ok, diskaun, label } atau { ok:false, error }
-function kiraPromo_(props, kod, subtotal, hantar) {
+function kiraPromo_(props, kod, subtotal, hantar, telefon) {
   kod = kodPromo_(kod);
   const p = promos_(props).filter(function (x) { return x.kod === kod; })[0];
   if (!p || !p.on) return { ok: false, error: "Kod promo tak sah atau dah tamat" };
+  if (p.tamat && hariIni_() > p.tamat) return { ok: false, error: "Kod " + kod + " dah tamat tempoh" };
+  if (telefon && promoDahGuna_(kod, telefon)) return { ok: false, error: "Kod " + kod + " dah pernah digunakan dengan no. telefon ini (sekali sahaja)" };
   if (subtotal < (Number(p.min) || 0)) return { ok: false, error: "Kod " + kod + " untuk order minimum RM" + p.min + " (tak termasuk caj hantar)" };
   let d = 0;
-  if (p.jenis === "hantar") { if (!hantar) return { ok: false, error: "Kod " + kod + " untuk order Hantar sahaja" }; d = CAJ_HANTAR; }
+  if (p.jenis === "hantar") { if (!hantar) return { ok: false, error: "Kod " + kod + " untuk order Hantar sahaja" }; d = caj_(props); }
   else if (p.jenis === "peratus") d = Math.round(subtotal * Number(p.nilai) / 100 * 100) / 100;
   else d = Number(p.nilai) || 0;
-  d = Math.max(0, Math.min(d, subtotal + (hantar ? CAJ_HANTAR : 0)));
+  d = Math.max(0, Math.min(d, subtotal + (hantar ? caj_(props) : 0)));
   const label = p.jenis === "hantar" ? "Free hantar" : p.jenis === "peratus" ? p.nilai + "% off" : "RM" + p.nilai + " off";
-  return { ok: true, kod: kod, diskaun: d, label: label, jenis: p.jenis, nilai: Number(p.nilai) || 0, min: Number(p.min) || 0 };
+  return { ok: true, kod: kod, diskaun: d, label: label, jenis: p.jenis, nilai: Number(p.nilai) || 0, min: Number(p.min) || 0, tamat: p.tamat || "" };
 }
 function checkPromo_(list) {
   if (!Array.isArray(list) || list.length > 30) return "Senarai promo tidak sah";
@@ -130,8 +155,10 @@ function checkPromo_(list) {
     if (jenis === "rm" && !(nilai > 0 && nilai <= 999)) return "Nilai diskaun tak sah untuk " + kod;
     if (jenis === "peratus" && !(nilai > 0 && nilai <= 100)) return "Peratus mesti 1 hingga 100 untuk " + kod;
     if (!(min >= 0 && min <= 9999)) return "Minimum order tak sah untuk " + kod;
+    const tamat = String(x.tamat || "");
+    if (tamat && !/^20\d\d-[01]\d-[0-3]\d$/.test(tamat)) return "Tarikh tamat tak sah untuk " + kod;
     seen[kod] = 1;
-    out.push({ kod: kod, jenis: jenis, nilai: jenis === "hantar" ? 0 : nilai, min: min, on: !!x.on, guna: Number(x.guna) || 0 });
+    out.push({ kod: kod, jenis: jenis, nilai: jenis === "hantar" ? 0 : nilai, min: min, on: !!x.on, guna: Number(x.guna) || 0, tamat: tamat });
   }
   return out;
 }
@@ -139,15 +166,120 @@ function checkPromo_(list) {
 function hantarOn_(props) { return props.getProperty("hantar") === "1"; }
 // Rider "online" = app GSB Rider sedang dibuka (app tanya server setiap 30 saat). Tamat selepas 3 minit tanpa berita.
 const RIDER_ONLINE_S = 180;
-function riderOnline_(props) {
-  const keys = riders_(props).map(function (r) { return "ron:" + r.name.toLowerCase(); });
+function riderOnline_(props) {              // rider app terbuka (ron:) atau ada notifikasi & belum Keluar (rbg:)
+  const keys = [];
+  riders_(props).forEach(function (r) { keys.push("ron:" + r.name.toLowerCase(), "rbg:" + r.name.toLowerCase()); });
   if (!keys.length) return [];
-  const got = CacheService.getScriptCache().getAll(keys);
-  return Object.keys(got).map(function (k) { return k.slice(4); });
+  const got = CacheService.getScriptCache().getAll(keys), out = [];
+  Object.keys(got).forEach(function (k) { if (out.indexOf(k.slice(4)) < 0) out.push(k.slice(4)); });
+  return out;
 }
 // Pilihan Hantar di laman order: suis owner BUKA + sekurang-kurangnya 1 rider online
 function hantarAda_(props) { return hantarOn_(props) && riderOnline_(props).length > 0; }
 const isHantar_ = function (r) { return r[17] === "Hantar"; };
+
+// ----- Notifikasi push GSB Rider (Web Push + VAPID, tanpa payload) -----
+// Tiada akaun Firebase diperlukan: kunci VAPID dijana sendiri & disimpan dalam Script Properties (vapid).
+// Telefon rider berbunyi walaupun app ditutup (Android; iPhone iOS 16.4+ jika app ditambah ke Skrin Utama).
+const RIDER_BG_S = 21600;                    // rider yang ada notifikasi kekal "sedia" 6 jam selepas buka app (atau sampai Keluar)
+const BI_ = function (x) { return BigInt(x); };
+let EC0_ = null;                             // dibina bila perlu sahaja (BigInt)
+function ec_() { return EC0_ || (EC0_ = {
+  p: BI_("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff"),
+  a: BI_("0xffffffff00000001000000000000000000000000fffffffffffffffffffffffc"),
+  n: BI_("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),
+  g: [BI_("0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"), BI_("0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5")]
+}); }
+function ecMod_(a, m) { const r = a % m; return r < BI_(0) ? r + m : r; }
+function ecInv_(a, m) {
+  let lo = BI_(1), hi = BI_(0), x = ecMod_(a, m), y = m;
+  while (x > BI_(1)) { const q = y / x; [lo, hi] = [hi - lo * q, lo]; [x, y] = [y - x * q, x]; }
+  return ecMod_(lo, m);
+}
+function ecAdd_(P, Q) {
+  const p = ec_().p;
+  if (!P) return Q; if (!Q) return P;
+  let l;
+  if (P[0] === Q[0]) {
+    if (ecMod_(P[1] + Q[1], p) === BI_(0)) return null;
+    l = ecMod_((BI_(3) * P[0] * P[0] + ec_().a) * ecInv_(BI_(2) * P[1], p), p);
+  } else l = ecMod_((Q[1] - P[1]) * ecInv_(Q[0] - P[0], p), p);
+  const x = ecMod_(l * l - P[0] - Q[0], p);
+  return [x, ecMod_(l * (P[0] - x) - P[1], p)];
+}
+function ecMul_(k, P) {
+  let R = null, A = P;
+  while (k > BI_(0)) { if (k & BI_(1)) R = ecAdd_(R, A); A = ecAdd_(A, A); k >>= BI_(1); }
+  return R;
+}
+function u8_(b) { return b.map(function (x) { return x & 255; }); }               // bait Java (-128..127) -> 0..255
+function s8_(b) { return b.map(function (x) { return x > 127 ? x - 256 : x; }); }
+function bi2b_(v) { const o = []; for (let i = 0; i < 32; i++) { o.unshift(Number(v & BI_(255))); v >>= BI_(8); } return o; }
+function b2bi_(b) { let v = BI_(0); b.forEach(function (x) { v = (v << BI_(8)) + BI_(x); }); return v; }
+function b64u_(b) { return Utilities.base64EncodeWebSafe(typeof b === "string" ? b : s8_(b)).replace(/=+$/, ""); }
+function hmac_(key, data) { return u8_(Utilities.computeHmacSha256Signature(s8_(data), s8_(key))); }
+function vapid_(props) {                     // { d: kunci rahsia (hex), pub: kunci awam base64url }
+  let v = null; try { v = JSON.parse(props.getProperty("vapid") || "null"); } catch (err) {}
+  if (v && v.d && v.pub) return v;
+  const seed = u8_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now()));
+  const d = ecMod_(b2bi_(seed), ec_().n - BI_(1)) + BI_(1), Q = ecMul_(d, ec_().g);
+  v = { d: d.toString(16), pub: b64u_([4].concat(bi2b_(Q[0]), bi2b_(Q[1]))) };
+  props.setProperty("vapid", JSON.stringify(v));
+  return v;
+}
+function es256_(dHex, input) {                // tandatangan ECDSA P-256 + SHA-256 (k ikut RFC 6979)
+  const n = ec_().n, d = BI_("0x" + dHex);
+  const h = u8_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, input, Utilities.Charset.UTF_8));
+  const e = b2bi_(h), x = bi2b_(d), h1 = bi2b_(ecMod_(e, n));
+  let V = [], K = [];
+  for (let i = 0; i < 32; i++) { V.push(1); K.push(0); }
+  K = hmac_(K, V.concat([0], x, h1)); V = hmac_(K, V);
+  K = hmac_(K, V.concat([1], x, h1)); V = hmac_(K, V);
+  for (;;) {
+    V = hmac_(K, V);
+    const k = b2bi_(V);
+    if (k >= BI_(1) && k < n) {
+      const r = ecMod_(ecMul_(k, ec_().g)[0], n);
+      const s = ecMod_(ecInv_(k, n) * (e + r * d), n);
+      if (r !== BI_(0) && s !== BI_(0)) return b64u_(bi2b_(r).concat(bi2b_(s)));
+    }
+    K = hmac_(K, V.concat([0])); V = hmac_(K, V);
+  }
+}
+function vapidJwt_(v, aud) {
+  const head = b64u_(JSON.stringify({ typ: "JWT", alg: "ES256" }));
+  const body = b64u_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 43200, sub: "https://shaifulyusri.github.io/ayamgepukgsb/rider/" }));
+  return head + "." + body + "." + es256_(v.d, head + "." + body);
+}
+function pushOk_(url) { return /^https:\/\/[a-z0-9.-]+(:\d+)?\/\S{8,1500}$/i.test(url) && /(googleapis\.com|push\.apple\.com|mozilla\.com|mozaws\.net|windows\.com|notify\.windows\.com)\//i.test(url); }
+// Bunyikan telefon semua rider yang ada notifikasi (order Hantar baru dah dibayar). Sekali setiap order.
+function pushRider_(props, no) {
+  try {
+    const cache = CacheService.getScriptCache();
+    if (no && cache.get("pn:" + no)) return 0;
+    if (no) cache.put("pn:" + no, "1", 21600);
+    if (!hantarOn_(props)) return 0;
+    const v = vapid_(props), jwt = {}, req = [], who = [];
+    riders_(props).forEach(function (r) {
+      const k = r.name.toLowerCase(), url = props.getProperty("rpush:" + k);
+      if (!url || !pushOk_(url)) return;
+      const aud = url.match(/^https:\/\/[^\/]+/)[0];
+      jwt[aud] = jwt[aud] || vapidJwt_(v, aud);
+      req.push({ url: url, method: "post", payload: "", muteHttpExceptions: true,
+                 headers: { TTL: "900", Urgency: "high", Topic: "order-baru", Authorization: "vapid t=" + jwt[aud] + ", k=" + v.pub } });
+      who.push(k);
+    });
+    if (!req.length) return 0;
+    let sent = 0;
+    UrlFetchApp.fetchAll(req).forEach(function (res, i) {
+      const c = res.getResponseCode();
+      if (c === 404 || c === 410) props.deleteProperty("rpush:" + who[i]);       // langganan dah tamat
+      else if (c < 300) sent++;
+    });
+    return sent;
+  } catch (err) { return 0; }
+}
+
 // Senarai rider: [{name, pin, motor, plat}]. Gambar disimpan berasingan (rfoto:nama).
 function riders_(props) {
   try { return JSON.parse(props.getProperty("riderList") || "[]"); } catch (err) { return []; }
@@ -183,6 +315,7 @@ function jejak_(d) {
   if (r[14]) { const ps = posStatusCache_([String(r[14])]); if (ps[String(r[14])]) out.pos = ps[String(r[14])]; }
   if (r[20]) out.rider = riderInfo_(props, r[20]);
   if (r[25]) out.rating = r[25];
+  if (out.rs && out.rs !== "selesai") out.lambat = lambat_(r[1]);
   if (out.rs === "pickup" || out.rs === "hantar") {
     const rk = String(r[20]).toLowerCase();
     try { out.loc = JSON.parse(CacheService.getScriptCache().get("rp:" + rk) || "null"); } catch (err) {}
@@ -220,13 +353,14 @@ function riderPeta_(props, sh) {
     sh.getRange(n - m + 2, 1, m, HEADERS.length).getValues().forEach(function (r) {
       if (!isHantar_(r) || r[7] === "Batal" || !r[20] || r[21] === "selesai" || !r[21]) return;
       const k = String(r[20]).toLowerCase(), lok = String(r[19] || "").split(",");
-      (aktif[k] = aktif[k] || []).push({ no: r[1], nama: r[2], alamat: r[18], rs: r[21], lat: Number(lok[0]), lng: Number(lok[1]) });
+      (aktif[k] = aktif[k] || []).push({ no: r[1], nama: r[2], alamat: r[18], rs: r[21], lat: Number(lok[0]), lng: Number(lok[1]), lambat: lambat_(r[1]) });
     });
   }
   return list.map(function (r) {
     const k = r.name.toLowerCase();
     let loc = null; try { loc = JSON.parse(cache.get("rp:" + k) || "null"); } catch (err) {}
-    return { name: r.name, motor: r.motor || "", plat: r.plat || "", foto: props.getProperty("rfoto:" + k) || "", loc: loc, order: aktif[k] || [], online: !!cache.get("ron:" + k) };
+    return { name: r.name, motor: r.motor || "", plat: r.plat || "", foto: props.getProperty("rfoto:" + k) || "", loc: loc, order: aktif[k] || [],
+             online: !!cache.get("ron:" + k), bg: !cache.get("ron:" + k) && !!cache.get("rbg:" + k), push: !!props.getProperty("rpush:" + k) };
   });
 }
 // Owner: trip rider dalam tempoh (from..to milisaat) untuk kira bayaran
@@ -240,16 +374,19 @@ function riderTrip_(props, sh, from, to) {
     const k = String(r[20] || "").toLowerCase();
     if (r[21] === "selesai" && k) {
       const x = per[k] = per[k] || { name: String(r[20]), trip: 0, rating: 0, nRating: 0 };
-      x.trip++; if (r[25]) { x.rating += Number(r[25]); x.nRating++; }
+      x.trip++; x.bayar = (x.bayar || 0) + bayarRow_(props, r); if (r[25]) { x.rating += Number(r[25]); x.nRating++; }
     }
     list.push({ no: r[1], masa: new Date(time_(r[0])).toISOString(), nama: r[2], alamat: r[18], lok: r[19], rider: String(r[20] || ""), rs: String(r[21] || ""),
-                masaRider: r[22] ? new Date(time_(r[22])).toISOString() : "", fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "" });
+                masaRider: r[22] ? new Date(time_(r[22])).toISOString() : "", fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "",
+                lambat: r[21] && r[21] !== "selesai" ? lambat_(r[1]) : null });
   });
-  return { bayar: BAYAR_TRIP, rider: Object.keys(per).map(function (k) { const x = per[k]; return { name: x.name, trip: x.trip, bayar: x.trip * BAYAR_TRIP,
+  return { bayar: bayarTrip_(props), rider: Object.keys(per).map(function (k) { const x = per[k]; return { name: x.name, trip: x.trip, bayar: Math.round((x.bayar || 0) * 100) / 100,
            rating: x.nRating ? Math.round(x.rating / x.nRating * 10) / 10 : 0, nRating: x.nRating }; }), order: list.reverse() };
 }
 
 const MAX_ORDER_RIDER = 5;                  // had order serentak setiap rider
+// Rider tekan "Lambat sikit": { s: sesak|hujan|lain, t: masa } (3 jam, dibuang bila selesai)
+function lambat_(no) { try { return JSON.parse(CacheService.getScriptCache().get("lb:" + no) || "null"); } catch (err) { return null; } }
 function aktifRider_(sh, k) {                // bilangan order rider ini yang belum selesai
   const n = sh.getLastRow() - 1;
   if (n < 1) return 0;
@@ -264,7 +401,26 @@ function rider_(p, who, props) {
   const sh = sheet_(), lock = LockService.getScriptLock(), cache = CacheService.getScriptCache();
   const k = who.name.toLowerCase();
   cache.put("ron:" + k, "1", RIDER_ONLINE_S);
-  if (p.action === "offline") { cache.remove("ron:" + k); return json({ ok: true }); }
+  if (props.getProperty("rpush:" + k)) cache.put("rbg:" + k, "1", RIDER_BG_S);
+  if (p.action === "offline") { cache.removeAll(["ron:" + k, "rbg:" + k]); props.deleteProperty("rpush:" + k); return json({ ok: true }); }
+  if (p.action === "push") {                // simpan / buang langganan notifikasi telefon rider ini
+    if (p.off === "1") { props.deleteProperty("rpush:" + k); cache.remove("rbg:" + k); return json({ ok: true, push: false }); }
+    const url = String(p.url || "");
+    if (!pushOk_(url)) return json({ ok: false, error: "Notifikasi tak disokong telefon ini" });
+    props.setProperty("rpush:" + k, url); cache.put("rbg:" + k, "1", RIDER_BG_S);
+    return json({ ok: true, push: true });
+  }
+  if (p.action === "lambat") {              // rider beritahu customer & owner: lambat sikit (jalan sesak / hujan)
+    const sb = String(p.s || "");
+    if (["sesak", "hujan", "lain", "batal"].indexOf(sb) < 0) return json({ ok: false, error: "Pilih sebab" });
+    const row = findRow_(sh, p.no);
+    if (!row) return json({ ok: false, error: "Order tak dijumpai" });
+    const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+    if (String(r[20] || "").toLowerCase() !== k || !r[21] || r[21] === "selesai" || r[7] === "Batal") return json({ ok: false, error: "Bukan order aktif anda" });
+    if (sb === "batal") cache.remove("lb:" + r[1]);
+    else cache.put("lb:" + r[1], JSON.stringify({ s: sb, t: Date.now() }), 10800);
+    return json({ ok: true, lambat: sb === "batal" ? null : lambat_(r[1]) });
+  }
   if (p.action === "loc") {                 // lokasi rider semasa menghantar (setiap beberapa saat)
     const lat = Number(p.lat), lng = Number(p.lng);
     if (!(isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return json({ ok: false, error: "Lokasi tidak sah" });
@@ -276,9 +432,10 @@ function rider_(p, who, props) {
     if (n > 0) sh.getRange(2, 1, n, HEADERS.length).getValues().forEach(function (r) {
       if (!isHantar_(r) || r[21] !== "selesai" || String(r[20] || "").toLowerCase() !== k) return;
       const tm = time_(r[22]);
-      if (tm >= from && tm < to) list.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], alamat: r[18], rating: r[25] || "", foto: String(r[24] || "") });
+      if (tm >= from && tm < to) list.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], alamat: r[18], rating: r[25] || "", foto: String(r[24] || ""), bayar: bayarRow_(props, r) });
     });
-    return json({ ok: true, trip: list.length, bayar: BAYAR_TRIP, pendapatan: list.length * BAYAR_TRIP, order: list.reverse() });
+    const jum = Math.round(list.reduce(function (a, o) { return a + o.bayar; }, 0) * 100) / 100;
+    return json({ ok: true, trip: list.length, bayar: bayarTrip_(props), pendapatan: jum, order: list.reverse() });
   }
   if (p.action === "img") {                 // gambar bukti order rider ini sahaja
     const id = String(p.id || ""), n = sh.getLastRow() - 1;
@@ -338,6 +495,8 @@ function rider_(p, who, props) {
       }
       sh.getRange(row, 21, 1, 3).setValues([[who.name, s, new Date()]]);
       if (s === "selesai") {
+        cache.remove("lb:" + r[1]);
+        sh.getRange(row, 27).setValue(bayarTrip_(props));      // kunci bayaran trip ini
         sh.getRange(row, 8).setValue("Diambil");
         if (r[14] && r[16] && posOn_(props)) { try { posUpdate_(String(r[14]), { status: "completed", completed_at: new Date().toISOString() }); } catch (err) {} }
       }
@@ -359,7 +518,7 @@ function rider_(p, who, props) {
       out.push({ no: r[1], masa: new Date(tm).toISOString(), nama: r[2], telefon: String(r[10] || "").replace(/^'/, ""), alamat: r[18],
                  lat: Number(lok[0]), lng: Number(lok[1]), items: items.filter(function (i) { return i.name !== NAMA_CAJ && !(Number(i.price) < 0); }),
                  jumlah: r[4], nota: r[5], status: r[7], posId: String(r[14] || ""), rider: String(r[20] || ""), rs: rs,
-                 mine: String(r[20] || "").toLowerCase() === k });
+                 mine: String(r[20] || "").toLowerCase() === k, lambat: rs && rs !== "selesai" ? lambat_(r[1]) : null });
     });
   }
   const ps = posStatusCache_(out.filter(function (o) { return o.posId && o.rs !== "selesai"; }).map(function (o) { return o.posId; }));
@@ -367,7 +526,9 @@ function rider_(p, who, props) {
     o.siap = o.status === "Siap" || o.status === "Diambil" || ps[o.posId] === "ready" || ps[o.posId] === "completed";
     o.dapur = ps[o.posId] || ""; delete o.posId;
   });
-  return json({ ok: true, user: who.name, profil: riderInfo_(props, who.name), orders: out.reverse() });
+  let vapid = ""; try { vapid = vapid_(props).pub; } catch (err) {}
+  return json({ ok: true, user: who.name, profil: riderInfo_(props, who.name), orders: out.reverse(), vapid: vapid, push: !!props.getProperty("rpush:" + k),
+                kedai: kedaiRider_(props) });
 }
 
 // ----- Sambungan ke GSB POS (Supabase): order online masuk Dapur "Online" -----
@@ -679,7 +840,7 @@ function doPost(e) {
     if (d0.action === "promo") {
       const props = PropertiesService.getScriptProperties();
       const sub = Number(d0.subtotal) || 0;
-      return json(kiraPromo_(props, d0.kod, sub, d0.cara === "hantar"));
+      return json(kiraPromo_(props, d0.kod, sub, d0.cara === "hantar", d0.telefon));
     }
     if (d0.app === "rider") {                 // app GSB Rider: hantar gambar (pick up / selesai / profil)
       const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin);
@@ -698,7 +859,7 @@ function doPost(e) {
     const menu = menuStok_(props);
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
                                            notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", bannerVer: props.getProperty("bannerVer") || "",
-                                           hantar: hantarAda_(props), caj: CAJ_HANTAR, adaPromo: promos_(props).some(function (x) { return x.on; }) });
+                                           hantar: hantarAda_(props), caj: caj_(props), adaPromo: promos_(props).some(function (x) { return x.on; }) });
     if (d.action === "banner") return bannerGet_(props);
     if (d.action === "setbanner") return bannerPost_(d, props);
 
@@ -762,7 +923,7 @@ function doPost(e) {
     if (!hasMain) return json({ ok: false, error: "Add-on mesti bersama set utama" });
 
     // Penghantaran: hanya dalam kawasan Kuala Terengganu, caj tetap ditambah pada jumlah
-    let cara = "", alamat = "", lok = "";
+    let cara = "", alamat = "", lok = "", cajOrder = 0;
     if (d.cara === "hantar" && !offline) {
       if (!hantarAda_(props)) return json({ ok: false, hantarOff: true, error: "Maaf, penghantaran tak tersedia sekarang. Sila pilih Ambil sendiri." });
       const lat = Number(d.lat), lng = Number(d.lng);
@@ -770,15 +931,15 @@ function doPost(e) {
       alamat = clean_(d.alamat, 300);
       if (alamat.length < 8) return json({ ok: false, error: "Sila isi alamat penuh" });
       cara = "Hantar"; lok = lat.toFixed(6) + "," + lng.toFixed(6);
-      total += CAJ_HANTAR;
-      lines.push("1 x " + NAMA_CAJ);
-      items.push({ name: NAMA_CAJ, qty: 1, price: CAJ_HANTAR, main: false });
+      cajOrder = caj_(props);
+      total += cajOrder;
+      if (cajOrder > 0) { lines.push("1 x " + NAMA_CAJ); items.push({ name: NAMA_CAJ, qty: 1, price: cajOrder, main: false }); }
     }
     // Kod promo (semak semula di server: kod mesti ON dan cukup minimum)
     let promoKod = "";
     if (d.promo && !offline) {
-      const sub = total - (cara ? CAJ_HANTAR : 0);
-      const pr = kiraPromo_(props, d.promo, sub, !!cara);
+      const sub = total - cajOrder;
+      const pr = kiraPromo_(props, d.promo, sub, !!cara, telefon);
       if (!pr.ok) return json({ ok: false, promoErr: true, error: pr.error });
       if (pr.diskaun > 0) {
         total = Math.round((total - pr.diskaun) * 100) / 100;
@@ -808,7 +969,7 @@ function doPost(e) {
       props.setProperty("promo", JSON.stringify(pl));
     }
     sh.appendRow([new Date(), no, nama, lines.join("\n"), total, nota, url, "Baru", fileId, JSON.stringify(items), "'" + telefon, "", "", "",
-                  "", "", "", cara, alamat, lok, "", "", "", "", "", ""]);
+                  "", "", "", cara, alamat, lok, "", "", "", "", "", "", ""]);
     // Salinan ke GSB POS (Menunggu bayaran). Jika gagal, order tetap berjaya; owner boleh cuba lagi dengan "Bayaran OK".
     if (!offline && posOn_(props)) {
       try { const row = sh.getLastRow(); posInsert_(props, sh, row, sh.getRange(row, 1, 1, HEADERS.length).getValues()[0]); }
@@ -949,6 +1110,14 @@ function doGet(e) {
     props.setProperty("promo", JSON.stringify(out));
     return json({ ok: true, promo: out });
   }
+  if (p.action === "setharga") {            // owner ubah caj hantar customer & bayaran rider setiap trip
+    if (!owner) return json({ ok: false, error: "Hanya owner" });
+    const c = Math.round(Number(p.caj) * 100) / 100, b = Math.round(Number(p.bayar) * 100) / 100;
+    if (!(p.caj !== "" && c >= 0 && c <= 50)) return json({ ok: false, error: "Caj hantar mesti RM0 hingga RM50" });
+    if (!(p.bayar !== "" && b >= 0 && b <= 50)) return json({ ok: false, error: "Bayaran rider mesti RM0 hingga RM50" });
+    props.setProperty("cajHantar", String(c)); props.setProperty("bayarTrip", String(b));
+    return json({ ok: true, caj: caj_(props), bayarTrip: bayarTrip_(props) });
+  }
   if (p.action === "sethantar") {
     if (!owner) return json({ ok: false, error: "Hanya owner" });
     props.setProperty("hantar", p.on === "1" ? "1" : "0");
@@ -1063,6 +1232,7 @@ function doGet(e) {
       if (!owner && !(offline && r[7] === "Baru" && (p.status === "Diambil" || p.status === "Batal")))
         return json({ ok: false, error: "Staf hanya boleh sahkan cop yang customer minta" });
       sh.getRange(row, 8).setValue(p.status);
+      if (p.status === "Siap" && isHantar_(r) && !r[16] && !r[21]) pushRider_(props, r[1]);
       if (offline && p.status === "Diambil" && r[7] !== "Diambil") sh.getRange(row, 12, 1, 2).setValues([[who.name, new Date()]]);
       // Selaraskan dengan GSB POS (jika order ini dah ada dalam POS)
       let posErr = "";
@@ -1093,6 +1263,7 @@ function doGet(e) {
       posUpdate_(id, { status: "new", payment_status: "paid", paid_at: new Date().toISOString() });
       const ok = who.name + " · " + Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "d/M h:mm a");
       sh.getRange(row, 17).setValue(ok);
+      if (isHantar_(r) && !r[21]) pushRider_(props, r[1]);       // bunyikan telefon rider: order Hantar baru
       return json({ ok: true, posNo: sh.getRange(row, 16).getValue(), posOk: ok });
     } catch (err) {
       return json({ ok: false, error: String(err.message || err) });
@@ -1155,7 +1326,7 @@ function doGet(e) {
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
   if (owner) { base.staff = names_(props); base.riders = riderList_(props); base.promo = promos_(props); }
-  base.hantar = hantarOn_(props); base.caj = CAJ_HANTAR; base.riderOnline = riderOnline_(props);
+  base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;
   base.pos = posOn_(props);
   const n = sh.getLastRow() - 1;
@@ -1183,7 +1354,8 @@ function doGet(e) {
              copN: copN[i], copEnd: copEnd[i], kira: kira[i], hangus: hangus[i],
              posId: String(r[14] || ""), posNo: String(r[15] || ""), posOk: String(r[16] || ""),
              cara: String(r[17] || ""), alamat: String(r[18] || ""), lok: String(r[19] || ""), rider: String(r[20] || ""), rs: String(r[21] || ""),
-             fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "" };
+             fotoPickup: String(r[23] || ""), fotoHantar: String(r[24] || ""), rating: r[25] || "",
+             lambat: isHantar_(r) && r[21] && r[21] !== "selesai" && r[7] !== "Batal" ? lambat_(r[1]) : null };
   };
 
   // Laporan jualan (owner sahaja): semua pesanan antara from..to (milisaat)
