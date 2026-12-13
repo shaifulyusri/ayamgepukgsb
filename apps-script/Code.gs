@@ -351,9 +351,11 @@ function bayaranRider_(props, d1, d2) {      // semua rekod bayaran antara tarik
 function tarikhMY_(ms) { return new Date(Number(ms) + 8 * 3600000).toISOString().slice(0, 10); }
 // Tempoh from..to (tengah malam telefon) -> tarikh pertama & terakhir (guna tengah hari supaya tak terlajak hari)
 function hariTempoh_(from, to) { return [tarikhMY_(Number(from) + 43200000), tarikhMY_(Math.max(Number(from) + 43200000, Number(to) - 43200000))]; }
-function pinDipakai_(props, pin) {
-  return pin === props.getProperty("ownerPin") || !!PINS[pin] || staff_(props).some(function (s) { return s.pin === pin; })
-      || riders_(props).some(function (r) { return r.pin === pin; });
+// PIN unik ikut app: staf dengan staf, rider dengan rider. PIN staf & rider boleh sama (app berlainan). PIN owner tetap unik.
+function pinDipakai_(props, pin, role) {
+  if (pin === props.getProperty("ownerPin")) return true;
+  if (role === "rider") return riders_(props).some(function (r) { return r.pin === pin; });
+  return !!PINS[pin] || staff_(props).some(function (s) { return s.pin === pin; });
 }
 // Status Dapur POS, disimpan 15 saat (customer & rider tanya selalu)
 function posStatusCache_(ids) {
@@ -1230,7 +1232,7 @@ function doPost(e) {
       return json(kiraPromo_(props, d0.kod, sub, d0.cara === "hantar", d0.telefon));
     }
     if (d0.app === "rider") {                 // app GSB Rider: hantar gambar (pick up / selesai / profil)
-      const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin, d0.dev);
+      const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin, d0.dev, "rider");
       if (a.err) return a.err;
       if (a.who.role !== "rider") return json({ ok: false, error: "Ini bukan PIN rider" });
       return rider_(d0, a.who, props);
@@ -1406,16 +1408,20 @@ function findRow_(sh, no) {
 
 /** App Rekod Pesanan (perlu PIN) */
 // Semak PIN: pulangkan { who } atau { err: json }
-function auth_(props, pin, dev) {
+function auth_(props, pin, dev, app) {
   const kunci = terkunci_(dev);
   if (kunci) return { err: json({ ok: false, error: kunci }) };
   pin = String(pin || "");
   // Login kali pertama: PIN pertama (6+ nombor) menjadi PIN Owner
-  if (!props.getProperty("ownerPin") && !Object.keys(PINS).length && /^\d{6,}$/.test(pin)) props.setProperty("ownerPin", pin);
-  const all = Object.assign({}, PINS);
-  staff_(props).forEach(function (s) { all[s.pin] = { name: s.name, role: "staff" }; });
-  riders_(props).forEach(function (r) { all[r.pin] = { name: r.name, role: "rider" }; });
-  if (props.getProperty("ownerPin")) all[props.getProperty("ownerPin")] = { name: "Owner", role: "owner" };
+  if (app !== "rider" && !props.getProperty("ownerPin") && !Object.keys(PINS).length && /^\d{6,}$/.test(pin)) props.setProperty("ownerPin", pin);
+  // App GSB Rider semak PIN rider sahaja; app Rekod Pesanan semak PIN owner & staf sahaja
+  const all = {};
+  if (app === "rider") riders_(props).forEach(function (r) { all[r.pin] = { name: r.name, role: "rider" }; });
+  else {
+    Object.assign(all, PINS);
+    staff_(props).forEach(function (s) { all[s.pin] = { name: s.name, role: "staff" }; });
+    if (props.getProperty("ownerPin")) all[props.getProperty("ownerPin")] = { name: "Owner", role: "owner" };
+  }
   if (!pin || !Object.prototype.hasOwnProperty.call(all, pin)) {
     salahPin_(dev);
     return { err: json({ ok: false, error: "PIN salah" }) };
@@ -1426,7 +1432,7 @@ function auth_(props, pin, dev) {
 function doGet(e) {
   const p = e.parameter || {};
   const props = PropertiesService.getScriptProperties();
-  const a = auth_(props, p.pin, p.dev);
+  const a = auth_(props, p.pin, p.dev, p.app);
   if (a.err) return a.err;
   const who = a.who, owner = who.role === "owner";
   // App GSB Rider hanya untuk PIN rider; PIN rider tak boleh buka app Rekod Pesanan
@@ -1452,7 +1458,7 @@ function doGet(e) {
     if (!name) return json({ ok: false, error: "Nama staf kosong" });
     if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
     const list = staff_(props);
-    if (pinDipakai_(props, np)) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
+    if (pinDipakai_(props, np, "staff")) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
     if (name.toLowerCase() === "owner" || list.some(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })) return json({ ok: false, error: "Nama ini sudah ada. Guna nama lain." });
     list.push({ name: name, pin: np });
     saveStaff_(props, list);
@@ -1472,7 +1478,7 @@ function doGet(e) {
     if (!name) return json({ ok: false, error: "Nama rider kosong" });
     if (!/^\d{6,}$/.test(np)) return json({ ok: false, error: "PIN mesti 6 nombor atau lebih" });
     const list = riders_(props);
-    if (pinDipakai_(props, np)) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
+    if (pinDipakai_(props, np, "rider")) return json({ ok: false, error: "PIN ini sudah digunakan. Pilih PIN lain." });
     if (list.some(function (r) { return r.name.toLowerCase() === name.toLowerCase(); })) return json({ ok: false, error: "Nama ini sudah ada. Guna nama lain." });
     list.push({ name: name, pin: np, motor: "", plat: "" });
     props.setProperty("riderList", JSON.stringify(list));

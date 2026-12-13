@@ -1532,6 +1532,7 @@ function renderStaf(){
       <input id="st-name" placeholder="Nama staf baru" maxlength="20" autocomplete="off">
       <input id="st-pin" placeholder="PIN staf (6 nombor atau lebih)" inputmode="numeric" maxlength="12" autocomplete="off">
       <button class="bigbtn" style="margin-top:8px" data-addstaff="1">➕ Tambah staf</button>
+      <button class="bigbtn" style="margin-top:8px;background:transparent;color:var(--gold);border:2px solid var(--gold)" data-staffshare="1">📤 Kongsi link app staf</button>
       <button class="bigbtn" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ownerpin="1">🔑 Tukar PIN owner</button>
     </div>` : ""}`;
 }
@@ -1541,6 +1542,11 @@ function clubClick(t){
   if(b.dataset.addcop){ addCop(); return true; }
   if(b.dataset.xahli){ exportAhli(); return true; }
   if(b.dataset.addstaff){ addStaff(); return true; }
+  if(b.dataset.staffshare){
+    const link = new URL("admin.html", location.href).href, txt = "📲 App Rekod Pesanan GSB untuk staf (Gerai Singgoh Betor)\n" + link + "\n\nBuka link, tekan ⋮ → Add to Home screen / Install app. Login guna PIN staf anda.";
+    if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+    return true;
+  }
   if(b.dataset.delstaff){ delStaff(b.dataset.delstaff); return true; }
   if(b.dataset.ownerpin){ ownerPin(); return true; }
   return false;
