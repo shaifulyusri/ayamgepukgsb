@@ -1445,6 +1445,7 @@ async function terimaCop(no, undo){
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     patchOrder(no, x => { x.kira = !undo; x.sah = undo ? "" : USER; x.sahAt = undo ? "" : new Date().toISOString(); });
     refreshViews(no); if(view === "club") renderClub();
+    if(!undo){ busy(""); if(confirm("✅ Cop diterima. Hantar WhatsApp kepada customer?")) notifyCustomer(no, "chop"); }
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
