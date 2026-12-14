@@ -9,6 +9,7 @@
 - Owner tambah cop terus (Club → Tambah cop terus).
 - Staf ada nama + PIN sendiri. Log Cop rekod siapa sahkan + masa. Owner dapat notif.
 - Butang "Hadiah dah diberi".
+- (14 Dis 2026) Ayat promo order online + link laman order di hujung mesej WhatsApp customer: cop disahkan / Tambah cop terus, Pesanan SIAP, WhatsApp ahli / Ingatkan cop.
 - Customer semak kad sendiri di laman order (no. telefon).
 - Menu: tambah / buang / tukar harga, butang Habis (owner & staf).
 - Cop luput: kad belum penuh hangus jika tiada pembelian 3 bulan. Senarai "Cop hampir luput" + WhatsApp ingatkan.
