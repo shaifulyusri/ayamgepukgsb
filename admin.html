@@ -1172,6 +1172,8 @@ function waNumber(tel){
   else if(!d.startsWith("60")) d = "60" + d;
   return /^60\d{8,11}$/.test(d) ? d : "";
 }
+// Ayat promo order online di hujung mesej cop & Pesanan SIAP
+const PROMO_ORDER = "\n\nTerima kasih kerana memilih Ayam Gepuk GSB! 🙏 Untuk pesanan seterusnya, sama ada ambil sendiri di gerai atau penghantaran, anda boleh terus order online melalui link ini:\nhttps://shaifulyusri.github.io/ayamgepukgsb/";
 function notifyCustomer(no, kind){
   const o = findOrder(no); if(!o) return;
   const n = waNumber(o.telefon);
@@ -1184,11 +1186,11 @@ function notifyCustomer(no, kind){
   const kad = !st ? "" : "\n\n" + [naik, status, percuma].filter(Boolean).join("\n");
   if(kind === "chop"){
     if(!st) return;
-    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.` + kad;
+    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.` + kad + PROMO_ORDER;
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
   }
   const msg = kind === "siap"
-    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\n${o.cara === "Hantar" ? "🛵 Rider kami akan hantar ke alamat anda. Semak status & lokasi rider di laman order (👑 GSB Club & semak order saya)." : "Sila ambil di Gerai Singgoh Betor."} Terima kasih! 🙏`
+    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\n${o.cara === "Hantar" ? "🛵 Rider kami akan hantar ke alamat anda. Semak status & lokasi rider di laman order (👑 GSB Club & semak order saya)." : "Sila ambil di Gerai Singgoh Betor."} Terima kasih! 🙏` + PROMO_ORDER
     : `Salam ${o.nama}, berkenaan pesanan ${o.no} anda di Gerai Singgoh Betor:`;
   window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, "_blank");
 }
