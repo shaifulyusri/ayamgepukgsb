@@ -74,6 +74,9 @@
   .tugas-bar small{display:block;font-weight:700;opacity:.9;font-size:.76rem}
   .tugas-bar button{flex:none;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-weight:900;font-size:.88rem;background:#fff;color:#c62828}
   .tugas-bar.on button{color:#1e8e3e}
+  .tugas-bar .lok{display:block;margin-top:3px;font-size:.76rem;font-weight:900;color:#ffe08a}
+  .tugas-bar .lok.ok{color:#c8f7d2}
+  .tugas-bar button.lokbtn{background:#f5b700;color:#3a2600}
   .bankbox{display:grid;gap:4px;background:#f0f6ff;border:2px solid #d4e3fb;border-radius:14px;padding:10px}
   .bankbox small{opacity:.75;font-weight:700}
   .paid{margin:0 12px 10px;padding:9px;border-radius:12px;font-weight:900;font-size:.92rem}
@@ -274,12 +277,32 @@ function skrinTepat(jenis, acc){
   w.querySelector("h3 button").onclick = () => w.remove();
   document.body.appendChild(w);
 }
+// Lokasi telefon sedia (GPS tepat & baru)? Bar merah peringatkan rider hidupkan lokasi DULU, baru boleh tekan Mula bertugas
+function lokasiOk(){ return !!(ME && Date.now() - ME.t < 60000 && ME.acc <= ACC_MAX); }
+let LOK_DULU = null, MENCARI = false;
 function renderTugas(){
   const el = $("#tugas"); el.hidden = false; el.className = "tugas-bar " + (TUGAS ? "on" : "off");
+  const ok = lokasiOk(); LOK_DULU = ok;
   el.innerHTML = TUGAS ? `<div>🟢 SEDANG BERTUGAS<small>Anda online · terima order & notifikasi</small></div><button type="button" id="tugasbtn">Tamat tugas</button>`
-                       : `<div>🔴 TIDAK BERTUGAS<small>Anda offline · tak terima order baru</small></div><button type="button" id="tugasbtn">▶ Mula bertugas</button>`;
-  $("#tugasbtn").onclick = tukarTugas;
+    : ok ? `<div>🔴 TIDAK BERTUGAS<small>Anda offline · tak terima order baru</small><span class="lok ok">✅ Lokasi ON · boleh Mula bertugas</span></div><button type="button" id="tugasbtn">▶ Mula bertugas</button>`
+    : `<div>🔴 TIDAK BERTUGAS<small>Anda offline · tak terima order baru</small><span class="lok">⚠️ Hidupkan Lokasi (GPS) telefon dulu</span></div><button type="button" id="tugasbtn" class="lokbtn">${MENCARI ? "📡 Mencari…" : "📍 Hidupkan lokasi"}</button>`;
+  $("#tugasbtn").onclick = TUGAS || ok ? tukarTugas : hidupkanLokasi;
 }
+// Butang "Hidupkan lokasi": minta lokasi semula (Chrome akan tanya untuk hidupkan lokasi telefon)
+async function hidupkanLokasi(){
+  if(MENCARI) return;
+  MENCARI = true; renderTugas();
+  const g = await lokasiSemasa();
+  MENCARI = false; renderTugas();
+  if(g.err || g.acc > ACC_MAX) skrinTepat(g.err || "anggaran", g.acc);
+}
+// Bila lokasi berubah ON/OFF, kemas kini bar merah sendiri (tak perlu tutup app)
+function semakBarLokasi(){ if(PIN && !TUGAS && !MENCARI && $("#tugas") && !$("#tugas").hidden && lokasiOk() !== LOK_DULU) renderTugas(); }
+setInterval(() => {
+  if(!PIN || TUGAS || MENCARI || document.hidden) return;
+  if(!lokasiOk() && (GPS_ERR || watchId == null)) ulangGps();   // cuba semula sendiri: bila rider hidupkan lokasi, bar terus jadi "Lokasi ON"
+  semakBarLokasi();
+}, 4000);
 async function tukarTugas(){
   const on = !TUGAS;
   if(!on && ORDERS.some(o => o.mine && o.rs !== "selesai") && !confirm("Anda masih ada order dalam tangan. Tamat tugas juga? (Order itu tetap milik anda, sila hantar sampai selesai.)")) return;
@@ -859,8 +882,8 @@ function mulaGps(){
     const first = !ME; ME = {lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 99999, t: Date.now()}; GPS_ERR = 0;
     $("#gps-st").textContent = "📡 GPS aktif" + (mine().length ? " · lokasi dihantar setiap 5 saat" : "");
     if(first) render();
-    kirimLokasi(false);
-  }, err => { GPS_ERR = err.code; if(err.code === 1){ try{ navigator.geolocation.clearWatch(watchId); }catch(e){} watchId = null; } $("#gps-st").textContent = err.code === 1 ? "⚠️ Sila benarkan Lokasi (Location) untuk app ini." : "⚠️ GPS belum dapat lokasi."; },
+    kirimLokasi(false); semakBarLokasi();
+  }, err => { GPS_ERR = err.code; setTimeout(semakBarLokasi, 0); if(err.code === 1){ try{ navigator.geolocation.clearWatch(watchId); }catch(e){} watchId = null; } $("#gps-st").textContent = err.code === 1 ? "⚠️ Sila benarkan Lokasi (Location) untuk app ini." : "⚠️ GPS belum dapat lokasi."; },
   {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
 }
 setInterval(() => kirimLokasi(false), 5000);

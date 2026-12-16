@@ -112,7 +112,8 @@
   dengan mesej "Akaun ini telah login di telefon lain". Notifikasi order hanya ke telefon terbaru.
 - Paparan header GSB RIDER disamakan dengan app Pesanan GSB, dan app ikut saiz tulisan telefon (LIVE 14 Dis 2026).
 - Paparan GSB RIDER muat skrin walaupun Chrome dalam mod "Desktop site" (sama macam Pesanan GSB) (BELUM LIVE).
-- Baiki Mula bertugas tersangkut "Lokasi tidak dibenarkan" selepas lokasi dihidupkan: app cuba semula GPS setiap kali tekan, dan beri langkah Tetapan tapak Chrome (BELUM LIVE).
+- Baiki Mula bertugas tersangkut "Lokasi tidak dibenarkan" selepas lokasi dihidupkan: app cuba semula GPS setiap kali tekan, dan beri langkah Tetapan tapak Chrome (LIVE 16 Dis 2026).
+- Peringatan hidupkan lokasi dulu (BELUM LIVE): bila lokasi OFF, bar merah tunjuk "Hidupkan Lokasi (GPS) telefon dulu" + butang kuning Hidupkan lokasi; bila lokasi ON, bar bertukar sendiri ke "Lokasi ON" dan baru butang Mula bertugas keluar.
 - Nama app "GSB RIDER" huruf besar semua: ikon, tajuk, dan semua teks di app rider, Pesanan dan laman order (LIVE 14 Dis 2026).
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
