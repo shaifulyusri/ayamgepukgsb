@@ -1172,6 +1172,8 @@ function waNumber(tel){
   else if(!d.startsWith("60")) d = "60" + d;
   return /^60\d{8,11}$/.test(d) ? d : "";
 }
+// Ayat promo order online di hujung mesej cop & Pesanan SIAP
+const PROMO_ORDER = "\n\nTerima kasih kerana memilih Ayam Gepuk GSB! 🙏 Untuk pesanan seterusnya, sama ada ambil sendiri di gerai atau penghantaran, anda boleh terus order online melalui link ini:\nhttps://shaifulyusri.github.io/ayamgepukgsb/";
 function notifyCustomer(no, kind){
   const o = findOrder(no); if(!o) return;
   const n = waNumber(o.telefon);
@@ -1184,11 +1186,11 @@ function notifyCustomer(no, kind){
   const kad = !st ? "" : "\n\n" + [naik, status, percuma].filter(Boolean).join("\n");
   if(kind === "chop"){
     if(!st) return;
-    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.` + kad;
+    const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.` + kad + PROMO_ORDER;
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
   }
   const msg = kind === "siap"
-    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\n${o.cara === "Hantar" ? "🛵 Rider kami akan hantar ke alamat anda. Semak status & lokasi rider di laman order (👑 GSB Club & semak order saya)." : "Sila ambil di Gerai Singgoh Betor."} Terima kasih! 🙏`
+    ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\n${o.cara === "Hantar" ? "🛵 Rider kami akan hantar ke alamat anda. Semak status & lokasi rider di laman order (👑 GSB Club & semak order saya)." : "Sila ambil di Gerai Singgoh Betor."} Terima kasih! 🙏` + PROMO_ORDER
     : `Salam ${o.nama}, berkenaan pesanan ${o.no} anda di Gerai Singgoh Betor:`;
   window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, "_blank");
 }
@@ -1443,6 +1445,7 @@ async function terimaCop(no, undo){
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     patchOrder(no, x => { x.kira = !undo; x.sah = undo ? "" : USER; x.sahAt = undo ? "" : new Date().toISOString(); });
     refreshViews(no); if(view === "club") renderClub();
+    if(!undo){ busy(""); if(confirm("✅ Cop diterima. Hantar WhatsApp kepada customer?")) notifyCustomer(no, "chop"); }
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
@@ -2112,7 +2115,7 @@ document.addEventListener("click", e => {
   const dp = t.closest("button[data-dapur]"); if(dp){ e.stopPropagation(); bayaranOk(dp.dataset.dapur); return; }
   const tr = t.closest("button[data-terima]"); if(tr){ e.stopPropagation(); terimaCop(tr.dataset.terima, tr.dataset.undo === "1"); return; }
   const hd = t.closest("button[data-hadiah]"); if(hd){ e.stopPropagation(); const mk = $("#dbox").dataset.member; giveGift(hd.dataset.hadiah, hd.dataset.undo === "1").then(() => { if(mk && !$("#detail").classList.contains("hidden")) openMember(mk); }); return; }
-  const wc = t.closest("button[data-wachat]"); if(wc){ const m = memberList().find(x => x.key === wc.dataset.wachat); const n = m && waNumber(m.telefon); if(n) window.open(`https://wa.me/${n}?text=${encodeURIComponent(`Salam ${m.nama} 👋\n\n👑 Kad GSB Club anda (${TIERS[m.tier].nama}): *${m.cur}/${CARD} cop*.` + (m.belum ? `\n🎁 Anda ada *${m.belum} set PERCUMA* belum ditebus. Pilih Set A, Set B atau Nasi Ayam Penyet!` : ` Lagi ${CARD - m.cur} set untuk 1 set PERCUMA!`) + (m.luputAt ? `\n⏰ Cop anda akan *luput pada ${fmtD(m.luputAt)}*. Datang beli sebelum tarikh tu untuk kekalkan cop! 🍗` : ""))}`, "_blank"); return; }
+  const wc = t.closest("button[data-wachat]"); if(wc){ const m = memberList().find(x => x.key === wc.dataset.wachat); const n = m && waNumber(m.telefon); if(n) window.open(`https://wa.me/${n}?text=${encodeURIComponent(`Salam ${m.nama} 👋\n\n👑 Kad GSB Club anda (${TIERS[m.tier].nama}): *${m.cur}/${CARD} cop*.` + (m.belum ? `\n🎁 Anda ada *${m.belum} set PERCUMA* belum ditebus. Pilih Set A, Set B atau Nasi Ayam Penyet!` : ` Lagi ${CARD - m.cur} set untuk 1 set PERCUMA!`) + (m.luputAt ? `\n⏰ Cop anda akan *luput pada ${fmtD(m.luputAt)}*. Datang beli sebelum tarikh tu untuk kekalkan cop! 🍗` : "") + PROMO_ORDER)}`, "_blank"); return; }
   const ac = t.closest("button[data-addcopfor]"); if(ac){ const m = memberList().find(x => x.key === ac.dataset.addcopfor); closeDetail(); addCop(m); return; }
   if(t.closest("#v-club") && clubClick(t)) return;
   if(t.closest("#v-rider") && riderClick(t)) return;
