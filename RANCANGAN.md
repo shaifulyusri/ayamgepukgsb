@@ -115,6 +115,7 @@
 - Baiki Mula bertugas tersangkut "Lokasi tidak dibenarkan" selepas lokasi dihidupkan: app cuba semula GPS setiap kali tekan, dan beri langkah Tetapan tapak Chrome (LIVE 16 Dis 2026).
 - Peringatan hidupkan lokasi dulu (LIVE 16 Dis 2026): bila lokasi OFF, bar merah tunjuk "Hidupkan Lokasi (GPS) telefon dulu" + butang kuning Hidupkan lokasi; bila lokasi ON, bar bertukar sendiri ke "Lokasi ON" dan baru butang Mula bertugas keluar.
 - Kotak "📍 Lokasi Kedai" di atas laman order (LIVE 17 Dis 2026): latar krim, GSB Hiliran (Kampung Tok Ku, lencana 🛵 Delivery), GSB Outdoor (Taman Sri Manir), GSB Pantai BB (Pantai Batu Buruk). Setiap satu butang Maps + Waze (pin tetap dalam index.html). Tak berkaitan dengan proses order / pick-up.
+- Banner kedua tulisan sahaja di bawah banner asal (LIVE 17 Dis 2026): "NASI AYAM GEPUK · PALING SEDAP & BERBALOI!", "Rangup, empuk, sambal pedas padu", dan "Penghantaran RM5 sahaja ke seluruh Kuala Terengganu" (RM ikut caj owner, sorok bila penghantaran OFF). Owner tak mahu ayat "portion banyak".
 - Nama app "GSB RIDER" huruf besar semua: ikon, tajuk, dan semua teks di app rider, Pesanan dan laman order (LIVE 14 Dis 2026).
 - Hantar disorok sementara bila semua rider online penuh (LIVE 14 Dis 2026): slot kosong (5 setiap rider online, tolak order dalam tangan)
   mesti lebih daripada order Hantar yang masih menunggu rider (12 jam terakhir). Keluar semula sendiri bila ada ruang.
