@@ -191,6 +191,14 @@
   .bintang button{font-size:2rem;background:none;border:0;cursor:pointer;filter:grayscale(1);opacity:.6}
   .bintang button.on{filter:none;opacity:1}
   .ks-ord .jbtn{display:block;margin-top:6px;border:0;border-radius:8px;padding:7px 10px;background:var(--gold);color:var(--red-deep);font:inherit;font-weight:900;font-size:.82rem;cursor:pointer}
+  .lokasi{margin:12px 0;background:var(--red-dark);border:2px solid var(--gold);border-radius:16px;padding:12px 14px}
+  .lokasi .lk-t{font-weight:900;color:var(--gold);letter-spacing:1px;text-transform:uppercase;font-size:.95rem}
+  .lokasi .lk-k+.lk-k{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(233,178,26,.5)}
+  .lokasi .lk-a{margin-top:6px;font-size:.92rem;line-height:1.35}
+  .lokasi .lk-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .lokasi .lk-b a{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:12px;font-weight:900;text-decoration:none;font-size:1rem}
+  .lokasi .lk-g{background:var(--gold);color:var(--red-deep)}
+  .lokasi .lk-w{background:#33ccff;color:#06283d}
 </style>
 <link rel="stylesheet" href="kad.css">
 </head>
@@ -205,6 +213,18 @@
       <p>Ayam goreng rangup, empuk, digepuk bersama sambal pedas</p>
     </div>
   </header>
+  <!-- Lokasi kedai: hanya butang buka Maps / Waze, tak berkaitan dengan proses order -->
+  <div class="lokasi" id="lokasi">
+    <div class="lk-t">📍 Lokasi Kedai</div>
+    <div class="lk-k">
+      <div class="lk-a"><b>GSB Hiliran</b><br>Kampung Tok Ku, Kuala Terengganu</div>
+      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/vAqMmYjUvGGMjwoM6" target="_blank" rel="noopener">🗺️ Google Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.310564,103.126162&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div>
+    </div>
+    <div class="lk-k">
+      <div class="lk-a"><b>GSB Outdoor</b><br>170, Jalan Taman Sri Manir, Kampung Paya Datu, Kuala Terengganu</div>
+      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/h6hXGFFpo5yhK4pW6" target="_blank" rel="noopener">🗺️ Google Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.333156,103.079080&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div>
+    </div>
+  </div>
   <div class="notis hidden" id="notis" role="status"></div>
   <div class="closed" id="closed" hidden>🔴 Kedai TUTUP sekarang.<br><small style="font-weight:600">Order tak boleh dibuat. Sila cuba lagi nanti.</small></div>
 
