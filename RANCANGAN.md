@@ -161,3 +161,7 @@
 
 - Link khas TikTok (LIVE 18 Dis 2026, v18.12k): /tiktok/ → ?tiktok=1. Lokasi 3 kedai, banner, GSB Club & semak order kekal; menu hingga pembayaran disorok, diganti kotak "Order Walk-in / Hantar GSB RIDER" + butang WhatsApp kedai (mesej "saya nak order (dari TikTok)"). Owner balas dengan link order biasa. App Pesanan GSB → Tetapan: kad "🎵 Link TikTok" + Kongsi. Link order biasa tak berubah.- Link TikTok v18.12l (LIVE 18 Dis 2026): butang lokasi 3 cawangan jadi satu butang hijau WhatsApp "Maps" (mesej "Salam GSB, saya nak Maps location <cawangan> (dari TikTok)"); GSB Club terbuka dulu (boleh ditutup). Laman biasa kekal Maps + Waze.
 - Ujian 18 Dis 2026: dari bio TikTok (domain github.io), 12 cara buka WhatsApp (wa.me, api.whatsapp, whatsapp://, intent WhatsApp/Business/Chrome, googlechrome://, JS) SEMUA disekat TikTok. Sociabuzz dari bio GSB pula terus buka Chrome (TikTok bezakan ikut domain).
+- Tolak cop order online (18 Dis 2026; admin.html + Apps Script action "tolakcop"): dalam Club → ⏳ Perlu tindakan, order online ada 👑 Terima
+  dan ✖ Tolak (kad pesanan: "✖ Tolak cop"). Tolak = cop sahaja tak masuk kad; order, status, bayaran & Dapur POS TAK berubah.
+  Disimpan dalam lajur "Cop Disahkan Oleh" sebagai "✖ Ditolak · nama". Kad "✖ Cop ditolak" (30 hari) dengan ↩ Terima untuk tukar keputusan;
+  butiran order: "↺ Batal tolak cop" (kembali ke Perlu tindakan). Owner & staf khas. Butang keluar bila Apps Script hantar tolakCop: true.

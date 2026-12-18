@@ -1110,7 +1110,8 @@ function statusButtons(o, detail){
   const gift = st && st.full && !o.hadiah ? `<button class="gift" data-hadiah="${n}">🎁 Hadiah dah diberi</button>` : "";
   const undoGift = isOwner() && detail && o.hadiah ? `<button class="undo" data-hadiah="${n}" data-undo="1">↺ Batal tanda hadiah</button>` : "";
   const tolak = TOLAKCOP && copReq(o) && !isOffline(o) ? `<button class="tolakc" data-tolakcop="${n}">✖ Tolak cop</button>` : "";
-  if(!isOwner()) return gift + (COPPLUS && V2 && copReq(o) && !isOffline(o) ? `<button class="cop" data-terima="${n}">👑 Terima cop (+${copsOf(o)})</button>` + tolak : "");
+  const tukar = TOLAKCOP && V2 && copTolak(o) && !isOffline(o) && o.status !== "Batal" ? `<button class="cop" data-terima="${n}">↩ Tukar keputusan: Terima cop (+${copsOf(o)})</button>` : "";
+  if(!isOwner()) return gift + (COPPLUS ? tukar : "") + (COPPLUS && V2 && copReq(o) && !isOffline(o) ? `<button class="cop" data-terima="${n}">👑 Terima cop (+${copsOf(o)})</button>` + tolak : "");
   if(isManual(o)) return gift + undoGift;
   const terima = copReq(o) && !isOffline(o) ? `<button class="cop" data-terima="${n}">👑 Terima cop (+${copsOf(o)})</button>` : "";
   const undoCop = detail && V2 && !isOffline(o) && o.sah && o.status !== "Batal" ? `<button class="undo" data-terima="${n}" data-undo="1">${copTolak(o) ? "↺ Batal tolak cop" : "↺ Batal cop"}</button>` : "";
@@ -1120,7 +1121,7 @@ function statusButtons(o, detail){
              : o.status === "Siap" ? `<button class="diambil" data-no="${n}" data-s="Diambil">✔ Dah diambil</button>`
              : `<button class="baru" data-no="${n}" data-s="Baru">↺ Tanda baru</button>`;
   const batal = (o.status === "Baru" || o.status === "Siap") ? `<button class="batal" data-no="${n}" data-s="Batal">Batal</button>` : "";
-  return dapur + terima + tolak + next + batal + gift + undoCop + undoGift;
+  return dapur + terima + tolak + tukar + next + batal + gift + undoCop + undoGift;
 }
 
 // Gambar bukti diambil melalui app (perlu PIN) kerana fail Drive adalah peribadi
@@ -1536,6 +1537,11 @@ function renderClub(){
         ${isOffline(o) ? `<button data-no="${esc(o.no)}" data-s="Diambil" data-chop="1">✔ Sahkan</button>` : `<div class="btn2"><button data-terima="${esc(o.no)}">👑 Terima</button>${TOLAKCOP ? `<button class="del" data-tolakcop="${esc(o.no)}">✖ Tolak</button>` : ""}</div>`}</div>`).join("")
         : `<p style="opacity:.8">Tiada permintaan cop.</p>`}
     </div>
+    ${(() => { const tol = all.filter(o => copTolak(o) && !isOffline(o) && o.status !== "Batal" && Date.now() - new Date(o.sahAt || o.masa).getTime() < 30*86400000);
+      return tol.length ? `<div class="card"><h3>✖ Cop ditolak (${tol.length})</h3><p style="font-size:.85rem;opacity:.85;margin-bottom:4px">30 hari terakhir. Tersalah tolak? Tekan ↩ Terima untuk tukar keputusan.</p>
+        ${tol.map(o => `<div class="row" data-open="${esc(o.no)}"><div class="w"><b>${esc(o.nama)}</b> <small>· ${esc(o.telefon)}</small><br>
+        <small>🛒 Order online · ${copsOf(o)} cop · ditolak oleh ${esc(o.sah.replace(/^✖\s*Ditolak\s*·\s*/, ""))}${o.sahAt ? " · " + esc(fmt(o.sahAt)) : ""}</small></div>
+        <button data-terima="${esc(o.no)}">↩ Terima</button></div>`).join("")}</div>` : ""; })()}
     ${(() => { const soon = memberList().filter(m => m.hariLagi !== null && m.hariLagi <= 14).sort((a, b) => a.hariLagi - b.hariLagi);
       return soon.length ? `<div class="card"><h3>⏰ Cop hampir luput (${soon.length})</h3><p style="font-size:.85rem;opacity:.85;margin-bottom:4px">Ingatkan customer melalui WhatsApp supaya datang beli.</p>
         ${soon.map(m => `<div class="row"><div class="w"><b>${esc(m.nama)}</b> <small>· ${m.cur}/${CARD} cop</small><br><small>Luput ${fmtD(m.luputAt)} · ${m.hariLagi} hari lagi</small></div><button data-wachat="${esc(m.key)}">💬 Ingatkan</button></div>`).join("")}</div>` : ""; })()}
