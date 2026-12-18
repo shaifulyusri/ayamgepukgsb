@@ -7,7 +7,7 @@
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12q";
+(function(){ var V = "18.12r";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -170,7 +170,10 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
   html.tt #order-penuh, html.tt .bar, html.tt #dlm-app{display:none!important}
   html:not(.tt) #tt-order{display:none}
-  .lokasi .lk-peta{height:340px;margin:6px 0 4px;border-radius:10px;overflow:hidden;border:2px solid var(--gold)}
+  .peta-penuh{position:fixed;inset:0;z-index:70;background:#6e1411;display:flex;flex-direction:column}
+  .peta-penuh .pp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;color:#fff;font-size:1.05rem}
+  .peta-penuh .pp-h button{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:900;font-size:1rem;background:#ffd54a;color:#3a2400}
+  .peta-penuh .pp-m{flex:1}
   .salin-wa{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
   .salin-wa .sw{width:100%;max-width:520px;background:#fff8e1;color:#3a2400;border-radius:18px 18px 0 0;padding:18px 16px 22px;box-sizing:border-box}
   .salin-wa h3{margin:0 0 4px;color:#7a1010;font-size:1.1rem}
@@ -408,7 +411,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12q</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12r</small>
   </footer>
 </div>
 
@@ -627,11 +630,12 @@ if(document.documentElement.classList.contains("tt")){
     const m = (x.parentElement.querySelector(".lk-w").href.match(/ll=([\d.]+),([\d.]+)/) || []), lat = +m[1], lng = +m[2];
     x.addEventListener("click", async e => {
       e.preventDefault();
-      const k = x.closest(".lk-k"); let d = k.nextElementSibling;
-      if(d && d.classList.contains("lk-peta")){ d.remove(); x.innerHTML = "📍 Peta"; return; }
-      d = document.createElement("div"); d.className = "lk-peta"; k.after(d); x.innerHTML = "✕ Tutup";
+      const w = document.createElement("div"); w.className = "peta-penuh"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
+      w.innerHTML = `<div class="pp-h"><b>📍 ${gsbEsc(x.dataset.cawangan)}</b><button type="button">✕ Tutup</button></div><div class="pp-m"></div>`;
+      w.querySelector("button").onclick = () => w.remove();
+      document.body.appendChild(w);
       await loadLeaflet();
-      const pt = gsbPeta(d, lat, lng, 16);
+      const pt = gsbPeta(w.querySelector(".pp-m"), lat, lng, 17);
       L.marker([lat, lng], {icon: gsbPin('<img src="img/logo-clear.png" alt="" style="width:26px;height:26px;object-fit:contain;display:block">')}).addTo(pt).bindTooltip(x.dataset.cawangan, {permanent: true, direction: "top", offset: [0, -36]});
       setTimeout(() => pt.invalidateSize(), 50);
     });
