@@ -588,7 +588,7 @@ $("#send").addEventListener("click", async () => {
       const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(receipt); });
       const items = all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}));
       const res = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"},
-        body: JSON.stringify({nama, telefon, nota, items, image, ...(PROMO && promoDiskaun() ? {promo: PROMO.kod} : {}), ...(isHantar() ? {cara: "hantar", lat: PIN_HANTAR.lat, lng: PIN_HANTAR.lng, acc: GPS_FIX ? Math.round(GPS_FIX.acc) : (PIN_MANUAL ? ACC_MAX : 0), manual: PIN_MANUAL ? 1 : 0, alamat: (PIN_MANUAL ? "📌 Pin dipilih sendiri (bukan GPS). " : "") + $("#alamat").value.trim() + (LINK_MAPS ? " | Link Maps: " + LINK_MAPS : "")} : {})})});
+        body: JSON.stringify({nama, telefon, nota, items, image, ...(PROMO && promoDiskaun() ? {promo: PROMO.kod} : {}), ...(isHantar() ? {cara: "hantar", lat: PIN_HANTAR.lat, lng: PIN_HANTAR.lng, acc: GPS_FIX ? Math.round(GPS_FIX.acc) : (PIN_MANUAL ? ACC_MAX : 0), manual: PIN_MANUAL ? 1 : 0, alamat: (PIN_MANUAL ? (LOK_ANGGARAN ? "📌 Lokasi anggaran ±" + LOK_ANGGARAN + " m, pin dilaras customer. " : "📌 Pin dipilih sendiri (bukan GPS). ") : "") + $("#alamat").value.trim() + (LINK_MAPS ? " | Link Maps: " + LINK_MAPS : "")} : {})})});
       const out = await res.json();
       if(out.closed){ shopClosed(); return; }
       if(out.luar){ toast("Maaf, luar kawasan penghantaran"); $("#hantar-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
@@ -817,7 +817,7 @@ let CAJ = 5, HANTAR_ON = false, PIN_HANTAR = null, PETA = null, PIN_M = null;
 // GSB RIDER hanya terima LOKASI TEPAT dari GPS telefon (bukan lokasi anggaran). Pin boleh dilaras sedikit sahaja.
 const ACC_MAX = 150, LARAS_MAX = 150;   // meter
 let GPS_FIX = null;                      // {lat, lng, acc} dari telefon
-let PIN_MANUAL = false, LINK_MAPS = "";   // lokasi dipilih sendiri bila GPS gagal
+let PIN_MANUAL = false, LINK_MAPS = "", LOK_ANGGARAN = 0;   // lokasi dipilih sendiri bila GPS gagal
 function jarakM(a, b){ const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r;
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function tepatBox(jenis, acc){
@@ -894,7 +894,7 @@ $("#gps").addEventListener("click", () => {
     b.disabled = false; b.textContent = "📍 Cari semula lokasi saya";
     const acc = p.coords.accuracy || 99999;
     if(acc > ACC_MAX){   // lokasi anggaran: tak diterima untuk GSB RIDER
-      tepatBox("anggaran", acc); $("#link-box").classList.remove("hidden"); pinSendiri(p.coords.latitude, p.coords.longitude, acc > 2000 ? 14 : 16); toast("Lokasi tak tepat. Seret pin 🏠 ke rumah anda."); return;
+      tepatBox(null); pinSendiri(p.coords.latitude, p.coords.longitude, acc > 2000 ? 14 : 16); LOK_ANGGARAN = Math.round(acc); return;
     }
     tepatBox(null); PIN_MANUAL = false; GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc};
     letakPin(GPS_FIX.lat, GPS_FIX.lng);
@@ -907,7 +907,7 @@ $("#gps").addEventListener("click", () => {
 
 // Pilih lokasi sendiri (bila GPS gagal / ditolak)
 function pinSendiri(lat, lng, zoom){
-  PIN_MANUAL = true; GPS_FIX = null;
+  PIN_MANUAL = true; GPS_FIX = null; LOK_ANGGARAN = 0;
   letakPin(lat, lng).then(() => { PETA.setView([lat, lng], zoom || 17); });
 }
 function koordinatLink(t){
