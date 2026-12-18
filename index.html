@@ -282,8 +282,8 @@
         <div id="peta-hantar" class="hidden" aria-label="Peta lokasi penghantaran"></div>
         <span class="pin-msg" id="pin-msg">Tekan butang di atas. GSB RIDER perlukan <b>lokasi tepat</b> telefon anda.</span>
         <div class="tepat-box hidden" id="tepat-box"></div>
-        <div class="manual-box hidden" id="manual-box">
-          <b>Lokasi masih tak dapat?</b> Pilih sendiri:
+        <div class="manual-box" id="manual-box">
+          <b>Lokasi tak dapat / tak tepat?</b> Pilih sendiri:
           <button type="button" class="gps" id="pin-manual" style="margin-top:8px">📌 Pilih lokasi rumah atas peta</button>
           <label for="link-maps" style="margin-top:10px">Atau tampal link Google Maps rumah anda</label>
           <input id="link-maps" inputmode="url" placeholder="Tampal link Google Maps di sini">
@@ -897,9 +897,9 @@ $("#gps").addEventListener("click", () => {
     b.disabled = false; b.textContent = "📍 Guna lokasi saya (cari semula)";
     const acc = p.coords.accuracy || 99999;
     if(acc > ACC_MAX){   // lokasi anggaran: tak diterima untuk GSB RIDER
-      GPS_FIX = null; PIN_HANTAR = null; $("#peta-hantar").classList.add("hidden"); pinMsg(); tepatBox("anggaran", acc); return;
+      tepatBox("anggaran", acc); pinSendiri(p.coords.latitude, p.coords.longitude, acc > 2000 ? 14 : 16); toast("Lokasi tak tepat. Seret pin 🏠 ke rumah anda."); return;
     }
-    tepatBox(null); $("#manual-box").classList.add("hidden"); PIN_MANUAL = false; GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc};
+    tepatBox(null); PIN_MANUAL = false; GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc};
     letakPin(GPS_FIX.lat, GPS_FIX.lng);
   }, err => {
     b.disabled = false; b.textContent = "📍 Guna lokasi saya";
