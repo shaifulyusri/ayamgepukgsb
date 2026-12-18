@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
+(function(){ var V = "18.12i";
+  try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
+    if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
+    sessionStorage.setItem("gsb_v", j.v);
+    var u = new URL(location.href); u.searchParams.set("v", j.v); location.replace(u.toString());
+  }).catch(function(){}); }catch(e){} })();
+</script>
 <title>Ayam Gepuk GSB — Gerai Singgoh Betor | Order Online</title>
 <meta name="description" content="Ayam goreng rangup, empuk, digepuk bersama sambal pedas. Order terus melalui WhatsApp.">
 <meta name="theme-color" content="#6e1411">
@@ -369,7 +378,7 @@
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12h</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12i</small>
   </footer>
 </div>
 
