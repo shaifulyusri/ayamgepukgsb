@@ -881,7 +881,7 @@ function pinMsg(){
   if(!PIN_HANTAR){ m.className = "pin-msg"; return; }
   const ok = gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng);
   m.className = "pin-msg " + (ok ? "ok" : "luar");
-  m.innerHTML = ok ? (PIN_MANUAL ? "✅ Pin dalam kawasan penghantaran. <b>Tekan atau seret pin 🏠 tepat ke rumah anda</b>, dan isi alamat penuh." : "✅ Lokasi tepat, dalam kawasan penghantaran. Boleh laras pin 🏠 sedikit jika perlu.") : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar dalam kawasan Kuala Terengganu sahaja. Sila pilih Ambil sendiri.</small>";
+  m.innerHTML = ok ? (PIN_MANUAL && !LOK_ANGGARAN ? "✅ Pin dalam kawasan penghantaran. <b>Tekan atau seret pin 🏠 ke rumah anda</b>, dan isi alamat penuh." : "✅ Lokasi semasa anda dah ditanda, dalam kawasan penghantaran. Tak perlu seret pin, kecuali kalau tak betul.") : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar dalam kawasan Kuala Terengganu sahaja. Sila pilih Ambil sendiri.</small>";
   if(ok) buangTanda($("#peta-hantar"));
 }
 async function letakPin(lat, lng){
