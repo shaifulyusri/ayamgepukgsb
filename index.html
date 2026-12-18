@@ -888,21 +888,27 @@ async function letakPin(lat, lng){
 }
 $("#gps").addEventListener("click", () => {
   buangTanda($("#gps"));
-  if(!navigator.geolocation){ tepatBox("gagal"); return; }
-  const b = $("#gps"); b.disabled = true; b.textContent = "📡 Mencari lokasi…";
-  navigator.geolocation.getCurrentPosition(p => {
+  const b = $("#gps");
+  const dapat = p => {
     b.disabled = false; b.textContent = "📍 Cari semula lokasi saya";
     const acc = p.coords.accuracy || 99999;
-    if(acc > ACC_MAX){   // lokasi anggaran: tak diterima untuk GSB RIDER
+    if(acc > ACC_MAX){   // lokasi anggaran: terima, pin di lokasi semasa, customer boleh laras
       tepatBox(null); pinSendiri(p.coords.latitude, p.coords.longitude, acc > 2000 ? 14 : 16); LOK_ANGGARAN = Math.round(acc); return;
     }
-    tepatBox(null); PIN_MANUAL = false; GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc};
+    tepatBox(null); PIN_MANUAL = false; LOK_ANGGARAN = 0; GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc};
     letakPin(GPS_FIX.lat, GPS_FIX.lng);
-  }, err => {
+  };
+  const gagal = err => {
     b.disabled = false; b.textContent = "📍 Cari semula lokasi saya";
-    tepatBox(err.code === 1 ? "tolak" : "gagal"); $("#link-box").classList.remove("hidden");
+    tepatBox(err && err.code === 1 ? "tolak" : "gagal"); $("#link-box").classList.remove("hidden");
     pinSendiri(PIN_HANTAR ? PIN_HANTAR.lat : 5.3302, PIN_HANTAR ? PIN_HANTAR.lng : 103.1408, PIN_HANTAR ? 17 : 14);
-  }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
+  };
+  if(!navigator.geolocation){ gagal(null); return; }
+  b.disabled = true; b.textContent = "📡 Mencari lokasi…";
+  // Cuba GPS tepat dulu; kalau gagal, cuba lokasi biasa (rangkaian / anggaran) sebelum buka peta kosong
+  navigator.geolocation.getCurrentPosition(dapat, () =>
+    navigator.geolocation.getCurrentPosition(dapat, gagal, {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000}),
+  {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
 });
 
 // Pilih lokasi sendiri (bila GPS gagal / ditolak)
