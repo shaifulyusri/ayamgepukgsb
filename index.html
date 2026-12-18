@@ -7,7 +7,7 @@
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12k";
+(function(){ var V = "18.12l";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -235,6 +235,9 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   .lokasi .lk-b a{display:flex;align-items:center;justify-content:center;padding:6px 9px;border-radius:9px;font-weight:900;text-decoration:none;font-size:.78rem}
   .lokasi .lk-g{background:var(--gold);color:var(--red-deep);box-shadow:inset 0 0 0 1.5px rgba(110,20,17,.25)}
   .lokasi .lk-w{background:#33ccff;color:#06283d}
+  .lokasi .lk-b a.lk-wa{display:none;gap:5px;background:#1e8e3e;color:#fff;padding:7px 12px;font-size:.82rem}
+  html.tt .lokasi .lk-g, html.tt .lokasi .lk-w{display:none}
+  html.tt .lokasi .lk-b a.lk-wa{display:flex}
   .lokasi .lk-d{display:inline-block;margin-top:2px;padding:0 7px;border-radius:999px;background:var(--red);color:var(--gold);font-size:.64rem;font-weight:900;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="kad.css">
@@ -259,15 +262,15 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
     <div class="lk-t">📍 Lokasi Kedai</div>
     <div class="lk-k">
       <div class="lk-a"><b>GSB Hiliran</b><br>Kampung Tok Ku<br><span class="lk-d">🛵 Delivery</span></div>
-      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/vAqMmYjUvGGMjwoM6" target="_blank" rel="noopener">🗺️ Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.310564,103.126162&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div>
+      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/vAqMmYjUvGGMjwoM6" target="_blank" rel="noopener">🗺️ Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.310564,103.126162&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="lk-wa" data-cawangan="GSB Hiliran" href="https://wa.me/601135199411?text=Salam%20GSB%2C%20saya%20nak%20Maps%20location%20GSB%20Hiliran%20%28dari%20TikTok%29" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>Maps</a></div>
     </div>
     <div class="lk-k">
       <div class="lk-a"><b>GSB Outdoor</b><br>Taman Sri Manir</div>
-      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/h6hXGFFpo5yhK4pW6" target="_blank" rel="noopener">🗺️ Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.333156,103.079080&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div>
+      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/h6hXGFFpo5yhK4pW6" target="_blank" rel="noopener">🗺️ Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.333156,103.079080&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="lk-wa" data-cawangan="GSB Outdoor" href="https://wa.me/601135199411?text=Salam%20GSB%2C%20saya%20nak%20Maps%20location%20GSB%20Outdoor%20%28dari%20TikTok%29" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>Maps</a></div>
     </div>
     <div class="lk-k">
       <div class="lk-a"><b>GSB Pantai BB</b><br>Pantai Batu Buruk</div>
-      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/28QMNCuNjwodhKc19" target="_blank" rel="noopener">🗺️ Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.328761,103.151680&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div>
+      <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/28QMNCuNjwodhKc19" target="_blank" rel="noopener">🗺️ Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.328761,103.151680&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="lk-wa" data-cawangan="GSB Pantai BB" href="https://wa.me/601135199411?text=Salam%20GSB%2C%20saya%20nak%20Maps%20location%20GSB%20Pantai%20BB%20%28dari%20TikTok%29" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>Maps</a></div>
     </div>
   </div>
   <div class="notis hidden" id="notis" role="status"></div>
@@ -394,7 +397,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12k</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12l</small>
   </footer>
 </div>
 
@@ -422,6 +425,7 @@ function setWa(w){
   const f = document.getElementById("wa-foot"), a = document.getElementById("wa-first");
   if(f){ f.href = "https://wa.me/" + w; f.textContent = "WhatsApp " + tayang; }
   if(a) a.href = "https://wa.me/" + w + "?text=Salam%2C%20saya%20nak%20order";
+  document.querySelectorAll(".lk-wa").forEach(x => x.href = "https://wa.me/" + w + "?text=" + encodeURIComponent("Salam GSB, saya nak Maps location " + x.dataset.cawangan + " (dari TikTok)"));
   const t = document.getElementById("tt-wa"); if(t) t.href = "https://wa.me/" + w + "?text=Salam%20GSB%2C%20saya%20nak%20order%20(dari%20TikTok)";
 }
 const MENU = {
@@ -582,6 +586,8 @@ $("#ke-club").addEventListener("click", () => {
   const c = $("#club"), buka = c.hidden;
   c.hidden = !buka; $("#ke-club").setAttribute("aria-expanded", String(buka)); $("#ke-club").classList.toggle("on", buka);
 });
+// Link TikTok: GSB Club terbuka dulu (masih boleh ditutup)
+if(document.documentElement.classList.contains("tt")) $("#ke-club").click();
 $("#send").addEventListener("click", async () => {
   const kosong = semakKosong();
   if(kosong.length){
