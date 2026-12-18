@@ -158,3 +158,5 @@
 - Gambar menu: setiap set ada gambar kecil (segi empat, saiz sama) di sebelah nama dalam laman order.
   Owner letak gambar dari app (Menu, satu ruang gambar setiap menu), terus masuk laman order.
   Owner risau laman order jadi sesak. Langkah seterusnya: buat GAMBAR CONTOH dulu, belum ubah apa-apa.
+
+- Link khas TikTok (LIVE 18 Dis 2026, v18.12k): /tiktok/ → ?tiktok=1. Lokasi 3 kedai, banner, GSB Club & semak order kekal; menu hingga pembayaran disorok, diganti kotak "Order Walk-in / Hantar GSB RIDER" + butang WhatsApp kedai (mesej "saya nak order (dari TikTok)"). Owner balas dengan link order biasa. App Pesanan GSB → Tetapan: kad "🎵 Link TikTok" + Kongsi. Link order biasa tak berubah.
