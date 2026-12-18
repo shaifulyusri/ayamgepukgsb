@@ -233,7 +233,7 @@
     </div>
   </header>
   <div class="dlm-app hidden" id="dlm-app">
-    <b>⚠️ Anda buka dalam browser TikTok / WhatsApp / Facebook.</b> Lokasi dan butang Maps/Waze mungkin tak berfungsi di sini.
+    <b>⚠️ Anda buka dalam browser TikTok / Facebook.</b> Lokasi dan Maps/Waze mungkin tak berfungsi di sini.<br><b>Cara paling mudah:</b> tekan <b>⋯</b> di atas kanan → <b>Buka dalam browser</b>.
     <div class="da-b"><a id="da-buka" href="#">🌐 Buka dalam Chrome</a><button type="button" id="da-salin">📋 Salin link</button></div>
   </div>
   <!-- Lokasi kedai: hanya butang buka Maps / Waze, tak berkaitan dengan proses order -->
@@ -368,7 +368,7 @@
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12d</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12e</small>
   </footer>
 </div>
 
@@ -952,10 +952,12 @@ $("#gps").addEventListener("click", () => {
   const a = $("#da-buka");
   if(android) a.href = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
   else { a.textContent = "🌐 Buka dalam Safari"; a.href = "x-safari-" + url; }
-  $("#da-salin").addEventListener("click", async () => {
+  const salin = async () => {
     try{ await navigator.clipboard.writeText(url); }catch(e){ const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
-    toast("Link disalin. Buka Chrome / Safari dan tampal di bar alamat.");
-  });
+  };
+  $("#da-salin").addEventListener("click", async () => { await salin(); toast("Link disalin. Buka Chrome / Safari dan tampal di bar alamat."); });
+  // Salin link dulu: kalau app sekat buka Chrome, customer masih boleh tampal sendiri
+  a.addEventListener("click", () => { salin(); setTimeout(() => toast("Kalau Chrome tak terbuka: link dah disalin. Tekan ⋯ di atas kanan → Buka dalam browser, atau tampal link dalam Chrome."), 800); });
 })();
 // Pilih lokasi sendiri (bila GPS gagal / ditolak)
 function pinSendiri(lat, lng, zoom){
