@@ -368,7 +368,7 @@
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12e</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12f</small>
   </footer>
 </div>
 
@@ -577,7 +577,7 @@ $("#send").addEventListener("click", async () => {
   if(promoDiskaun()) lines.push(`• Promo ${PROMO.kod} — -${rm(promoDiskaun())}`);
   let msg = `*PESANAN AYAM GEPUK GSB*\n\n${lines.join("\n")}\n\n*Jumlah: ${rm(total())}*\n\n`
           + `Nama: ${nama}\nTelefon: ${telefon}\nCara: ${isHantar() ? "GSB RIDER" : "Ambil sendiri"}\nBayaran: ${cara}\n`
-          + (isHantar() ? `Alamat: ${$("#alamat").value.trim()}\nPin lokasi${PIN_MANUAL ? " (dipilih sendiri)" : ""}: https://maps.google.com/?q=${PIN_HANTAR.lat.toFixed(6)},${PIN_HANTAR.lng.toFixed(6)}\n${LINK_MAPS ? "Link Maps customer: " + LINK_MAPS + "\n" : ""}` : "");
+          + (isHantar() ? `Alamat: ${$("#alamat").value.trim()}\nPin lokasi${PIN_MANUAL ? " (dipilih sendiri)" : ""}: https://maps.google.com/?q=${PIN_HANTAR.lat.toFixed(6)},${PIN_HANTAR.lng.toFixed(6)}\n${LINK_MAPS ? "Link Maps customer: " + LINK_MAPS + "\n" : ""}${PIN_MANUAL ? "\n📍 *Saya akan kongsi lokasi WhatsApp selepas mesej ini* (📎 → Lokasi → Hantar lokasi semasa).\n" : ""}` : "");
   try{
     localStorage.setItem("gsb_cust", JSON.stringify({nama, telefon}));
     localStorage.setItem("gsb_last", JSON.stringify({nama, items: all.filter(i => qty[i.id]).map(i => ({name: i.name, qty: qty[i.id]}))}));
@@ -841,13 +841,7 @@ function tepatBox(jenis, acc){
   const el = $("#tepat-box"); if(!jenis){ el.classList.add("hidden"); return; }
   const tajuk = jenis === "anggaran" ? `⚠️ Lokasi anda tidak tepat (anggaran ${acc >= 1000 ? (acc / 1000).toFixed(1) + " km" : Math.round(acc) + " m"})`
     : jenis === "tolak" ? "⚠️ Lokasi tidak dibenarkan" : "⚠️ Lokasi tak dapat dikesan";
-  el.innerHTML = jenis === "anggaran" ? `<b class="h">${tajuk}</b>Telefon cuma beri lokasi <b>anggaran</b> kepada browser. Hidupkan <b>Lokasi tepat</b>, kemudian tekan 📍 Cari semula:
-    <ol><li><b>Android:</b> Tetapan → Apl → <b>Chrome</b> → Kebenaran → Lokasi → hidupkan <b>Gunakan lokasi tepat</b>. Pastikan juga Tetapan → Lokasi → <b>Ketepatan Lokasi Google</b> ON.</li>
-    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → Safari Websites → hidupkan <b>Precise Location</b>.</li></ol>Atau seret pin 🏠 ke rumah anda.` : `<b class="h">${tajuk}</b>Tak apa, <b>seret pin 🏠 atau tekan peta</b> di rumah anda.
-    <details style="margin-top:6px"><summary style="font-weight:800;cursor:pointer">Cara hidupkan lokasi telefon</summary>
-    <ol><li><b>Android:</b> Tetapan → Lokasi <b>ON</b> → Kebenaran apl → Chrome → <b>Benarkan</b> + <b>Gunakan lokasi tepat</b>.</li>
-    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>Safari Websites</b> → <b>While Using</b> + <b>Precise</b>. Dalam Safari tekan <b>aA</b> → <b>Tetapan Laman Web</b> → <b>Lokasi</b> → <b>Benarkan</b>.</li>
-    <li>Buka dari <b>TikTok / WhatsApp / Instagram</b>? Tekan ⋯ → <b>Buka dalam Safari / Chrome</b>.</li></ol></details>`;
+  el.innerHTML = jenis === "anggaran" ? `<b class="h">${tajuk}</b>Tak apa, order tetap boleh dihantar. Lepas hantar order, <b>kongsi lokasi dalam WhatsApp</b> (📎 → Lokasi) supaya rider sampai tepat.` : `<b class="h">${tajuk}</b>Tak apa, seret pin 🏠 ke rumah anda dan isi alamat. Lepas hantar order, <b>kongsi lokasi dalam WhatsApp</b> (📎 → Lokasi) supaya rider sampai tepat.`;
   el.classList.remove("hidden");
 }
 const isHantar = () => HANTAR_ON && (document.querySelector('input[name="cara"]:checked') || {}).value === "hantar";
