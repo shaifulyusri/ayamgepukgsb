@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
+// Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
+if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12i";
+(function(){ var V = "18.12k";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -166,6 +168,12 @@
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
   /* ===== Penghantaran ===== */
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
+  html.tt #order-penuh, html.tt .bar, html.tt #dlm-app{display:none!important}
+  html:not(.tt) #tt-order{display:none}
+  #tt-order{margin:18px 0 8px;padding:18px 16px;border:3px solid var(--gold,#f2b705);border-radius:18px;background:#fff8e1;color:#3a2400;text-align:center}
+  #tt-order h2{margin:0 0 6px;color:#7a1010}
+  #tt-order p{margin:0 0 14px;font-weight:700;font-size:.95rem}
+  #tt-order a{display:flex;align-items:center;justify-content:center;gap:8px;background:#1e8e3e;color:#fff;font-weight:900;font-size:1.1rem;padding:16px 10px;border-radius:14px;text-decoration:none}
   #hantar-box .gps{width:100%;border:0;border-radius:12px;padding:13px 6px;font:inherit;font-weight:900;font-size:.95rem;background:#1565c0;color:#fff;cursor:pointer}
   #peta-hantar{height:230px;border-radius:12px;margin-top:10px;border:2px solid var(--gold);background:#ddd}
   #peta-hantar.hidden{display:none}
@@ -282,6 +290,12 @@
   </div>
 
 
+  <div id="tt-order">
+    <h2>🛵 Order Walk-in / Hantar GSB RIDER</h2>
+    <p>Tekan butang di bawah. Kami akan WhatsApp link order kepada anda.</p>
+    <a id="tt-wa" href="https://wa.me/601135199411?text=Salam%20GSB%2C%20saya%20nak%20order%20(dari%20TikTok)" target="_blank" rel="noopener">💬 Tekan di sini untuk order</a>
+  </div>
+  <div id="order-penuh">
   <h2>Menu</h2>
   <div class="ulang hidden" id="ulang"></div>
   <div id="ayam-tag" class="baki-tag hidden" style="display:block;width:max-content;margin:0 0 8px;font-size:.85rem;padding:4px 12px"></div>
@@ -376,9 +390,11 @@
     </div>
   </div>
 
+  </div><!-- /order-penuh -->
+
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12i</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12k</small>
   </footer>
 </div>
 
@@ -406,6 +422,7 @@ function setWa(w){
   const f = document.getElementById("wa-foot"), a = document.getElementById("wa-first");
   if(f){ f.href = "https://wa.me/" + w; f.textContent = "WhatsApp " + tayang; }
   if(a) a.href = "https://wa.me/" + w + "?text=Salam%2C%20saya%20nak%20order";
+  const t = document.getElementById("tt-wa"); if(t) t.href = "https://wa.me/" + w + "?text=Salam%20GSB%2C%20saya%20nak%20order%20(dari%20TikTok)";
 }
 const MENU = {
   sets: [

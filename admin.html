@@ -521,6 +521,10 @@
         <p style="font-size:.85rem;margin-top:4px">📲 Link order online GSB untuk customer:<br><a id="orderlink" style="word-break:break-all;color:#1565c0;font-weight:900;text-decoration:underline" target="_blank" rel="noopener"></a></p>
         <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-ordershare="1">📤 Kongsi link order online</button>
       </div>
+      <div class="card"><h3>🎵 Link TikTok</h3>
+        <p style="font-size:.85rem;margin-top:4px">📲 Link khas untuk bio / video TikTok (lokasi kedai, banner, GSB Club + butang order terus ke WhatsApp):<br><a id="tiktoklink" style="word-break:break-all;color:#1565c0;font-weight:900;text-decoration:underline" target="_blank" rel="noopener"></a></p>
+        <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-tiktokshare="1">📤 Kongsi link TikTok</button>
+      </div>
       <div id="t-staf"></div>
       <div id="t-rider"></div>
       <div class="card tgrp"><h3>📱 Paparan app</h3>
@@ -1534,6 +1538,7 @@ function renderClub(){
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
 function renderStaf(){
   const ol = $("#orderlink"); if(ol){ ol.textContent = ol.href = new URL("./", location.href).href; }
+  const tl = $("#tiktoklink"); if(tl){ tl.textContent = tl.href = new URL("tiktok/", location.href).href; }
   const el = $("#t-staf"); if(!el) return;
   el.innerHTML = `
     ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf & PIN owner</h3>
@@ -1555,6 +1560,11 @@ function clubClick(t){
   if(b.dataset.addstaff){ addStaff(); return true; }
   if(b.dataset.ordershare){
     const link = new URL("./", location.href).href, txt = "🍗 Order Ayam Gepuk GSB (Gerai Singgoh Betor) secara online:\n" + link;
+    if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+    return true;
+  }
+  if(b.dataset.tiktokshare){
+    const link = new URL("tiktok/", location.href).href, txt = "🍗 Ayam Gepuk GSB (Gerai Singgoh Betor)\n" + link;
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
     return true;
   }
