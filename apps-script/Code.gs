@@ -1314,8 +1314,11 @@ function copsOf_(r, mains) {
   });
   return n;
 }
+// Cop order online yang ditolak owner/staf khas: lajur "Cop Disahkan Oleh" bermula "✖ Ditolak · ". Order tak berubah.
+const TOLAK_COP = "✖ Ditolak · ";
+function ditolak_(v) { return String(v || "").indexOf("✖") === 0; }
 function counts_(r, since) {
-  if (r[7] === "Batal") return false;
+  if (r[7] === "Batal" || ditolak_(r[11])) return false;
   if (isOffline_(r[5])) return r[7] === "Diambil";
   return !!r[11] || time_(r[0]) < since;
 }
@@ -1377,7 +1380,7 @@ function doPost(e) {
           cop = luput_(cop, last, tm);
           if (Math.floor((cop + c) / 12) > Math.floor(cop / 12)) hadiah = !!r[13];   // order ini penuhkan kad
           cop += c; last = tm;
-        } else if (r[7] !== "Batal" && (!isOffline_(r[5]) || r[7] === "Baru")) tunggu += c;
+        } else if (r[7] !== "Batal" && !ditolak_(r[11]) && (!isOffline_(r[5]) || r[7] === "Baru")) tunggu += c;
       });
       const now = Date.now(), hangus = cop - luput_(cop, last, now);
       cop -= hangus;
@@ -1849,8 +1852,24 @@ function doGet(e) {
       if (isOffline_(r[5])) return json({ ok: false, error: "Ini cop di gerai: guna butang Sahkan cop" });
       if (p.undo === "1") { sh.getRange(row, 12, 1, 2).setValues([["", ""]]); return json({ ok: true, sah: "" }); }
       if (r[7] === "Batal") return json({ ok: false, error: "Pesanan ini dibatalkan" });
-      if (!r[11]) sh.getRange(row, 12, 1, 2).setValues([[who.name, new Date()]]);
+      if (!r[11] || ditolak_(r[11])) sh.getRange(row, 12, 1, 2).setValues([[who.name, new Date()]]);
       return json({ ok: true, sah: who.name });
+    } finally { lock.releaseLock(); }
+  }
+
+  // Owner / staf khas tolak cop order online (cop sahaja; order, status & bayaran tak berubah). Boleh diterima semula kemudian.
+  if (p.action === "tolakcop") {
+    if (!copPlus) return json({ ok: false, error: "Hanya owner boleh tolak cop order online" });
+    lock.waitLock(20000);
+    try {
+      const row = findRow_(sh, p.no);
+      if (!row) return tiadaOrder_(p.no);
+      const r = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+      if (isOffline_(r[5])) return json({ ok: false, error: "Ini cop di gerai: guna butang Tolak pada kad itu" });
+      if (r[11] && !ditolak_(r[11])) return json({ ok: false, error: "Cop order ini dah diterima oleh " + r[11] });
+      const val = ditolak_(r[11]) ? String(r[11]) : TOLAK_COP + who.name;
+      if (!ditolak_(r[11])) sh.getRange(row, 12, 1, 2).setValues([[val, new Date()]]);
+      return json({ ok: true, sah: val });
     } finally { lock.releaseLock(); }
   }
 
@@ -1901,7 +1920,7 @@ function doGet(e) {
   }
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
-                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, luputHari: LUPUT_HARI };
+                 open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, tolakCop: true, luputHari: LUPUT_HARI };
   if (owner) padamGambarAuto_(props);
   if (owner) { base.staff = names_(props); base.staffPin = staffPins_(props); base.riders = riderList_(props); base.promo = promos_(props); }
   base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.bankKedai = bankKedai_(props); base.riderOnline = riderOnline_(props);
