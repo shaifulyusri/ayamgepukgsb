@@ -155,7 +155,7 @@
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
   /* ===== Penghantaran ===== */
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
-  #hantar-box .gps{width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:900;font-size:1.02rem;background:#1565c0;color:#fff;cursor:pointer}
+  #hantar-box .gps{width:100%;border:0;border-radius:12px;padding:13px 6px;font:inherit;font-weight:900;font-size:.95rem;background:#1565c0;color:#fff;cursor:pointer}
   #peta-hantar{height:230px;border-radius:12px;margin-top:10px;border:2px solid var(--gold);background:#ddd}
   #peta-hantar.hidden{display:none}
   .pin-msg{display:block;margin-top:6px;font-size:.85rem;font-weight:700}
@@ -167,7 +167,10 @@
   .bukti-h img:not([src]){display:none} .bukti-h span{font-size:.85rem;opacity:.85}
   .tepat-box{margin-top:8px;background:#fff4cc;color:#4d0a08;border:2px solid #f5b700;border-radius:12px;padding:10px 12px;font-size:.86rem;line-height:1.45}
   .tepat-box b.h{display:block;color:#b3261e;font-size:.95rem;margin-bottom:4px}
-  .manual-box{margin-top:8px;background:rgba(0,0,0,.25);border:2px dashed var(--gold);border-radius:12px;padding:10px 12px;font-size:.86rem;line-height:1.4}
+  .lok-btn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lok-btn .gps{margin:0}
+  #hantar-box .gps.gps-2{background:var(--gold);color:var(--red-deep)}
+  #link-box{margin-top:8px}
   .tepat-box ol{margin:4px 0 6px 18px;padding:0}
   .gsb-pin{background:none;border:0}
   .jk{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:30;display:flex;align-items:flex-end;justify-content:center}
@@ -278,17 +281,17 @@
       </div>
       <div id="hantar-box" class="hidden">
         <small style="display:block;margin-bottom:8px;font-weight:700">🛵 GSB RIDER dalam kawasan <b>Kuala Terengganu</b> sahaja. Caj <b>RM<span class="caj">5</span></b>.</small>
-        <button type="button" class="gps" id="gps">📍 Guna lokasi saya</button>
+        <div class="lok-btn">
+          <button type="button" class="gps" id="gps">📍 Guna lokasi saya</button>
+          <button type="button" class="gps gps-2" id="pin-manual">📌 Pilih atas peta</button>
+        </div>
         <div id="peta-hantar" class="hidden" aria-label="Peta lokasi penghantaran"></div>
-        <span class="pin-msg" id="pin-msg">Tekan butang di atas. GSB RIDER perlukan <b>lokasi tepat</b> telefon anda.</span>
-        <div class="tepat-box hidden" id="tepat-box"></div>
-        <div class="manual-box" id="manual-box">
-          <b>Lokasi tak dapat / tak tepat?</b> Pilih sendiri:
-          <button type="button" class="gps" id="pin-manual" style="margin-top:8px">📌 Pilih lokasi rumah atas peta</button>
-          <label for="link-maps" style="margin-top:10px">Atau tampal link Google Maps rumah anda</label>
-          <input id="link-maps" inputmode="url" placeholder="Tampal link Google Maps di sini">
+        <span class="pin-msg" id="pin-msg">Tekan <b>📍 Guna lokasi saya</b>, atau <b>📌 Pilih atas peta</b> dan letak pin di rumah anda.</span>
+        <div id="link-box" class="hidden">
+          <input id="link-maps" inputmode="url" placeholder="(Pilihan) Tampal link Google Maps rumah anda" aria-label="Link Google Maps rumah">
           <small id="link-msg" style="display:block;margin-top:4px;font-weight:700"></small>
         </div>
+        <div class="tepat-box hidden" id="tepat-box"></div>
         <label for="alamat">Alamat penuh</label>
         <textarea id="alamat" autocomplete="street-address" placeholder="No. rumah, jalan, taman / kampung, poskod"></textarea>
       </div>
@@ -522,7 +525,7 @@ function semakKosong(){
     if(msg) el.insertAdjacentHTML("afterend", `<span class="perlu-msg">⚠️ ${msg}</span>`); };
   if(!MENU.sets.some(i => qty[i.id])) tanda($("#menu-sets"), "Menu", total() ? "Add-on mesti bersama set utama. Tekan + pada set." : "Pilih menu dulu (tekan +)");
   if(isHantar()){
-    if(!PIN_HANTAR) tanda($("#gps"), "Lokasi", "GSB RIDER perlukan lokasi tepat. Tekan 📍 Guna lokasi saya");
+    if(!PIN_HANTAR) tanda($("#gps"), "Lokasi", "Tekan 📍 Guna lokasi saya atau 📌 Pilih atas peta");
     else if(!gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng)) tanda($("#peta-hantar"), "Lokasi", "Maaf, luar kawasan penghantaran");
     if($("#alamat").value.trim().length < 8) tanda($("#alamat"), "Alamat", "Sila isi alamat penuh");
   }
@@ -826,13 +829,12 @@ function tepatBox(jenis, acc){
   const el = $("#tepat-box"); if(!jenis){ el.classList.add("hidden"); return; }
   const tajuk = jenis === "anggaran" ? `⚠️ Lokasi anda tidak tepat (anggaran ${acc >= 1000 ? (acc / 1000).toFixed(1) + " km" : Math.round(acc) + " m"})`
     : jenis === "tolak" ? "⚠️ Lokasi tidak dibenarkan" : "⚠️ Lokasi tak dapat dikesan";
-  el.innerHTML = `<b class="h">${tajuk}</b>GSB RIDER perlukan <b>lokasi tepat</b> supaya rider sampai ke rumah anda. Hidupkan dulu, kemudian tekan 📍 sekali lagi:
-    <ol><li><b>Android:</b> Tetapan telefon → Lokasi → pastikan <b>ON</b> → Kebenaran apl → Chrome → pilih <b>Benarkan</b> dan hidupkan <b>Gunakan lokasi tepat / Use precise location</b>.</li>
-    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>Safari Websites</b> (atau Chrome) → <b>While Using</b> dan hidupkan <b>Precise Location</b>. Kemudian dalam Safari tekan <b>aA</b> di bar alamat → <b>Tetapan Laman Web / Website Settings</b> → <b>Lokasi / Location</b> → <b>Benarkan / Allow</b>.</li>
-    <li>Kalau buka dari <b>TikTok, WhatsApp atau Instagram</b>: tekan ⋯ dan pilih <b>Buka dalam Safari / Chrome</b>. Browser dalam app itu selalu sekat lokasi.</li></ol>
-    Bila telefon tanya, pilih <b>Tepat / Precise</b>, bukan Anggaran. Atau pilih 🛍️ Ambil sendiri.`;
+  el.innerHTML = `<b class="h">${tajuk}</b>Tak apa, tekan <b>📌 Pilih atas peta</b> dan letak pin di rumah anda.
+    <details style="margin-top:6px"><summary style="font-weight:800;cursor:pointer">Cara hidupkan lokasi telefon</summary>
+    <ol><li><b>Android:</b> Tetapan → Lokasi <b>ON</b> → Kebenaran apl → Chrome → <b>Benarkan</b> + <b>Gunakan lokasi tepat</b>.</li>
+    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>Safari Websites</b> → <b>While Using</b> + <b>Precise</b>. Dalam Safari tekan <b>aA</b> → <b>Tetapan Laman Web</b> → <b>Lokasi</b> → <b>Benarkan</b>.</li>
+    <li>Buka dari <b>TikTok / WhatsApp / Instagram</b>? Tekan ⋯ → <b>Buka dalam Safari / Chrome</b>.</li></ol></details>`;
   el.classList.remove("hidden");
-  $("#manual-box").classList.remove("hidden");
 }
 const isHantar = () => HANTAR_ON && (document.querySelector('input[name="cara"]:checked') || {}).value === "hantar";
 // Leaflet (peta) dimuat hanya bila perlu, supaya laman order kekal ringan
@@ -892,19 +894,19 @@ async function letakPin(lat, lng){
 $("#gps").addEventListener("click", () => {
   buangTanda($("#gps"));
   if(!navigator.geolocation){ tepatBox("gagal"); return; }
-  const b = $("#gps"); b.disabled = true; b.textContent = "📡 Mencari lokasi…";
+  const b = $("#gps"); b.disabled = true; b.textContent = "📡 Mencari…";
   navigator.geolocation.getCurrentPosition(p => {
-    b.disabled = false; b.textContent = "📍 Guna lokasi saya (cari semula)";
+    b.disabled = false; b.textContent = "📍 Cari semula";
     const acc = p.coords.accuracy || 99999;
     if(acc > ACC_MAX){   // lokasi anggaran: tak diterima untuk GSB RIDER
-      tepatBox("anggaran", acc); pinSendiri(p.coords.latitude, p.coords.longitude, acc > 2000 ? 14 : 16); toast("Lokasi tak tepat. Seret pin 🏠 ke rumah anda."); return;
+      tepatBox("anggaran", acc); $("#link-box").classList.remove("hidden"); pinSendiri(p.coords.latitude, p.coords.longitude, acc > 2000 ? 14 : 16); toast("Lokasi tak tepat. Seret pin 🏠 ke rumah anda."); return;
     }
     tepatBox(null); PIN_MANUAL = false; GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc};
     letakPin(GPS_FIX.lat, GPS_FIX.lng);
   }, err => {
     b.disabled = false; b.textContent = "📍 Guna lokasi saya";
     GPS_FIX = null; PIN_HANTAR = null; $("#peta-hantar").classList.add("hidden"); pinMsg();
-    tepatBox(err.code === 1 ? "tolak" : "gagal");
+    tepatBox(err.code === 1 ? "tolak" : "gagal"); $("#link-box").classList.remove("hidden");
   }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
 });
 
@@ -913,7 +915,7 @@ function pinSendiri(lat, lng, zoom){
   PIN_MANUAL = true; GPS_FIX = null;
   letakPin(lat, lng).then(() => { PETA.setView([lat, lng], zoom || 17); });
 }
-$("#pin-manual").addEventListener("click", () => { pinSendiri(5.3302, 103.1408, 14); toast("Seret pin 🏠 atau tekan peta di lokasi rumah anda"); });
+$("#pin-manual").addEventListener("click", () => { buangTanda($("#gps")); tepatBox(null); $("#link-box").classList.remove("hidden"); pinSendiri(GPS_FIX ? GPS_FIX.lat : 5.3302, GPS_FIX ? GPS_FIX.lng : 103.1408, GPS_FIX ? 17 : 14); toast("Seret pin 🏠 atau tekan peta di rumah anda"); });
 function koordinatLink(t){
   t = decodeURIComponent(t || "");
   const pola = [/@(-?\d+\.\d+),(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|ll|query|destination|center)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{2,3}\.\d+)\s*$/];
