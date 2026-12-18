@@ -7,7 +7,7 @@
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12m";
+(function(){ var V = "18.12n";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -170,6 +170,16 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
   html.tt #order-penuh, html.tt .bar, html.tt #dlm-app{display:none!important}
   html:not(.tt) #tt-order{display:none}
+  .salin-wa{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+  .salin-wa .sw{width:100%;max-width:520px;background:#fff8e1;color:#3a2400;border-radius:18px 18px 0 0;padding:18px 16px 22px;box-sizing:border-box}
+  .salin-wa h3{margin:0 0 4px;color:#7a1010;font-size:1.1rem}
+  .salin-wa .sw-k{background:#fff;border:2px solid var(--gold,#f2b705);border-radius:12px;padding:10px 12px;margin-top:10px}
+  .salin-wa .sw-k small{display:block;font-weight:800;opacity:.8}
+  .salin-wa .sw-k b{display:block;font-size:1.25rem;letter-spacing:1px;margin:2px 0 8px}
+  .salin-wa .sw-k p{margin:2px 0 8px;font-weight:700;font-size:.95rem}
+  .salin-wa button{width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:900;font-size:1rem;background:#1e8e3e;color:#fff}
+  .salin-wa button.tutup{background:transparent;color:#7a1010;border:2px solid #7a1010;margin-top:12px}
+  .salin-wa ol{margin:12px 0 0 18px;padding:0;font-size:.9rem;font-weight:700;line-height:1.45}
   #tt-order{margin:18px 0 8px;padding:18px 16px;border:3px solid var(--gold,#f2b705);border-radius:18px;background:#fff8e1;color:#3a2400;text-align:center}
   #tt-order h2{margin:0 0 6px;color:#7a1010}
   #tt-order p{margin:0 0 14px;font-weight:700;font-size:.95rem}
@@ -397,7 +407,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12m</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12n</small>
   </footer>
 </div>
 
@@ -591,6 +601,27 @@ if(document.documentElement.classList.contains("tt")){
   $("#ke-club").click();
   // Browser TikTok tak buka tetingkap baru (target=_blank): buka link WhatsApp dalam tab yang sama
   document.querySelectorAll('a[href*="wa.me/"]').forEach(x => x.removeAttribute("target"));
+  // TikTok sekat buka app WhatsApp: tunjuk nombor + mesej untuk disalin
+  const salin = async t => { try{ await navigator.clipboard.writeText(t); }catch(e){ const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } };
+  const salinWa = mesej => {
+    const no = "0" + WHATSAPP.slice(2), tayang = no.slice(0, 3) + "-" + no.slice(3, -4) + " " + no.slice(-4);
+    const w = document.createElement("div"); w.className = "salin-wa"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
+    w.innerHTML = `<div class="sw"><h3>💬 WhatsApp GSB</h3>
+      <div class="sw-k"><small>1. Nombor WhatsApp</small><b>${tayang}</b><button type="button" data-s="no">📋 Salin nombor</button></div>
+      <div class="sw-k"><small>2. Mesej</small><p>${gsbEsc(mesej)}</p><button type="button" data-s="msg">📋 Salin mesej</button></div>
+      <ol><li>Buka <b>WhatsApp</b>, tekan chat baru, tampal nombor.</li><li>Tampal mesej dan hantar.</li></ol>
+      <button type="button" class="tutup">Tutup</button></div>`;
+    w.addEventListener("click", async e => {
+      const b = e.target.closest("button");
+      if(e.target === w || (b && b.classList.contains("tutup"))){ w.remove(); return; }
+      if(!b) return;
+      await salin(b.dataset.s === "no" ? no : mesej);
+      b.textContent = "✅ Disalin"; toast(b.dataset.s === "no" ? "Nombor disalin. Buka WhatsApp dan tampal." : "Mesej disalin. Tampal dalam chat WhatsApp GSB.");
+    });
+    document.body.appendChild(w);
+  };
+  document.querySelectorAll(".lk-wa").forEach(x => x.addEventListener("click", e => { e.preventDefault(); salinWa("Salam GSB, saya nak Maps location " + x.dataset.cawangan + " (dari TikTok)"); }));
+  $("#tt-wa").addEventListener("click", e => { e.preventDefault(); salinWa("Salam GSB, saya nak order (dari TikTok)"); });
 }
 $("#send").addEventListener("click", async () => {
   const kosong = semakKosong();
