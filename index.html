@@ -7,6 +7,8 @@
 <meta name="description" content="Ayam goreng rangup, empuk, digepuk bersama sambal pedas. Order terus melalui WhatsApp.">
 <meta name="theme-color" content="#6e1411">
 <link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <meta property="og:title" content="Ayam Gepuk GSB — Order Online">
 <meta property="og:description" content="Ayam goreng rangup, empuk, digepuk bersama sambal pedas. Dari RM10.">
 <meta property="og:image" content="img/banner.jpg">
@@ -346,7 +348,7 @@
       </div>
       <p id="bayar-hint" style="margin-top:12px">Pilih cara bayaran di atas.</p>
       <div id="pay-qr" class="hidden" style="margin-top:14px">
-        <img src="img/duitnow-qr.jpg" alt="DuitNow QR Singgoh Betor Sini Enterprise">
+        <img src="img/duitnow-qr.jpg" loading="lazy" decoding="async" alt="DuitNow QR Singgoh Betor Sini Enterprise">
         <p>Imbas dengan apa-apa app bank atau e-wallet.</p>
         <a href="img/duitnow-qr.jpg" download="DuitNow-QR-GSB.jpg">Muat turun QR</a>
       </div>
@@ -776,9 +778,15 @@ function banner(ver){
       try{ localStorage.setItem("gsb_banner", JSON.stringify({v: ver, img: b.img})); }catch(e){}
     }).catch(()=>{});
 }
+// Data kedai dari kali lepas: papar terus supaya laman cepat siap (data baru menyusul dari Google)
+let SHOP_LIVE = false;
+setTimeout(() => { if(SHOP_LIVE) return; try{ const c = JSON.parse(localStorage.getItem("gsb_shop") || "null");
+  if(c){ if(c.menu) setMenu(c.menu); if(c.caj) CAJ = Number(c.caj) || CAJ; setHantar(!!c.hantar); if(c.bankKedai) setBank(c.bankKedai); if(c.wa) setWa(c.wa); if(c.maps) setMaps(c.maps); } }catch(e){} }, 0);
 // Semak kedai buka atau tutup
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
   .then(r => r.json()).then(o => {
+    SHOP_LIVE = true;
+    try{ if(o) localStorage.setItem("gsb_shop", JSON.stringify({menu: o.menu, caj: o.caj, hantar: o.hantar, bankKedai: o.bankKedai, wa: o.wa, maps: o.maps})); }catch(e){}
     if(o && o.menu) setMenu(o.menu);
     if(o && o.caj) CAJ = Number(o.caj) || CAJ;
     $("#promo-box").classList.toggle("hidden", !(o && o.adaPromo));
