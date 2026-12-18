@@ -165,3 +165,4 @@
   dan ✖ Tolak (kad pesanan: "✖ Tolak cop"). Tolak = cop sahaja tak masuk kad; order, status, bayaran & Dapur POS TAK berubah.
   Disimpan dalam lajur "Cop Disahkan Oleh" sebagai "✖ Ditolak · nama". Kad "✖ Cop ditolak" (30 hari) dengan ↩ Terima untuk tukar keputusan;
   butiran order: "↺ Batal tolak cop" (kembali ke Perlu tindakan). Owner & staf khas. Butang keluar bila Apps Script hantar tolakCop: true.
+- Link TikTok v18.12o/p (LIVE 18 Dis 2026): butang "📍 Peta" setiap cawangan buka peta kecil terus dalam laman (Leaflet/OSM), pin logo kedai + nama cawangan, butang ✕ Tutup. Butang order masih kotak salin nombor & mesej.
