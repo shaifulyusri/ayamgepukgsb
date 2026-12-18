@@ -368,7 +368,7 @@
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12c</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12d</small>
   </footer>
 </div>
 
@@ -841,7 +841,9 @@ function tepatBox(jenis, acc){
   const el = $("#tepat-box"); if(!jenis){ el.classList.add("hidden"); return; }
   const tajuk = jenis === "anggaran" ? `⚠️ Lokasi anda tidak tepat (anggaran ${acc >= 1000 ? (acc / 1000).toFixed(1) + " km" : Math.round(acc) + " m"})`
     : jenis === "tolak" ? "⚠️ Lokasi tidak dibenarkan" : "⚠️ Lokasi tak dapat dikesan";
-  el.innerHTML = `<b class="h">${tajuk}</b>Tak apa, <b>seret pin 🏠 atau tekan peta</b> di rumah anda.
+  el.innerHTML = jenis === "anggaran" ? `<b class="h">${tajuk}</b>Telefon cuma beri lokasi <b>anggaran</b> kepada browser. Hidupkan <b>Lokasi tepat</b>, kemudian tekan 📍 Cari semula:
+    <ol><li><b>Android:</b> Tetapan → Apl → <b>Chrome</b> → Kebenaran → Lokasi → hidupkan <b>Gunakan lokasi tepat</b>. Pastikan juga Tetapan → Lokasi → <b>Ketepatan Lokasi Google</b> ON.</li>
+    <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → Safari Websites → hidupkan <b>Precise Location</b>.</li></ol>Atau seret pin 🏠 ke rumah anda.` : `<b class="h">${tajuk}</b>Tak apa, <b>seret pin 🏠 atau tekan peta</b> di rumah anda.
     <details style="margin-top:6px"><summary style="font-weight:800;cursor:pointer">Cara hidupkan lokasi telefon</summary>
     <ol><li><b>Android:</b> Tetapan → Lokasi <b>ON</b> → Kebenaran apl → Chrome → <b>Benarkan</b> + <b>Gunakan lokasi tepat</b>.</li>
     <li><b>iPhone:</b> Settings → Privacy & Security → Location Services → <b>Safari Websites</b> → <b>While Using</b> + <b>Precise</b>. Dalam Safari tekan <b>aA</b> → <b>Tetapan Laman Web</b> → <b>Lokasi</b> → <b>Benarkan</b>.</li>
@@ -881,7 +883,7 @@ function pinMsg(){
   if(!PIN_HANTAR){ m.className = "pin-msg"; return; }
   const ok = gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng);
   m.className = "pin-msg " + (ok ? "ok" : "luar");
-  m.innerHTML = ok ? (PIN_MANUAL && !LOK_ANGGARAN ? "✅ Pin dalam kawasan penghantaran. <b>Tekan atau seret pin 🏠 ke rumah anda</b>, dan isi alamat penuh." : "✅ Lokasi semasa anda dah ditanda, dalam kawasan penghantaran. Tak perlu seret pin, kecuali kalau tak betul.") : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar dalam kawasan Kuala Terengganu sahaja. Sila pilih Ambil sendiri.</small>";
+  m.innerHTML = ok ? (PIN_MANUAL && !LOK_ANGGARAN ? "✅ Pin dalam kawasan penghantaran. <b>Tekan atau seret pin 🏠 ke rumah anda</b>, dan isi alamat penuh." : "✅ Lokasi semasa anda dah ditanda" + (LOK_ANGGARAN || GPS_FIX ? " (ketepatan ±" + (LOK_ANGGARAN || Math.round(GPS_FIX.acc)) + " m)" : "") + ". Tak perlu seret pin, kecuali kalau tak betul.") : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar dalam kawasan Kuala Terengganu sahaja. Sila pilih Ambil sendiri.</small>";
   if(ok) buangTanda($("#peta-hantar"));
 }
 async function letakPin(lat, lng){
@@ -910,8 +912,9 @@ $("#gps").addEventListener("click", () => {
   const b = $("#gps");
   if(GPS_WATCH !== null){ navigator.geolocation.clearWatch(GPS_WATCH); GPS_WATCH = null; }
   PIN_DIUBAH = false;
-  let terbaik = null, siap = false;
-  const habis = () => { if(GPS_WATCH !== null){ navigator.geolocation.clearWatch(GPS_WATCH); GPS_WATCH = null; } b.disabled = false; b.textContent = "📍 Cari semula lokasi saya"; };
+  let terbaik = null, siap = false, saat = 12, kira = null;
+  const papar = () => { b.textContent = "📡 Mencari lokasi tepat… " + saat + "s" + (terbaik ? " (±" + (terbaik >= 1000 ? (terbaik / 1000).toFixed(1) + " km" : Math.round(terbaik) + " m") + ")" : ""); };
+  const habis = () => { if(GPS_WATCH !== null){ navigator.geolocation.clearWatch(GPS_WATCH); GPS_WATCH = null; } clearInterval(kira); b.disabled = false; b.textContent = "📍 Cari semula lokasi saya"; if(terbaik && terbaik > 100 && !PIN_DIUBAH) tepatBox("anggaran", terbaik); };
   const letak = p => {
     const acc = p.coords.accuracy || 99999;
     if(PIN_DIUBAH) return;                       // customer dah seret pin sendiri: jangan ganggu
@@ -919,7 +922,7 @@ $("#gps").addEventListener("click", () => {
     terbaik = acc; tepatBox(null);
     if(acc > ACC_MAX){ pinSendiri(p.coords.latitude, p.coords.longitude, acc > 2000 ? 14 : 16); LOK_ANGGARAN = Math.round(acc); }
     else { PIN_MANUAL = false; LOK_ANGGARAN = 0; GPS_FIX = {lat: p.coords.latitude, lng: p.coords.longitude, acc}; letakPin(GPS_FIX.lat, GPS_FIX.lng); }
-    b.textContent = acc > 50 ? "📡 Mencari lokasi lebih tepat… (±" + Math.round(acc) + " m)" : "📍 Cari semula lokasi saya";
+    if(acc > 50) papar();
     if(acc <= 50){ siap = true; habis(); }
   };
   const gagal = err => {
@@ -929,14 +932,14 @@ $("#gps").addEventListener("click", () => {
     pinSendiri(PIN_HANTAR ? PIN_HANTAR.lat : 5.3302, PIN_HANTAR ? PIN_HANTAR.lng : 103.1408, PIN_HANTAR ? 17 : 14);
   };
   if(!navigator.geolocation){ gagal(null); return; }
-  b.disabled = true; b.textContent = "📡 Mencari lokasi…";
+  b.disabled = true; papar(); kira = setInterval(() => { saat = Math.max(0, saat - 1); if(GPS_WATCH !== null || !siap) papar(); }, 1000);
   // Pantau GPS beberapa saat: pin bergerak ke bacaan paling tepat (bukan lokasi lama / anggaran)
   GPS_WATCH = navigator.geolocation.watchPosition(letak, err => {
     if(terbaik){ habis(); return; }
     if(GPS_WATCH !== null){ navigator.geolocation.clearWatch(GPS_WATCH); GPS_WATCH = null; }
     navigator.geolocation.getCurrentPosition(letak, gagal, {enableHighAccuracy: false, timeout: 10000, maximumAge: 0});
-  }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
-  setTimeout(() => { if(!siap && GPS_WATCH !== null){ habis(); if(!terbaik) gagal({code: 3}); } }, 20000);
+  }, {enableHighAccuracy: true, timeout: 11000, maximumAge: 0});
+  setTimeout(() => { if(!siap && GPS_WATCH !== null){ habis(); if(!terbaik) gagal({code: 3}); } }, 12000);
 });
 
 // Browser dalam app (TikTok, Facebook, Instagram, webview Android): ajak buka dalam Chrome / Safari
