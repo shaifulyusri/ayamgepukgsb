@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12i";
+(function(){ var V = "18.12j";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -378,7 +378,7 @@
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12i</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12j</small>
   </footer>
 </div>
 
@@ -845,7 +845,7 @@ let CAJ = 5, HANTAR_ON = false, PIN_HANTAR = null, PETA = null, PIN_M = null;
 // GSB RIDER hanya terima LOKASI TEPAT dari GPS telefon (bukan lokasi anggaran). Pin boleh dilaras sedikit sahaja.
 const ACC_MAX = 150, LARAS_MAX = 150;   // meter
 let GPS_FIX = null;                      // {lat, lng, acc} dari telefon
-let PIN_MANUAL = false, LINK_MAPS = "", LOK_ANGGARAN = 0, PIN_BELUM = false;   // PIN_BELUM: GPS tak tepat, customer belum tekan rumah   // lokasi dipilih sendiri bila GPS gagal
+let PIN_MANUAL = false, LINK_MAPS = "", LOK_ANGGARAN = 0, PIN_BELUM = false, PIN_SEBAB = "";   // PIN_BELUM: GPS tak tepat, customer belum tekan rumah   // lokasi dipilih sendiri bila GPS gagal
 function jarakM(a, b){ const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r;
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function tepatBox(jenis, acc){
@@ -890,7 +890,7 @@ document.querySelectorAll('input[name="cara"]').forEach(r => r.addEventListener(
 function pinMsg(){
   const m = $("#pin-msg");
   if(!PIN_HANTAR){ m.className = "pin-msg"; return; }
-  if(PIN_BELUM){ m.className = "pin-msg tekan"; m.innerHTML = "👆 <b>Tekan peta tepat di rumah anda</b><br><small>Telefon tak bagi lokasi tepat. Besarkan peta (+) dan tekan rumah anda.</small>"; if(PIN_M) PIN_M.setOpacity(0); return; }
+  if(PIN_BELUM){ m.className = "pin-msg tekan"; m.innerHTML = `👆 <b>Tekan peta tepat di rumah anda</b><br><small>${PIN_SEBAB === "tolak" ? "Lokasi tidak dibenarkan" : "Telefon tak bagi lokasi tepat"}. Tak apa, order tetap boleh. Besarkan peta (+) dan tekan rumah anda.</small>`; if(PIN_M) PIN_M.setOpacity(0); return; }
   if(PIN_M) PIN_M.setOpacity(1);
   const ok = gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng);
   m.className = "pin-msg " + (ok ? "ok" : "luar");
@@ -926,7 +926,7 @@ $("#gps").addEventListener("click", () => {
   PIN_DIUBAH = false;
   const sendiri = (jenis, acc, p) => {
     b.disabled = false; b.textContent = "📍 Cari semula lokasi saya";
-    tepatBox(jenis, acc); $("#link-box").classList.remove("hidden"); PIN_BELUM = true;
+    tepatBox(null); PIN_SEBAB = jenis; $("#link-box").classList.remove("hidden"); PIN_BELUM = true;   // satu kotak kuning sahaja (pin-msg)
     // anggaran dekat (<= 1 km): peta dibuka di kawasan itu; selain itu di tengah Kuala Terengganu
     if(p && acc <= 1000) pinSendiri(p.coords.latitude, p.coords.longitude, 16);
     else pinSendiri(PIN_HANTAR ? PIN_HANTAR.lat : 5.3302, PIN_HANTAR ? PIN_HANTAR.lng : 103.1408, PIN_HANTAR ? 17 : 13);
