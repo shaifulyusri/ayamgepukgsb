@@ -200,6 +200,11 @@
   .banner-2 .b2-r{display:inline-block;margin-top:9px;padding:6px 12px;border-radius:12px;background:var(--cream);color:var(--red-deep);font-weight:800;font-size:.8rem;line-height:1.3}
   .banner-2 .b2-r b{color:var(--red)}
   .banner-2 .b2-s{margin-top:5px;font-weight:700;font-size:.88rem;color:#f0d7be}
+  .dlm-app{margin-top:4px;background:#fff4cc;color:#4d0a08;border:2px solid #f5b700;border-radius:12px;padding:10px 12px;font-size:.84rem;line-height:1.35}
+  .dlm-app .da-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .dlm-app .da-b a,.dlm-app .da-b button{display:flex;align-items:center;justify-content:center;padding:10px 6px;border-radius:10px;border:0;font:inherit;font-weight:900;font-size:.85rem;text-decoration:none;cursor:pointer}
+  .dlm-app .da-b a{background:#1565c0;color:#fff}
+  .dlm-app .da-b button{background:var(--red);color:var(--gold-soft)}
   .lokasi{margin:8px 0;background:var(--cream);color:var(--red-deep);border:2px solid var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.3);border-radius:12px;padding:6px 10px}
   .lokasi .lk-t{font-weight:900;color:var(--red);letter-spacing:1px;text-transform:uppercase;font-size:.72rem}
   .lokasi .lk-k{display:flex;align-items:center;gap:8px;margin-top:4px}
@@ -225,6 +230,10 @@
       <p>Ayam goreng rangup, empuk, digepuk bersama sambal pedas</p>
     </div>
   </header>
+  <div class="dlm-app hidden" id="dlm-app">
+    <b>⚠️ Anda buka dalam browser TikTok / WhatsApp / Facebook.</b> Lokasi dan butang Maps/Waze mungkin tak berfungsi di sini.
+    <div class="da-b"><a id="da-buka" href="#">🌐 Buka dalam Chrome</a><button type="button" id="da-salin">📋 Salin link</button></div>
+  </div>
   <!-- Lokasi kedai: hanya butang buka Maps / Waze, tak berkaitan dengan proses order -->
   <div class="lokasi" id="lokasi">
     <div class="lk-t">📍 Lokasi Kedai</div>
@@ -911,6 +920,21 @@ $("#gps").addEventListener("click", () => {
   {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
 });
 
+// Browser dalam app (TikTok, Facebook, Instagram, webview Android): ajak buka dalam Chrome / Safari
+(function(){
+  const ua = navigator.userAgent || "", android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
+  const dlmApp = /FBAN|FBAV|FB_IAB|Instagram|musical_ly|Bytedance|TikTok|Line\/|Snapchat|Twitter/i.test(ua) || (android && /; wv\)/.test(ua)) || (ios && !/Safari\//.test(ua));
+  if(!dlmApp) return;
+  const url = location.href.split("#")[0];
+  $("#dlm-app").classList.remove("hidden");
+  const a = $("#da-buka");
+  if(android) a.href = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
+  else { a.textContent = "🌐 Buka dalam Safari"; a.href = "x-safari-" + url; }
+  $("#da-salin").addEventListener("click", async () => {
+    try{ await navigator.clipboard.writeText(url); }catch(e){ const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    toast("Link disalin. Buka Chrome / Safari dan tampal di bar alamat.");
+  });
+})();
 // Pilih lokasi sendiri (bila GPS gagal / ditolak)
 function pinSendiri(lat, lng, zoom){
   PIN_MANUAL = true; GPS_FIX = null; LOK_ANGGARAN = 0;
