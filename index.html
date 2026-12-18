@@ -7,7 +7,7 @@
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12o";
+(function(){ var V = "18.12p";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -408,7 +408,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12o</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12p</small>
   </footer>
 </div>
 
@@ -632,7 +632,7 @@ if(document.documentElement.classList.contains("tt")){
       d = document.createElement("div"); d.className = "lk-peta"; k.after(d); x.innerHTML = "✕ Tutup";
       await loadLeaflet();
       const pt = gsbPeta(d, lat, lng, 16);
-      L.marker([lat, lng], {icon: gsbPin("🍗")}).addTo(pt).bindTooltip(x.dataset.cawangan, {permanent: true, direction: "top", offset: [0, -36]});
+      L.marker([lat, lng], {icon: L.divIcon({className: "gsb-pin", html: '<img src="img/logo-clear.png" alt="" style="width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))">', iconSize: [52, 52], iconAnchor: [26, 48]})}).addTo(pt).bindTooltip(x.dataset.cawangan, {permanent: true, direction: "top", offset: [0, -46]});
       setTimeout(() => pt.invalidateSize(), 50);
     });
   });
