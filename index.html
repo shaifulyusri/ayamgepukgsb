@@ -170,6 +170,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
   html.tt #order-penuh, html.tt .bar, html.tt #dlm-app{display:none!important}
   html:not(.tt) #tt-order{display:none}
+  .lokasi .lk-peta{height:200px;margin:6px 0 4px;border-radius:10px;overflow:hidden;border:2px solid var(--gold)}
   .salin-wa{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
   .salin-wa .sw{width:100%;max-width:520px;background:#fff8e1;color:#3a2400;border-radius:18px 18px 0 0;padding:18px 16px 22px;box-sizing:border-box}
   .salin-wa h3{margin:0 0 4px;color:#7a1010;font-size:1.1rem}
@@ -620,7 +621,21 @@ if(document.documentElement.classList.contains("tt")){
     });
     document.body.appendChild(w);
   };
-  document.querySelectorAll(".lk-wa").forEach(x => x.addEventListener("click", e => { e.preventDefault(); salinWa("Salam GSB, saya nak Maps location " + x.dataset.cawangan + " (dari TikTok)"); }));
+  // Butang lokasi: peta kecil terus dalam laman (berfungsi dalam browser TikTok)
+  document.querySelectorAll(".lk-wa").forEach(x => {
+    x.innerHTML = "📍 Peta";
+    const m = (x.parentElement.querySelector(".lk-w").href.match(/ll=([\d.]+),([\d.]+)/) || []), lat = +m[1], lng = +m[2];
+    x.addEventListener("click", async e => {
+      e.preventDefault();
+      const k = x.closest(".lk-k"); let d = k.nextElementSibling;
+      if(d && d.classList.contains("lk-peta")){ d.remove(); x.innerHTML = "📍 Peta"; return; }
+      d = document.createElement("div"); d.className = "lk-peta"; k.after(d); x.innerHTML = "✕ Tutup";
+      await loadLeaflet();
+      const pt = gsbPeta(d, lat, lng, 16);
+      L.marker([lat, lng], {icon: gsbPin("🍗")}).addTo(pt).bindTooltip(x.dataset.cawangan, {permanent: true, direction: "top", offset: [0, -36]});
+      setTimeout(() => pt.invalidateSize(), 50);
+    });
+  });
   $("#tt-wa").addEventListener("click", e => { e.preventDefault(); salinWa("Salam GSB, saya nak order (dari TikTok)"); });
 }
 $("#send").addEventListener("click", async () => {
