@@ -1323,8 +1323,8 @@ function counts_(r, since) {
   return !!r[11] || time_(r[0]) < since;
 }
 
-/** Kiraan link TikTok: berapa kali dibuka, berapa telefon (orang), tekan Peta, tekan Order. Disimpan ikut hari (90 hari). */
-const LAWAT_EV = ["buka", "orang", "peta", "order"];
+/** Kiraan link TikTok: berapa kali dibuka, berapa telefon (orang), tekan Peta, tekan Order, tekan Semak (GSB Club). Disimpan ikut hari (90 hari). */
+const LAWAT_EV = ["buka", "orang", "peta", "order", "club"];
 function lawatHari_(t) { return Utilities.formatDate(new Date(t || Date.now()), "Asia/Kuala_Lumpur", "yyyyMMdd"); }
 function lawat_(d) {
   const ev = String(d.ev || "");

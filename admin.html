@@ -1581,13 +1581,18 @@ async function kiraTikTok(paksa){
   const baris = [["Hari ini", 1], ["7 hari", 7], ["30 hari", 30]];
   const sel = "padding:7px 4px;text-align:center;border-bottom:1px solid rgba(0,0,0,.12)";
   const semalam = H[1] || {};
-  const cw = {}; H.forEach(h => Object.keys(h).forEach(k => { if(k.indexOf("peta:") === 0) cw[k.slice(5)] = (cw[k.slice(5)] || 0) + Number(h[k]); }));
+  const CAW = ["GSB Hiliran", "GSB Outdoor", "GSB Pantai BB"], jumC = (n, c) => jum(n, "peta:" + c);
   el.innerHTML = `<h4 style="margin:0 0 6px;font-size:.95rem">📊 Kiraan link TikTok</h4>
-    <table style="width:100%;border-collapse:collapse;font-size:.9rem">
-      <tr style="font-weight:900"><td style="${sel};text-align:left"></td><td style="${sel}">👤 Orang</td><td style="${sel}">👀 Buka</td><td style="${sel}">📍 Peta</td><td style="${sel}">💬 Order</td></tr>
-      ${baris.map(b => `<tr><td style="${sel};text-align:left;font-weight:800">${b[0]}</td><td style="${sel}"><b>${jum(b[1], "orang")}</b></td><td style="${sel}">${jum(b[1], "buka")}</td><td style="${sel}">${jum(b[1], "peta")}</td><td style="${sel}">${jum(b[1], "order")}</td></tr>`).join("")}
+    <table style="width:100%;border-collapse:collapse;font-size:.84rem">
+      <tr style="font-weight:900"><td style="${sel};text-align:left"></td><td style="${sel}">👤 Orang</td><td style="${sel}">👀 Buka</td><td style="${sel}">📍 Peta</td><td style="${sel}">💬 Order</td><td style="${sel}">👑 Club</td></tr>
+      ${baris.map(b => `<tr><td style="${sel};text-align:left;font-weight:800">${b[0]}</td><td style="${sel}"><b>${jum(b[1], "orang")}</b></td><td style="${sel}">${jum(b[1], "buka")}</td><td style="${sel}">${jum(b[1], "peta")}</td><td style="${sel}">${jum(b[1], "order")}</td><td style="${sel}">${jum(b[1], "club")}</td></tr>`).join("")}
     </table>
-    <p style="font-size:.8rem;margin:6px 0 0;opacity:.85">Semalam: ${Number(semalam.orang) || 0} orang, ${Number(semalam.buka) || 0} kali buka.${Object.keys(cw).length ? " Peta (30 hari): " + Object.keys(cw).map(k => esc(k) + " " + cw[k]).join(", ") + "." : ""}</p>
+    <p style="font-size:.8rem;margin:6px 0 0;opacity:.85">👑 Club = tekan Semak (status order & kad). Semalam: ${Number(semalam.orang) || 0} orang, ${Number(semalam.buka) || 0} kali buka.</p>
+    <h4 style="margin:14px 0 6px;font-size:.95rem">📍 Tekan Peta ikut cawangan</h4>
+    <table style="width:100%;border-collapse:collapse;font-size:.84rem">
+      <tr style="font-weight:900"><td style="${sel};text-align:left">Cawangan</td>${baris.map(b => `<td style="${sel}">${b[0]}</td>`).join("")}</tr>
+      ${CAW.map(c => `<tr><td style="${sel};text-align:left;font-weight:800">${esc(c)}</td>${baris.map(b => `<td style="${sel}"><b>${jumC(b[1], c)}</b></td>`).join("")}</tr>`).join("")}
+    </table>
     <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold);margin-top:8px" data-kiratt="1">🔄 Muat semula kiraan</button>`;
 }
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
