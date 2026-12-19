@@ -169,3 +169,4 @@
 - Permintaan cop di gerai (scan QR GSB Club, chop.html) tetap diterima walaupun kedai TUTUP (19 Dis 2026; Apps Script sahaja).
   Dulu sistem tolak dengan "Kedai tutup", jadi request tak masuk app Pesanan GSB. Order online kekal ikut suis/jadual kedai.
 - Kiraan link TikTok (LIVE 19 Dis 2026, v18.12s; perlu Apps Script versi baru): laman TikTok hantar buka / orang (telefon unik sehari) / Peta (ikut cawangan) / Order ke Apps Script action "lawat" (Script Properties lawat:YYYYMMDD, simpan 90 hari). App Pesanan GSB → Tetapan → Link TikTok: jadual Hari ini / 7 hari / 30 hari + semalam (owner sahaja, action "lawatan").
+- Pecahan Peta ikut cawangan + kiraan 👑 Club (tekan Semak) (LIVE 19 Dis 2026, v18.12t, sw v51, Apps Script Version 15).
