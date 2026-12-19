@@ -1323,6 +1323,38 @@ function counts_(r, since) {
   return !!r[11] || time_(r[0]) < since;
 }
 
+/** Kiraan link TikTok: berapa kali dibuka, berapa telefon (orang), tekan Peta, tekan Order. Disimpan ikut hari (90 hari). */
+const LAWAT_EV = ["buka", "orang", "peta", "order"];
+function lawatHari_(t) { return Utilities.formatDate(new Date(t || Date.now()), "Asia/Kuala_Lumpur", "yyyyMMdd"); }
+function lawat_(d) {
+  const ev = String(d.ev || "");
+  if (LAWAT_EV.indexOf(ev) < 0 || ev === "orang") return json({ ok: false });
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return json({ ok: false });
+  try {
+    const props = PropertiesService.getScriptProperties(), k = "lawat:" + lawatHari_();
+    let c = {}; try { c = JSON.parse(props.getProperty(k) || "{}"); } catch (e) {}
+    c[ev] = (Number(c[ev]) || 0) + 1;
+    if (ev === "buka" && d.baru) c.orang = (Number(c.orang) || 0) + 1;
+    if (ev === "peta" && d.cawangan) { const n = "peta:" + String(d.cawangan).slice(0, 30); c[n] = (Number(c[n]) || 0) + 1; }
+    props.setProperty(k, JSON.stringify(c));
+    if (Math.random() < 0.05) {                       // buang rekod lebih 90 hari
+      const had = "lawat:" + lawatHari_(Date.now() - 90 * 86400000);
+      Object.keys(props.getProperties()).forEach(function (x) { if (x.indexOf("lawat:") === 0 && x < had) props.deleteProperty(x); });
+    }
+    return json({ ok: true });
+  } finally { lock.releaseLock(); }
+}
+function lawatan_(props, n) {
+  const out = [];
+  for (let i = 0; i < Math.min(n, 90); i++) {
+    const h = lawatHari_(Date.now() - i * 86400000);
+    let c = {}; try { c = JSON.parse(props.getProperty("lawat:" + h) || "{}"); } catch (e) {}
+    out.push(Object.assign({ hari: h }, c));
+  }
+  return out;
+}
+
 /** Laman order / laman cop */
 function doPost(e) {
   try {
@@ -1330,6 +1362,7 @@ function doPost(e) {
     if (d0.action === "jejak") return jejak_(d0);
     if (d0.action === "jejakfoto") return jejakFoto_(d0);
     if (d0.action === "rating") return rating_(d0);
+    if (d0.action === "lawat") return lawat_(d0);
     if (d0.action === "promo") {
       const props = PropertiesService.getScriptProperties();
       const sub = Number(d0.subtotal) || 0;
@@ -1566,6 +1599,12 @@ function doGet(e) {
   const copPlus = owner || STAF_COP.some(function (n) { return String(n).trim().toLowerCase() === String(who.name).trim().toLowerCase(); });
   const since = copSince_(props);
   const lock = LockService.getScriptLock();
+
+  // ----- Kiraan link TikTok (owner) -----
+  if (p.action === "lawatan") {
+    if (!owner) return json({ ok: false, error: "Owner sahaja" });
+    return json({ ok: true, hari: lawatan_(PropertiesService.getScriptProperties(), Number(p.hari) || 30) });
+  }
 
   // ----- Notifikasi order baru (owner & staf) -----
   if (p.action === "apush") {

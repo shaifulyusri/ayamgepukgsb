@@ -527,6 +527,7 @@
       <div class="card"><h3>🎵 Link TikTok</h3>
         <p style="font-size:.85rem;margin-top:4px">📲 Link khas untuk bio / video TikTok (lokasi kedai, banner, GSB Club + butang order terus ke WhatsApp):<br><a id="tiktoklink" style="word-break:break-all;color:#1565c0;font-weight:900;text-decoration:underline" target="_blank" rel="noopener"></a></p>
         <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-tiktokshare="1">📤 Kongsi link TikTok</button>
+        <div id="tiktok-kira" class="hidden" style="margin-top:12px"></div>
       </div>
       <div id="t-staf"></div>
       <div id="t-rider"></div>
@@ -1564,10 +1565,36 @@ function renderClub(){
 `;
   localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
 }
+// Kiraan link TikTok (owner): berapa orang buka, tekan Peta, tekan Order
+let KIRA_TT_AT = 0;
+async function kiraTikTok(paksa){
+  const el = $("#tiktok-kira"); if(!el) return;
+  if(!paksa && Date.now() - KIRA_TT_AT < 60000) return;
+  KIRA_TT_AT = Date.now();
+  el.classList.remove("hidden");
+  if(!el.innerHTML) el.innerHTML = '<p style="font-size:.85rem;opacity:.8">📊 Memuatkan kiraan…</p>';
+  let out = null; try{ out = await api({action: "lawatan", hari: 30}); }catch(e){}
+  if(!out || !out.ok || !Array.isArray(out.hari)){
+    el.innerHTML = `<p style="font-size:.85rem;opacity:.85">📊 Kiraan belum aktif. Kemas kini Apps Script dulu (versi baru), kemudian buka semula Tetapan.</p>`; return;
+  }
+  const H = out.hari, jum = (n, k) => H.slice(0, n).reduce((a, h) => a + (Number(h[k]) || 0), 0);
+  const baris = [["Hari ini", 1], ["7 hari", 7], ["30 hari", 30]];
+  const sel = "padding:7px 4px;text-align:center;border-bottom:1px solid rgba(0,0,0,.12)";
+  const semalam = H[1] || {};
+  const cw = {}; H.forEach(h => Object.keys(h).forEach(k => { if(k.indexOf("peta:") === 0) cw[k.slice(5)] = (cw[k.slice(5)] || 0) + Number(h[k]); }));
+  el.innerHTML = `<h4 style="margin:0 0 6px;font-size:.95rem">📊 Kiraan link TikTok</h4>
+    <table style="width:100%;border-collapse:collapse;font-size:.9rem">
+      <tr style="font-weight:900"><td style="${sel};text-align:left"></td><td style="${sel}">👤 Orang</td><td style="${sel}">👀 Buka</td><td style="${sel}">📍 Peta</td><td style="${sel}">💬 Order</td></tr>
+      ${baris.map(b => `<tr><td style="${sel};text-align:left;font-weight:800">${b[0]}</td><td style="${sel}"><b>${jum(b[1], "orang")}</b></td><td style="${sel}">${jum(b[1], "buka")}</td><td style="${sel}">${jum(b[1], "peta")}</td><td style="${sel}">${jum(b[1], "order")}</td></tr>`).join("")}
+    </table>
+    <p style="font-size:.8rem;margin:6px 0 0;opacity:.85">Semalam: ${Number(semalam.orang) || 0} orang, ${Number(semalam.buka) || 0} kali buka.${Object.keys(cw).length ? " Peta (30 hari): " + Object.keys(cw).map(k => esc(k) + " " + cw[k]).join(", ") + "." : ""}</p>
+    <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold);margin-top:8px" data-kiratt="1">🔄 Muat semula kiraan</button>`;
+}
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
 function renderStaf(){
   const ol = $("#orderlink"); if(ol){ ol.textContent = ol.href = new URL("./", location.href).href; }
   const tl = $("#tiktoklink"); if(tl){ tl.textContent = tl.href = new URL("tiktok/", location.href).href; }
+  if(isOwner()) kiraTikTok();
   const el = $("#t-staf"); if(!el) return;
   el.innerHTML = `
     ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf & PIN owner</h3>
@@ -1592,6 +1619,7 @@ function clubClick(t){
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
     return true;
   }
+  if(b.dataset.kiratt){ kiraTikTok(true); return true; }
   if(b.dataset.tiktokshare){
     const link = new URL("tiktok/", location.href).href, txt = "🍗 Ayam Gepuk GSB (Gerai Singgoh Betor)\n" + link;
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");

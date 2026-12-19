@@ -7,7 +7,7 @@
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12r";
+(function(){ var V = "18.12s";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -411,7 +411,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12r</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12s</small>
   </footer>
 </div>
 
@@ -603,6 +603,16 @@ $("#ke-club").addEventListener("click", () => {
 // Link TikTok: GSB Club terbuka dulu (masih boleh ditutup)
 if(document.documentElement.classList.contains("tt")){
   $("#ke-club").click();
+  // Kiraan link TikTok: buka (sekali setiap sesi), orang (telefon baru hari ini), tekan Peta, tekan Order
+  const lawat = (ev, x) => { try{ fetch(API_URL, {method: "POST", keepalive: true, headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(Object.assign({action: "lawat", ev}, x || {}))}).catch(() => {}); }catch(e){} };
+  try{
+    if(!sessionStorage.getItem("gsb_lawat")){
+      sessionStorage.setItem("gsb_lawat", "1");
+      const h = new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Kuala_Lumpur"}), baru = localStorage.getItem("gsb_lawat_hari") !== h;
+      localStorage.setItem("gsb_lawat_hari", h);
+      lawat("buka", baru ? {baru: 1} : {});
+    }
+  }catch(e){ lawat("buka"); }
   // Browser TikTok tak buka tetingkap baru (target=_blank): buka link WhatsApp dalam tab yang sama
   document.querySelectorAll('a[href*="wa.me/"]').forEach(x => x.removeAttribute("target"));
   // TikTok sekat buka app WhatsApp: tunjuk nombor + mesej untuk disalin
@@ -629,7 +639,7 @@ if(document.documentElement.classList.contains("tt")){
     x.innerHTML = "📍 Peta";
     const m = (x.parentElement.querySelector(".lk-w").href.match(/ll=([\d.]+),([\d.]+)/) || []), lat = +m[1], lng = +m[2];
     x.addEventListener("click", async e => {
-      e.preventDefault();
+      e.preventDefault(); lawat("peta", {cawangan: x.dataset.cawangan});
       const w = document.createElement("div"); w.className = "peta-penuh"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
       w.innerHTML = `<div class="pp-h"><b>📍 ${gsbEsc(x.dataset.cawangan)}</b><button type="button">✕ Tutup</button></div><div class="pp-m"></div>`;
       w.querySelector("button").onclick = () => w.remove();
@@ -640,7 +650,7 @@ if(document.documentElement.classList.contains("tt")){
       setTimeout(() => pt.invalidateSize(), 50);
     });
   });
-  $("#tt-wa").addEventListener("click", e => { e.preventDefault(); salinWa("Salam GSB, saya nak order (dari TikTok)"); });
+  $("#tt-wa").addEventListener("click", e => { e.preventDefault(); lawat("order"); salinWa("Salam GSB, saya nak order (dari TikTok)"); });
 }
 $("#send").addEventListener("click", async () => {
   const kosong = semakKosong();
