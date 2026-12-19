@@ -1390,10 +1390,11 @@ function doPost(e) {
                     order: order.reverse().slice(0, 5) });
     }
 
-    if (closed) return json({ ok: false, closed: true, error: "Kedai tutup" });
     const nama = clean_(d.nama, 60);
     const nota = clean_(d.nota, 300);
     const offline = isOffline_(nota);
+    // Kedai tutup: order online ditolak. Permintaan cop di gerai (scan QR GSB Club) tetap diterima.
+    if (closed && !offline) return json({ ok: false, closed: true, error: "Kedai tutup" });
     const telefon = String(d.telefon || "").replace(/[^\d+]/g, "").slice(0, 15);
     if (!nama) return json({ ok: false, error: "Nama kosong" });
     if (!/^\+?\d{9,13}$/.test(telefon)) return json({ ok: false, error: "No. telefon tidak sah" });
