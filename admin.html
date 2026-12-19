@@ -1566,7 +1566,44 @@ function renderClub(){
   localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
 }
 // Kiraan link TikTok (owner): berapa orang buka, tekan Peta, tekan Order
-let KIRA_TT_AT = 0;
+let KIRA_TT_AT = 0, KIRA_TT = null;
+const CAW_TT = ["GSB Hiliran", "GSB Outdoor", "GSB Pantai BB"];
+async function eksportKiraTT(kind){
+  if(!KIRA_TT){ alert("Kiraan belum dimuatkan"); return; }
+  const p2 = n => String(n).padStart(2, "0"), d = new Date(), tarikh = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, nama = "Kiraan-TikTok-GSB-" + tarikh;
+  busy("Menyediakan fail…");
+  try{
+    if(kind === "img"){
+      await libs.img();
+      const canvas = await html2canvas($("#tt-kira-cap"), {backgroundColor: "#fff8ea", scale: 2});
+      const H = 70, t = document.createElement("canvas"); t.width = canvas.width; t.height = canvas.height + H * 2;
+      const c = t.getContext("2d"); c.fillStyle = "#4d0a08"; c.fillRect(0, 0, t.width, H * 2);
+      c.fillStyle = "#f5b700"; c.font = "bold 40px system-ui, sans-serif"; c.fillText("Kiraan Link TikTok GSB", 28, 62);
+      c.fillStyle = "#fff7ea"; c.font = "30px system-ui, sans-serif"; c.fillText("Dijana " + d.toLocaleString("ms-MY"), 28, 112);
+      c.drawImage(canvas, 0, H * 2);
+      t.toBlob(b => saveBlob(b, nama + ".png"), "image/png");
+    }
+    if(kind === "pdf"){
+      await libs.pdf();
+      const { jsPDF } = window.jspdf, doc = new jsPDF({unit: "mm", format: "a4"}), red = [140, 23, 20];
+      const H = KIRA_TT, jum = (n, k) => H.slice(0, n).reduce((a, h) => a + (Number(h[k]) || 0), 0), K = ["orang", "buka", "peta", "order", "club"];
+      const hr = h => h.slice(6, 8) + "/" + h.slice(4, 6) + "/" + h.slice(0, 4);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("Kiraan Link TikTok — Gerai Singgoh Betor", 14, 16);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(`Dijana: ${d.toLocaleString("ms-MY")} oleh ${USER}`, 14, 23);
+      doc.autoTable({startY: 28, theme: "grid", headStyles: {fillColor: red}, head: [["", "Orang", "Buka", "Peta", "Order", "Club"]],
+        body: [["Hari ini", 1], ["7 hari", 7], ["30 hari", 30]].map(b => [b[0]].concat(K.map(k => String(jum(b[1], k))))),
+        columnStyles: {1: {halign: "right"}, 2: {halign: "right"}, 3: {halign: "right"}, 4: {halign: "right"}, 5: {halign: "right"}}});
+      doc.autoTable({startY: doc.lastAutoTable.finalY + 6, theme: "grid", headStyles: {fillColor: red}, head: [["Tekan Peta ikut cawangan", "Hari ini", "7 hari", "30 hari"]],
+        body: CAW_TT.map(c => [c].concat([1, 7, 30].map(n => String(jum(n, "peta:" + c))))), columnStyles: {1: {halign: "right"}, 2: {halign: "right"}, 3: {halign: "right"}}});
+      doc.autoTable({startY: doc.lastAutoTable.finalY + 6, theme: "grid", headStyles: {fillColor: red}, styles: {fontSize: 9},
+        head: [["Tarikh", "Orang", "Buka", "Peta", "Order", "Club"].concat(CAW_TT)],
+        body: H.slice(0, 30).map(h => [hr(h.hari)].concat(K.map(k => String(Number(h[k]) || 0)), CAW_TT.map(c => String(Number(h["peta:" + c]) || 0))))});
+      doc.setFontSize(8.5); doc.text("Orang = telefon berbeza yang buka link dalam sehari. Club = tekan Semak dalam GSB Club.", 14, doc.lastAutoTable.finalY + 6);
+      doc.save(nama + ".pdf");
+    }
+  }catch(e){ alert("Tak dapat sediakan fail. Cuba lagi."); }
+  busy("");
+}
 async function kiraTikTok(paksa){
   const el = $("#tiktok-kira"); if(!el) return;
   if(!paksa && Date.now() - KIRA_TT_AT < 60000) return;
@@ -1578,11 +1615,12 @@ async function kiraTikTok(paksa){
     el.innerHTML = `<p style="font-size:.85rem;opacity:.85">📊 Kiraan belum aktif. Kemas kini Apps Script dulu (versi baru), kemudian buka semula Tetapan.</p>`; return;
   }
   const H = out.hari, jum = (n, k) => H.slice(0, n).reduce((a, h) => a + (Number(h[k]) || 0), 0);
+  KIRA_TT = H;
   const baris = [["Hari ini", 1], ["7 hari", 7], ["30 hari", 30]];
   const sel = "padding:7px 4px;text-align:center;border-bottom:1px solid rgba(0,0,0,.12)";
   const semalam = H[1] || {};
   const CAW = ["GSB Hiliran", "GSB Outdoor", "GSB Pantai BB"], jumC = (n, c) => jum(n, "peta:" + c);
-  el.innerHTML = `<h4 style="margin:0 0 6px;font-size:.95rem">📊 Kiraan link TikTok</h4>
+  el.innerHTML = `<div id="tt-kira-cap" style="background:var(--cream,#fff8ea);color:#2a0f08;padding:2px 0"><h4 style="margin:0 0 6px;font-size:.95rem">📊 Kiraan link TikTok</h4>
     <table style="width:100%;border-collapse:collapse;font-size:.84rem">
       <tr style="font-weight:900"><td style="${sel};text-align:left"></td><td style="${sel}">👤 Orang</td><td style="${sel}">👀 Buka</td><td style="${sel}">📍 Peta</td><td style="${sel}">💬 Order</td><td style="${sel}">👑 Club</td></tr>
       ${baris.map(b => `<tr><td style="${sel};text-align:left;font-weight:800">${b[0]}</td><td style="${sel}"><b>${jum(b[1], "orang")}</b></td><td style="${sel}">${jum(b[1], "buka")}</td><td style="${sel}">${jum(b[1], "peta")}</td><td style="${sel}">${jum(b[1], "order")}</td><td style="${sel}">${jum(b[1], "club")}</td></tr>`).join("")}
@@ -1592,7 +1630,11 @@ async function kiraTikTok(paksa){
     <table style="width:100%;border-collapse:collapse;font-size:.84rem">
       <tr style="font-weight:900"><td style="${sel};text-align:left">Cawangan</td>${baris.map(b => `<td style="${sel}">${b[0]}</td>`).join("")}</tr>
       ${CAW.map(c => `<tr><td style="${sel};text-align:left;font-weight:800">${esc(c)}</td>${baris.map(b => `<td style="${sel}"><b>${jumC(b[1], c)}</b></td>`).join("")}</tr>`).join("")}
-    </table>
+    </table></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <button class="bigbtn" type="button" style="margin:0" data-kirattx="img">⬇ Gambar</button>
+      <button class="bigbtn" type="button" style="margin:0" data-kirattx="pdf">⬇ PDF</button>
+    </div>
     <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold);margin-top:8px" data-kiratt="1">🔄 Muat semula kiraan</button>`;
 }
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
@@ -1625,6 +1667,7 @@ function clubClick(t){
     return true;
   }
   if(b.dataset.kiratt){ kiraTikTok(true); return true; }
+  if(b.dataset.kirattx){ eksportKiraTT(b.dataset.kirattx); return true; }
   if(b.dataset.tiktokshare){
     const link = new URL("tiktok/", location.href).href, txt = "🍗 Ayam Gepuk GSB (Gerai Singgoh Betor)\n" + link;
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
