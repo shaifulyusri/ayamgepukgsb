@@ -1021,7 +1021,7 @@ async function api(params){
 }
 function authFail(out){
   if(out.error === "PIN salah" || /cubaan/.test(out.error||"")){
-    localStorage.removeItem("gsb_pin"); PIN = ""; clearInterval(timer); show("login"); $("#lerr").textContent = out.error; return true;
+    localStorage.removeItem("gsb_pin"); buangSnap(); PIN = ""; clearInterval(timer); show("login"); $("#lerr").textContent = out.error; return true;
   }
   return false;
 }
@@ -1034,6 +1034,34 @@ async function load(){
     const out = await api({});
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     checkNew(out.orders || []);
+    terapData(out);
+    simpanSnap(out);
+    if(pickDate) await loadDay();
+    show("app"); render();
+    // Semua rekod (untuk Club) diambil di belakang: skrin Pesanan tak perlu tunggu
+    loadAll(false).then(() => { checkCopLog(); if(view === "club") renderClub(); });
+    checkCopLog();
+    if(notifA() === "granted") langganA().catch(() => {}); else skrinNotifA();
+    if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu(); else if(view === "rider") loadRider();
+    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
+  }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
+}
+// Data terakhir disimpan dalam telefon: app terus tunjuk pesanan bila dibuka, kemudian kemas kini sendiri
+const SNAP_K = "gsb_snap";
+const snapTag = () => { let h = 7; for(const c of PIN + "|" + DEV) h = (h * 31 + c.charCodeAt(0)) | 0; return String(h); };
+function simpanSnap(out){ try{ localStorage.setItem(SNAP_K, JSON.stringify({k: snapTag(), t: Date.now(), out})); }catch(e){ buangSnap(); } }
+function buangSnap(){ try{ localStorage.removeItem(SNAP_K); }catch(e){} }
+function paparSnap(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SNAP_K) || "null");
+    if(!s || s.k !== snapTag() || !s.out || !s.out.ok || Date.now() - s.t > 3 * 86400000) return false;
+    terapData(s.out); show("app"); render();
+    if(view === "menu" && !menuDirty) renderMenu();
+    $("#upd").textContent = "⏳ Memuatkan pesanan terkini… (paparan " + new Date(s.t).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + ")";
+    return true;
+  }catch(e){ return false; }
+}
+function terapData(out){
     orders = out.orders; PRICES = out.prices || {}; USER = out.user || "";
     ROLE = out.role === "owner" ? "owner" : "staff"; COPPLUS = !!out.copPlus; TOLAKCOP = !!out.tolakCop;
     V2 = out.v >= 2; POS = !!out.pos; if(out.menu && !menuDirty) MENU = out.menu; STAFF = out.staff || []; STAFF_PIN = out.staffPin || []; LUPUT = out.luputHari || 90;
@@ -1046,14 +1074,6 @@ async function load(){
     HANTAR = typeof out.hantar === "boolean" ? out.hantar : null; RIDERS = out.riders || []; CAJ_H = out.caj ?? 5; BAYAR_R = out.bayarTrip ?? 5; BANK_K = out.bankKedai || null; RON = out.riderOnline || []; renderHantar();
     if(out.promo) PROMOS = out.promo; renderPromoBtn(); renderHargaBtn();
     VAPID_A = out.vapid || ""; APUSH = !!out.apush;
-    if(pickDate) await loadDay();
-    await loadAll(false);
-    checkCopLog();
-    show("app"); render();
-    if(notifA() === "granted") langganA().catch(() => {}); else skrinNotifA();
-    if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu(); else if(view === "rider") loadRider();
-    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
-  }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
 }
 
 const sameDay = (d, ref = new Date()) => new Date(d).toDateString() === ref.toDateString();
@@ -1115,7 +1135,7 @@ function render(){
       <div class="foot">${isOffline(o) ? '<div class="tot"></div>' : `<div class="tot"><small>JUMLAH</small>${rm2(o.jumlah)}</div>`}${btns ? `<div class="acts">${btns}</div>` : ""}</div>
     </div>`;
   }).join("");
-  $$("#list .proof img[data-id]").forEach(loadImg);
+  $$("#list .proof img[data-id]").forEach(el => { if(imgNampak && !imgCache[el.dataset.id]) imgNampak.observe(el); else loadImg(el); });
 }
 
 function statusButtons(o, detail){
@@ -1142,10 +1162,29 @@ function statusButtons(o, detail){
 
 // Gambar bukti diambil melalui app (perlu PIN) kerana fail Drive adalah peribadi
 const imgCache = {};
+// Gambar yang dah pernah dimuat disimpan dalam telefon (tak perlu ambil dari Google lagi bila app dibuka semula)
+const IMG_C = "gsb-bukti-v1", imgKey = id => new URL("__bukti/" + encodeURIComponent(id), location.href).href;
+async function imgSimpanan(id){ try{ if(!window.caches) return ""; const c = await caches.open(IMG_C), r = await c.match(imgKey(id)); return r ? await r.text() : ""; }catch(e){ return ""; } }
+async function imgSimpan(id, src){
+  try{ if(!window.caches || !src) return; const c = await caches.open(IMG_C); await c.put(imgKey(id), new Response(src));
+    const ks = await c.keys(); for(let i = 0; i < ks.length - 150; i++) await c.delete(ks[i]); }catch(e){}
+}
+let imgJalan = 0; const imgGilir = [];
+function imgAmbil(id){ return new Promise(ok => { imgGilir.push({id, ok}); imgSeterus(); }); }
+function imgSeterus(){
+  while(imgJalan < 3 && imgGilir.length){
+    const {id, ok} = imgGilir.shift(); imgJalan++;
+    api({action:"img", id}).then(o => o.ok ? `data:${o.type};base64,${o.data}` : "").catch(() => "")
+      .then(src => { imgJalan--; if(src) imgSimpan(id, src); ok(src); imgSeterus(); });
+  }
+}
 function getImg(id){
-  if(!imgCache[id]) imgCache[id] = api({action:"img", id}).then(o => o.ok ? `data:${o.type};base64,${o.data}` : "").catch(() => "");
+  if(!imgCache[id]) imgCache[id] = imgSimpanan(id).then(s => s || imgAmbil(id));
   return imgCache[id];
 }
+const imgNampak = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+  if(e.isIntersecting){ imgNampak.unobserve(e.target); loadImg(e.target); }
+}), {rootMargin: "400px 0px"}) : null;
 async function loadImg(el){ const src = await getImg(el.dataset.id); if(src) el.src = src; else el.alt = "Gagal muat"; }
 
 const findOrder = no => orders.find(x => x.no === no) || (dayOrders||[]).find(x => x.no === no) || (report.orders||[]).find(x => x.no === no);
@@ -1746,7 +1785,7 @@ async function ownerPin(){
   try{
     const out = await api({action:"setpin", target: "owner", newpin: np.trim()});
     if(!out.ok) throw new Error(out.error);
-    PIN = np.trim(); localStorage.setItem("gsb_pin", PIN); alert("✅ PIN Owner disimpan.");
+    PIN = np.trim(); localStorage.setItem("gsb_pin", PIN); buangSnap(); alert("✅ PIN Owner disimpan.");
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
 }
 
@@ -2299,14 +2338,15 @@ document.addEventListener("keydown", e => { if(e.key === "Escape"){ if(!$("#wash
 $("#wa-close").addEventListener("click", closeWa);
 $("#wa-go").addEventListener("click", () => setTimeout(closeWa, 300));
 $("#refresh").onclick = () => { load(); if(view === "sales") loadReport(); };
-$("#logout").onclick = () => { localStorage.removeItem("gsb_pin"); PIN = ""; ROLE = "staff"; clearInterval(timer); $("#pin").value = ""; setView("orders"); show("login"); };
+$("#logout").onclick = () => { localStorage.removeItem("gsb_pin"); buangSnap(); PIN = ""; ROLE = "staff"; clearInterval(timer); $("#pin").value = ""; setView("orders"); show("login"); };
 $("#go").onclick = () => { PIN = $("#pin").value.trim(); if(!PIN) return; localStorage.setItem("gsb_pin", PIN); $("#lerr").textContent = ""; start(); };
 $("#pin").addEventListener("keydown", e => { if(e.key === "Enter") $("#go").click(); });
 
 // ===== Pasang sebagai app =====
 if("serviceWorker" in navigator && window.isSecureContext){
-  navigator.serviceWorker.register("sw.js");
+  navigator.serviceWorker.register("sw-uji.js", {scope: "./admin-uji.html"});
   navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "order-baru" && PIN) load(); });
+  navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "versi-baru") versiBaru(); });
 }
 // ===== Notifikasi order baru (owner & staf): telefon berbunyi walaupun app ditutup =====
 let VAPID_A = "", APUSH = false, notifTanyaSesi = false;
@@ -2386,7 +2426,14 @@ $("#wake").onclick = () => {
 };
 document.addEventListener("visibilitychange", () => { if(!document.hidden) applyWake(); });
 document.addEventListener("visibilitychange", () => { if(!document.hidden && PIN && API_URL) load(); });
-function start(){ applyWake(); load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 20000); }
+// Versi app baru: muat semula sendiri jika app baru dibuka (bawah 20 saat, tiada taip), jika tidak bila app dibuka semula
+const T_BUKA = Date.now(); let perluMuatSemula = false;
+function versiBaru(){
+  const sibuk = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(Date.now() - T_BUKA < 20000 && !sibuk) location.reload(); else perluMuatSemula = true;
+}
+document.addEventListener("visibilitychange", () => { if(perluMuatSemula && document.hidden) location.reload(); });
+function start(){ applyWake(); if(API_URL) paparSnap(); load(); clearInterval(timer); timer = setInterval(() => { if(!document.hidden) load(); }, 20000); }
 if(PIN || !API_URL) start(); else show("login");
 </script>
 </body>
