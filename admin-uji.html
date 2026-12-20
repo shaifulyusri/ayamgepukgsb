@@ -135,6 +135,12 @@
   .dsum{background:rgba(0,0,0,.25);border:1px dashed var(--gold);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700;text-align:center}
   .busy{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:var(--red-deep);font-weight:900;padding:12px 18px;border-radius:12px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.4)}
   .hidden{display:none!important}
+  /* Kotak Hantar WhatsApp selepas cop diterima: butang betul supaya telefon tak sekat */
+  #washeet{z-index:50;display:flex;align-items:center}
+  #washeet .box{width:100%}
+  #washeet h2{color:var(--gold);font-size:1.2rem;font-weight:900}
+  #washeet .wamsg{background:#fff;color:#222;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:.9rem;white-space:pre-line;max-height:40vh;overflow-y:auto;word-break:break-word}
+  #washeet .wago{display:block;text-align:center;margin-top:14px;padding:15px;border-radius:12px;background:#25d366;color:#08310f;font-weight:900;font-size:1.1rem;text-decoration:none}
   /* Logo hidup: terapung 3D, bercahaya, kilauan */
   .logo3d{position:relative;width:54px;flex-shrink:0}
   .logo3d img{width:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -527,6 +533,7 @@
       <div class="card"><h3>🎵 Link TikTok</h3>
         <p style="font-size:.85rem;margin-top:4px">📲 Link khas untuk bio / video TikTok (lokasi kedai, banner, GSB Club + butang order terus ke WhatsApp):<br><a id="tiktoklink" style="word-break:break-all;color:#1565c0;font-weight:900;text-decoration:underline" target="_blank" rel="noopener"></a></p>
         <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold)" data-tiktokshare="1">📤 Kongsi link TikTok</button>
+        <div id="tiktok-kira" class="hidden" style="margin-top:12px"></div>
       </div>
       <div id="t-staf"></div>
       <div id="t-rider"></div>
@@ -543,6 +550,15 @@
 <!-- Butiran resit -->
 <div id="detail" class="modal hidden" role="dialog" aria-modal="true" aria-label="Butiran pesanan">
   <div class="box" id="dbox"></div>
+</div>
+<div id="washeet" class="modal hidden" role="dialog" aria-modal="true" aria-label="Hantar WhatsApp">
+  <div class="box">
+    <h2 id="wa-tt"></h2>
+    <p id="wa-sub" style="margin-top:6px"></p>
+    <div class="wamsg" id="wa-msg"></div>
+    <a class="wago" id="wa-go" href="#" target="_blank" rel="noopener">💬 Hantar WhatsApp ke customer</a>
+    <button class="close" id="wa-close">Tutup (tak hantar)</button>
+  </div>
 </div>
 <div id="busy" class="busy hidden" role="status"></div>
 <div id="neworder" class="neworder hidden" role="alert"></div>
@@ -789,7 +805,7 @@ async function openBank(){
     <button type="button" id="kb-save" style="width:100%;margin-top:10px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan akaun bank</button>
     ${BANK_K ? '<button type="button" id="kb-reset" style="width:100%;margin-top:8px;border:2px solid var(--gold);border-radius:12px;padding:10px;font:inherit;font-weight:900;background:transparent;color:var(--gold)">↩️ Guna akaun asal</button>' : ""}
     <h3 style="margin:18px 0 6px;font-size:1rem">📱 DuitNow QR</h3>
-    <img id="q-now" src="img/duitnow-qr.jpg" alt="QR sekarang" style="width:100%;max-width:260px;border-radius:12px;margin:0 auto 10px;display:block;background:#fff">
+    <img id="q-now" src="img/duitnow-qr.jpg?v=2" alt="QR sekarang" style="width:100%;max-width:260px;border-radius:12px;margin:0 auto 10px;display:block;background:#fff">
     <label style="display:block;text-align:center;border:2px dashed var(--gold);border-radius:12px;padding:14px;font-weight:900;color:var(--gold);cursor:pointer">📷 Pilih gambar QR baru<input type="file" id="q-file" accept="image/*" style="display:none"></label>
     <div id="q-prev" class="hidden" style="margin-top:12px;text-align:center"><b>QR baru:</b><img id="q-img" alt="QR baru" style="width:100%;max-width:260px;border-radius:12px;margin:6px auto 10px;display:block;background:#fff">
       <button type="button" id="q-save" style="width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:1.05rem;background:var(--gold);color:#4d0a08">💾 Simpan QR</button></div>
@@ -1191,7 +1207,7 @@ const PROMO_ORDER = "\n\nTerima kasih kerana memilih Ayam Gepuk GSB! 🙏 Untuk 
 function notifyCustomer(no, kind){
   const o = findOrder(no); if(!o) return;
   const n = waNumber(o.telefon);
-  if(!n){ if(kind === "siap") alert("Pesanan ini tiada nombor telefon pelanggan, jadi WhatsApp tidak dibuka."); return; }
+  if(!n){ if(kind === "siap" || kind === "chop") alert(`Nombor telefon pelanggan (${o.telefon || "tiada"}) tak lengkap, jadi WhatsApp tidak dibuka.`); return; }
   const st = stampInfo(o);
   const tnm = st ? TIERS[st.tier].nama : "";
   const percuma = st && st.full ? `🎉 *TAHNIAH!* Kad GSB Club anda dah penuh. Anda dapat *${st.gifts > 1 ? st.gifts + " SET" : "1 SET"} PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁` : "";
@@ -1199,15 +1215,22 @@ function notifyCustomer(no, kind){
   const naik = st && st.naik ? `🎊 Tahniah! Anda naik ke tahap *${tnm}*!` : "";
   const kad = !st ? "" : "\n\n" + [naik, status, percuma].filter(Boolean).join("\n");
   if(kind === "chop"){
-    if(!st) return;
     const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.` + kad + PROMO_ORDER;
-    window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
+    showWa(`✅ Cop diterima`, `${o.nama} (${o.no})${st ? " · +" + st.n + " cop" : ""}`, m, `https://wa.me/${n}?text=${encodeURIComponent(m)}`); return;
   }
   const msg = kind === "siap"
     ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\n${o.cara === "Hantar" ? "🛵 Rider kami akan hantar ke alamat anda. Semak status & lokasi rider di laman order (👑 GSB Club & semak order saya)." : "Sila ambil di Gerai Singgoh Betor."} Terima kasih! 🙏` + PROMO_ORDER
     : `Salam ${o.nama}, berkenaan pesanan ${o.no} anda di Gerai Singgoh Betor:`;
   window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, "_blank");
 }
+
+// Kotak dengan butang WhatsApp sebenar: owner tekan sendiri, jadi telefon tak sekat (window.open lepas tunggu server disekat)
+function showWa(tt, sub, msg, url){
+  busy("");
+  $("#wa-tt").textContent = tt; $("#wa-sub").textContent = sub; $("#wa-msg").textContent = msg; $("#wa-go").href = url;
+  $("#washeet").classList.remove("hidden");
+}
+function closeWa(){ $("#washeet").classList.add("hidden"); }
 
 // ====================== BUTIRAN RESIT ======================
 async function openDetail(no){
@@ -1459,7 +1482,7 @@ async function terimaCop(no, undo){
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     patchOrder(no, x => { x.kira = !undo; x.sah = undo ? "" : USER; x.sahAt = undo ? "" : new Date().toISOString(); });
     refreshViews(no); if(view === "club") renderClub();
-    if(!undo){ busy(""); if(confirm("✅ Cop diterima. Hantar WhatsApp kepada customer?")) notifyCustomer(no, "chop"); }
+    if(!undo){ busy(""); notifyCustomer(no, "chop"); }
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
@@ -1564,10 +1587,83 @@ function renderClub(){
 `;
   localStorage.setItem("gsb_logseen", String(Date.now())); setTimeout(checkCopLog, 0);
 }
+// Kiraan link TikTok (owner): berapa orang buka, tekan Peta, tekan Order
+let KIRA_TT_AT = 0, KIRA_TT = null;
+const CAW_TT = ["GSB Hiliran", "GSB Outdoor", "GSB Pantai BB"];
+async function eksportKiraTT(kind){
+  if(!KIRA_TT){ alert("Kiraan belum dimuatkan"); return; }
+  const p2 = n => String(n).padStart(2, "0"), d = new Date(), tarikh = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, nama = "Kiraan-TikTok-GSB-" + tarikh;
+  busy("Menyediakan fail…");
+  try{
+    if(kind === "img"){
+      await libs.img();
+      const canvas = await html2canvas($("#tt-kira-cap"), {backgroundColor: "#fff8ea", scale: 2});
+      const H = 70, t = document.createElement("canvas"); t.width = canvas.width; t.height = canvas.height + H * 2;
+      const c = t.getContext("2d"); c.fillStyle = "#4d0a08"; c.fillRect(0, 0, t.width, H * 2);
+      c.fillStyle = "#f5b700"; c.font = "bold 40px system-ui, sans-serif"; c.fillText("Kiraan Link TikTok GSB", 28, 62);
+      c.fillStyle = "#fff7ea"; c.font = "30px system-ui, sans-serif"; c.fillText("Dijana " + d.toLocaleString("ms-MY"), 28, 112);
+      c.drawImage(canvas, 0, H * 2);
+      t.toBlob(b => saveBlob(b, nama + ".png"), "image/png");
+    }
+    if(kind === "pdf"){
+      await libs.pdf();
+      const { jsPDF } = window.jspdf, doc = new jsPDF({unit: "mm", format: "a4"}), red = [140, 23, 20];
+      const H = KIRA_TT, jum = (n, k) => H.slice(0, n).reduce((a, h) => a + (Number(h[k]) || 0), 0), K = ["orang", "buka", "peta", "order", "club"];
+      const hr = h => h.slice(6, 8) + "/" + h.slice(4, 6) + "/" + h.slice(0, 4);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("Kiraan Link TikTok — Gerai Singgoh Betor", 14, 16);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(`Dijana: ${d.toLocaleString("ms-MY")} oleh ${USER}`, 14, 23);
+      doc.autoTable({startY: 28, theme: "grid", headStyles: {fillColor: red}, head: [["", "Orang", "Buka", "Peta", "Order", "Club"]],
+        body: [["Hari ini", 1], ["7 hari", 7], ["30 hari", 30]].map(b => [b[0]].concat(K.map(k => String(jum(b[1], k))))),
+        columnStyles: {1: {halign: "right"}, 2: {halign: "right"}, 3: {halign: "right"}, 4: {halign: "right"}, 5: {halign: "right"}}});
+      doc.autoTable({startY: doc.lastAutoTable.finalY + 6, theme: "grid", headStyles: {fillColor: red}, head: [["Tekan Peta ikut cawangan", "Hari ini", "7 hari", "30 hari"]],
+        body: CAW_TT.map(c => [c].concat([1, 7, 30].map(n => String(jum(n, "peta:" + c))))), columnStyles: {1: {halign: "right"}, 2: {halign: "right"}, 3: {halign: "right"}}});
+      doc.autoTable({startY: doc.lastAutoTable.finalY + 6, theme: "grid", headStyles: {fillColor: red}, styles: {fontSize: 9},
+        head: [["Tarikh", "Orang", "Buka", "Peta", "Order", "Club"].concat(CAW_TT)],
+        body: H.slice(0, 30).map(h => [hr(h.hari)].concat(K.map(k => String(Number(h[k]) || 0)), CAW_TT.map(c => String(Number(h["peta:" + c]) || 0))))});
+      doc.setFontSize(8.5); doc.text("Orang = telefon berbeza yang buka link dalam sehari. Club = tekan Semak dalam GSB Club.", 14, doc.lastAutoTable.finalY + 6);
+      doc.save(nama + ".pdf");
+    }
+  }catch(e){ alert("Tak dapat sediakan fail. Cuba lagi."); }
+  busy("");
+}
+async function kiraTikTok(paksa){
+  const el = $("#tiktok-kira"); if(!el) return;
+  if(!paksa && Date.now() - KIRA_TT_AT < 60000) return;
+  KIRA_TT_AT = Date.now();
+  el.classList.remove("hidden");
+  if(!el.innerHTML) el.innerHTML = '<p style="font-size:.85rem;opacity:.8">📊 Memuatkan kiraan…</p>';
+  let out = null; try{ out = await api({action: "lawatan", hari: 30}); }catch(e){}
+  if(!out || !out.ok || !Array.isArray(out.hari)){
+    el.innerHTML = `<p style="font-size:.85rem;opacity:.85">📊 Kiraan belum aktif. Kemas kini Apps Script dulu (versi baru), kemudian buka semula Tetapan.</p>`; return;
+  }
+  const H = out.hari, jum = (n, k) => H.slice(0, n).reduce((a, h) => a + (Number(h[k]) || 0), 0);
+  KIRA_TT = H;
+  const baris = [["Hari ini", 1], ["7 hari", 7], ["30 hari", 30]];
+  const sel = "padding:7px 4px;text-align:center;border-bottom:1px solid rgba(0,0,0,.12)";
+  const semalam = H[1] || {};
+  const CAW = ["GSB Hiliran", "GSB Outdoor", "GSB Pantai BB"], jumC = (n, c) => jum(n, "peta:" + c);
+  el.innerHTML = `<div id="tt-kira-cap" style="background:var(--cream,#fff8ea);color:#2a0f08;padding:2px 0"><h4 style="margin:0 0 6px;font-size:.95rem">📊 Kiraan link TikTok</h4>
+    <table style="width:100%;border-collapse:collapse;font-size:.84rem">
+      <tr style="font-weight:900"><td style="${sel};text-align:left"></td><td style="${sel}">👤 Orang</td><td style="${sel}">👀 Buka</td><td style="${sel}">📍 Peta</td><td style="${sel}">💬 Order</td><td style="${sel}">👑 Club</td></tr>
+      ${baris.map(b => `<tr><td style="${sel};text-align:left;font-weight:800">${b[0]}</td><td style="${sel}"><b>${jum(b[1], "orang")}</b></td><td style="${sel}">${jum(b[1], "buka")}</td><td style="${sel}">${jum(b[1], "peta")}</td><td style="${sel}">${jum(b[1], "order")}</td><td style="${sel}">${jum(b[1], "club")}</td></tr>`).join("")}
+    </table>
+    <p style="font-size:.8rem;margin:6px 0 0;opacity:.85">👑 Club = tekan Semak (status order & kad). Semalam: ${Number(semalam.orang) || 0} orang, ${Number(semalam.buka) || 0} kali buka.</p>
+    <h4 style="margin:14px 0 6px;font-size:.95rem">📍 Tekan Peta ikut cawangan</h4>
+    <table style="width:100%;border-collapse:collapse;font-size:.84rem">
+      <tr style="font-weight:900"><td style="${sel};text-align:left">Cawangan</td>${baris.map(b => `<td style="${sel}">${b[0]}</td>`).join("")}</tr>
+      ${CAW.map(c => `<tr><td style="${sel};text-align:left;font-weight:800">${esc(c)}</td>${baris.map(b => `<td style="${sel}"><b>${jumC(b[1], c)}</b></td>`).join("")}</tr>`).join("")}
+    </table></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <button class="bigbtn" type="button" style="margin:0" data-kirattx="img">⬇ Gambar</button>
+      <button class="bigbtn" type="button" style="margin:0" data-kirattx="pdf">⬇ PDF</button>
+    </div>
+    <button class="bigbtn" type="button" style="background:transparent;color:var(--gold);border:2px solid var(--gold);margin-top:8px" data-kiratt="1">🔄 Muat semula kiraan</button>`;
+}
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
 function renderStaf(){
   const ol = $("#orderlink"); if(ol){ ol.textContent = ol.href = new URL("./", location.href).href; }
   const tl = $("#tiktoklink"); if(tl){ tl.textContent = tl.href = new URL("tiktok/", location.href).href; }
+  if(isOwner()) kiraTikTok();
   const el = $("#t-staf"); if(!el) return;
   el.innerHTML = `
     ${isOwner() ? `<div class="card" id="staffbox"><h3>👥 Staf & PIN owner</h3>
@@ -1592,6 +1688,8 @@ function clubClick(t){
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
     return true;
   }
+  if(b.dataset.kiratt){ kiraTikTok(true); return true; }
+  if(b.dataset.kirattx){ eksportKiraTT(b.dataset.kirattx); return true; }
   if(b.dataset.tiktokshare){
     const link = new URL("tiktok/", location.href).href, txt = "🍗 Ayam Gepuk GSB (Gerai Singgoh Betor)\n" + link;
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
@@ -1618,7 +1716,7 @@ async function addCop(pre){
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     await load(); await loadAll(true); renderClub();
     const o = findOrder(out.no) || (allOrders || []).find(x => x.no === out.no);
-    if(o && confirm("✅ Cop ditambah. Hantar WhatsApp kepada customer?")) notifyCustomerObj(o);
+    if(o){ busy(""); notifyCustomerObj(o); $("#wa-tt").textContent = "✅ Cop ditambah"; }
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
@@ -2197,7 +2295,9 @@ $("#jadualbtn").onclick = () => { if(isOwner()) openJadual(); };
 $("#prev").onclick = () => shift(-1);
 $("#next").onclick = () => shift(1);
 $("#detail").addEventListener("contextmenu", e => { if(!isOwner()) e.preventDefault(); });
-document.addEventListener("keydown", e => { if(e.key === "Escape") closeDetail(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ if(!$("#washeet").classList.contains("hidden")) closeWa(); else closeDetail(); } });
+$("#wa-close").addEventListener("click", closeWa);
+$("#wa-go").addEventListener("click", () => setTimeout(closeWa, 300));
 $("#refresh").onclick = () => { load(); if(view === "sales") loadReport(); };
 $("#logout").onclick = () => { localStorage.removeItem("gsb_pin"); PIN = ""; ROLE = "staff"; clearInterval(timer); $("#pin").value = ""; setView("orders"); show("login"); };
 $("#go").onclick = () => { PIN = $("#pin").value.trim(); if(!PIN) return; localStorage.setItem("gsb_pin", PIN); $("#lerr").textContent = ""; start(); };
