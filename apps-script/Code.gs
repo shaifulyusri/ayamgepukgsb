@@ -886,15 +886,16 @@ function pelangganPOS_(tulis) {
 // Automatik tanpa kebenaran Google baru: app Pesanan GSB (owner/staf) muat semula setiap 20 saat; sekali setiap 10 minit
 // permintaan itu turut segerak pelanggan ke POS. (Pilihan: pasangPelangganPOS pasang pemicu masa, perlu kebenaran script.scriptapp.)
 const PELANGGAN_MS = 10 * 60000;
-function pelangganAuto_(props) {
+function pelangganAuto_(props, ms) {
   try {
-    if (!posOn_(props) || Date.now() - Number(props.getProperty("pelangganT") || 0) < PELANGGAN_MS) return;
+    if (!posOn_(props) || Date.now() - Number(props.getProperty("pelangganT") || 0) < (ms || PELANGGAN_MS)) return;
     props.setProperty("pelangganT", String(Date.now()));   // tanda dulu supaya permintaan lain tak jalan serentak
     segerakPelangganPOS();
   } catch (err) { console.warn("pelangganAuto: " + err); }
 }
 // Pemicu masa (setiap 10 minit)
 function segerakPelangganPOS() {
+  try { PropertiesService.getScriptProperties().setProperty("pelangganT", String(Date.now())); } catch (err) {}   // pemicu masa pun kira
   const cache = CacheService.getScriptCache();
   if (cache.get("pelangganPOS")) return;      // larian sebelum ini belum habis
   cache.put("pelangganPOS", "1", 300);
@@ -1129,7 +1130,7 @@ function padamGambarLama_(props, had) {
 function padamGambarAuto_(props) {       // sekali sehari sahaja
   const hari = tarikhMY_(Date.now());
   if (props.getProperty("padamGambar") === hari) return;
-  props.setProperty("padamGambar", hari);
+  props.setProperty("padamGambar", hari); props.setProperty("padamGambarT", String(Date.now()));
   try { padamGambarLama_(props, 40); } catch (err) { console.error("padamGambar: " + err); }
 }
 function padamGambarRider() {            // Run dari editor: padam semua sekali gus
@@ -1757,7 +1758,14 @@ function doGet(e) {
   // App GSB RIDER hanya untuk PIN rider; PIN rider tak boleh buka app Rekod Pesanan
   if (p.app === "rider") return who.role === "rider" ? rider_(p, who, props) : json({ ok: false, error: "Ini bukan PIN rider" });
   if (who.role === "rider") return json({ ok: false, error: "Ini PIN rider. Guna app GSB RIDER." });
-  if (!p.action) pelangganAuto_(props);     // Pangkalan Data Pelanggan POS: segerak setiap 10 minit bila app Pesanan GSB dibuka
+  // Kerja berat (segerak Pelanggan POS, padam gambar lama) jalan dalam permintaan "latar" yang app hantar SELEPAS pesanan
+  // dipaparkan, supaya app buka laju. Pengaman: jika app lama (tiada "latar") tak jalan 30 minit, jalan di sini macam dulu.
+  if (p.action === "latar") {
+    pelangganAuto_(props, PELANGGAN_MS);
+    if (owner) padamGambarAuto_(props);
+    return json({ ok: true });
+  }
+  if (!p.action) pelangganAuto_(props, 3 * PELANGGAN_MS);
   const copPlus = owner || STAF_COP.some(function (n) { return String(n).trim().toLowerCase() === String(who.name).trim().toLowerCase(); });
   const since = copSince_(props);
   const lock = LockService.getScriptLock();
@@ -2123,7 +2131,7 @@ function doGet(e) {
 
   const base = { ok: true, user: who.name, role: who.role, prices: prices_(), menu: menuStok_(props), ayam: ayam_(props),
                  open: open_(props), jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()), notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", v: 2, tolakCop: true, luputHari: LUPUT_HARI };
-  if (owner) padamGambarAuto_(props);
+  if (owner && Number(props.getProperty("padamGambarT") || 0) < Date.now() - 2 * 86400000) padamGambarAuto_(props);   // pengaman: biasanya jalan dalam "latar"
   if (owner) { base.staff = names_(props); base.staffPin = staffPins_(props); base.riders = riderList_(props); base.promo = promos_(props); }
   base.hantar = hantarOn_(props); base.caj = caj_(props); base.bayarTrip = bayarTrip_(props); base.bankKedai = bankKedai_(props); base.riderOnline = riderOnline_(props);
   base.copPlus = copPlus;

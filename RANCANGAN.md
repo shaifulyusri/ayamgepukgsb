@@ -157,6 +157,12 @@
   (Order lepas & Paling kerap dipesan tunjuk makanan online); Kali datang / Jumlah belanja / Terakhir = order POS + order online
   lama tiada dalam POS. Cop gerai hanya nama + telefon. Uji: ujiPelangganPOS (tiada tukar). Jalan sekarang: jalanPelangganPOS.
 
+- App Pesanan GSB buka laju (20 Dis 2026): pesanan terakhir disimpan dalam telefon dan terus dipapar bila app dibuka,
+  kemudian kemas kini sendiri. Semua rekod (Club) diambil di belakang. Gambar bukti disimpan dalam telefon dan dimuat bila nampak.
+  Service worker (gsb-admin-v55) buka fail app dari telefon dan ambil versi baru di belakang (app muat semula sendiri bila ada versi baru).
+  Apps Script: segerak Pelanggan POS & padam gambar lama jalan dalam permintaan "latar" selepas app dibuka (bukan semasa buka).
+  Link percubaan: admin-uji.html (ada jam masa kuning, sw-uji.js).
+
 ## Owner tak mahu
 - Order TAK BOLEH dibatalkan oleh customer. Jangan buat aliran batal / refund customer, jangan sebut "order batal" kepada owner.
 - Anggaran masa tunggu.
