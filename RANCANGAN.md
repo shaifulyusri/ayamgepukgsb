@@ -148,6 +148,10 @@
   + staf tak nampak jumlah QR/ShopeePay/Transfer dalam Duit kaunter (semua cawangan). Siap, tunggu deploy 16 Dis 2026.
   Fail: folder projek pos/gsb-pos-v21.zip. Bunyi "New order" di Dapur untuk order online dah ada sejak V19.
 - Rekod Pesanan tak ikut status POS secara automatik (owner tekan Siap sendiri). Owner tak minta ubah.
+- Pangkalan Data Pelanggan POS <- GSB Club (20 Dis 2026, Apps Script sahaja, POS tak diubah): setiap 10 minit semua
+  customer Rekod Pesanan / Club (nama + telefon) masuk jadual customers POS; order online dalam POS disambung ke customer
+  (Order lepas & Paling kerap dipesan tunjuk makanan online); Kali datang / Jumlah belanja / Terakhir = order POS + order online
+  lama tiada dalam POS. Cop gerai hanya nama + telefon. Uji: ujiPelangganPOS (tiada tukar). Pasang: pasangPelangganPOS.
 
 ## Owner tak mahu
 - Order TAK BOLEH dibatalkan oleh customer. Jangan buat aliran batal / refund customer, jangan sebut "order batal" kepada owner.

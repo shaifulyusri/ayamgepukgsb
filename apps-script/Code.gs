@@ -763,6 +763,152 @@ function ujiPOS() {
   if (tak.length) Logger.log("Menu dalam POS: " + Object.keys(menu).join(" | "));
 }
 
+// ===== Pangkalan Data Pelanggan POS <- GSB Club / Rekod Pesanan (20 Dis 2026) =====
+// Setiap 10 minit (pemicu masa), semua customer dalam Rekod Pesanan / GSB Club (nama + no. telefon) masuk ke
+// "Pangkalan Data Pelanggan" GSB POS (jadual customers). Fail POS (Netlify) tak perlu diubah.
+//  - Customer baru dicipta ikut no. telefon (format POS 60xxxxxxxxx). Nama POS yang dah ada tak ditukar.
+//  - Order online yang dah masuk POS (ID POS) disambung ke customer itu (orders.customer_id), jadi
+//    "Order lepas" & "Paling kerap dipesan" dalam POS turut tunjuk makanan order online.
+//  - "Kali datang", "Jumlah belanja" & "Terakhir" = order POS customer itu (kaunter + online, bukan Batal / Menunggu bayaran)
+//    + order online lama yang tiada dalam POS (bukan Batal, jumlah > RM0).
+//  - Permintaan cop di gerai / cop terus (tiada jumlah RM) hanya masukkan nama + telefon (dan tarikh datang terakhir).
+// Pasang sekali: jalankan pasangPelangganPOS. Uji dulu (tiada apa diubah): jalankan ujiPelangganPOS.
+function posTel_(t) {                         // sama macam normPhone() dalam POS: "012-345 6789" -> "60123456789"
+  let d = String(t || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.indexOf("60") === 0) return d;
+  if (d.indexOf("0") === 0) return "6" + d;
+  return "60" + d;
+}
+function posSemua_(path) {                    // GET semua baris (ikut halaman 1000)
+  let out = [], from = 0;
+  for (let i = 0; i < 50; i++) {
+    const r = pos_("get", path + (path.indexOf("?") >= 0 ? "&" : "?") + "limit=1000&offset=" + from) || [];
+    out = out.concat(r);
+    if (r.length < 1000) break;
+    from += 1000;
+  }
+  return out;
+}
+function posPotong_(arr, n) { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; }
+function pelangganPOS_(tulis) {
+  const props = PropertiesService.getScriptProperties();
+  if (!posOn_(props)) throw new Error("Kunci POS (posKey) belum dipasang");
+  const lapor = { club: 0, baru: 0, kemas: 0, sambung: 0, lama: 0 };
+
+  // 1) Customer dari Rekod Pesanan (termasuk arkib)
+  const club = {};                            // tel -> { nama, t, posIds[], lama: { n, rm, t } }
+  barisTempoh_(sheet_(), 0, Infinity).forEach(function (r) {
+    const tel = posTel_(String(r[10] || "").replace(/^'/, ""));
+    if (!/^601\d{7,9}$/.test(tel)) return;
+    const t = time_(r[0]) || 0, nama = clean_(r[2], 80);
+    const c = club[tel] = club[tel] || { nama: "", t: 0, akhir: 0, posIds: [], lama: { n: 0, rm: 0, t: 0 } };
+    if (nama && t >= c.t) { c.nama = nama; c.t = t; }
+    const off = isOffline_(r[5]);
+    if (r[7] === "Batal" || (off && ditolak_(r[11]))) return;   // cop gerai ditolak = tak datang beli
+    c.akhir = Math.max(c.akhir, t);             // datang terakhir (termasuk cop di gerai)
+    if (off) return;
+    const pid = String(r[14] || "");
+    if (/^[0-9a-f-]{36}$/i.test(pid)) c.posIds.push(pid);
+    else if (Number(r[4]) > 0) { c.lama.n++; c.lama.rm += Number(r[4]); c.lama.t = Math.max(c.lama.t, t); }
+  });
+  const tels = Object.keys(club);
+  lapor.club = tels.length;
+
+  // 2) Customer yang dah ada dalam POS
+  const ada = posSemua_("customers?select=*&order=id");
+  const contoh = ada[0] || {};
+  const ikutTel = {};
+  ada.forEach(function (c) { const k = posTel_(c.phone); if (k && !ikutTel[k]) ikutTel[k] = c; });
+
+  // 3) Cipta customer baru
+  const baru = tels.filter(function (k) { return !ikutTel[k]; });
+  lapor.baru = baru.length;
+  if (tulis && baru.length) {
+    const b = "branch_id" in contoh ? posBranch_(props) : null;
+    posPotong_(baru, 200).forEach(function (ks) {
+      const rows = pos_("post", "customers", ks.map(function (k) {
+        const row = { phone: k, name: club[k].nama || k, total_orders: 0, total_spent: 0 };
+        if (b) row.branch_id = b.id;
+        return row;
+      }), "return=representation") || [];
+      rows.forEach(function (c) { ikutTel[posTel_(c.phone)] = c; });
+    });
+  }
+
+  // 4) Sambung order online dalam POS ke customer
+  const semuaId = [], idTel = {};
+  tels.forEach(function (k) { club[k].posIds.forEach(function (id) { semuaId.push(id); idTel[id] = k; }); });
+  const sambung = {};                        // customer id -> [order id]
+  posPotong_(semuaId, 80).forEach(function (ids) {
+    (pos_("get", "orders?select=id,status,customer_id&id=in.(" + ids.join(",") + ")") || []).forEach(function (o) {
+      const c = ikutTel[idTel[o.id]];
+      if (!o.customer_id && o.status !== "cancelled" && o.status !== "pending_payment") {
+        lapor.sambung++;
+        if (c && c.id) (sambung[c.id] = sambung[c.id] || []).push(o.id);
+      }
+    });
+  });
+  if (tulis) Object.keys(sambung).forEach(function (cid) {
+    posPotong_(sambung[cid], 80).forEach(function (ids) {
+      pos_("patch", "orders?id=in.(" + ids.join(",") + ")&customer_id=is.null", { customer_id: cid });
+    });
+  });
+
+  // 5) Kira semula Kali datang / Jumlah belanja / Terakhir untuk customer Club
+  const cids = tels.map(function (k) { return ikutTel[k] && ikutTel[k].id; }).filter(Boolean);
+  const kira = {};                           // customer id -> { n, rm, t }
+  posPotong_(cids, 80).forEach(function (ids) {
+    posSemua_("orders?select=customer_id,total,status,created_at&customer_id=in.(" + ids.join(",") + ")&order=id").forEach(function (o) {
+      if (o.status === "cancelled" || o.status === "pending_payment") return;
+      const x = kira[o.customer_id] = kira[o.customer_id] || { n: 0, rm: 0, t: 0 };
+      x.n++; x.rm += Number(o.total) || 0; x.t = Math.max(x.t, Date.parse(o.created_at) || 0);
+    });
+  });
+  tels.forEach(function (k) {
+    const c = ikutTel[k];
+    if (!c || !c.id) return;
+    const p = kira[c.id] || { n: 0, rm: 0, t: 0 }, l = club[k].lama;
+    if (l.n) lapor.lama += l.n;
+    const n = p.n + l.n, rm = Math.round((p.rm + l.rm) * 100) / 100, t = Math.max(p.t, l.t, club[k].akhir);
+    const upd = {};
+    if (Number(c.total_orders) !== n) upd.total_orders = n;
+    if (Math.abs((Number(c.total_spent) || 0) - rm) > 0.004) upd.total_spent = rm;
+    if (t && Date.parse(c.last_order_at || 0) !== t) upd.last_order_at = new Date(t).toISOString();
+    if (!String(c.name || "").trim() && club[k].nama) upd.name = club[k].nama;
+    if (!Object.keys(upd).length) return;
+    lapor.kemas++;
+    if (tulis) pos_("patch", "customers?id=eq." + encodeURIComponent(c.id), upd);
+  });
+  lapor.lajur = Object.keys(contoh);
+  return lapor;
+}
+// Pemicu masa (setiap 10 minit)
+function segerakPelangganPOS() {
+  const cache = CacheService.getScriptCache();
+  if (cache.get("pelangganPOS")) return;      // larian sebelum ini belum habis
+  cache.put("pelangganPOS", "1", 300);
+  try { const l = pelangganPOS_(true); console.log("Pelanggan POS: " + JSON.stringify(l)); }
+  catch (err) { console.warn("segerakPelangganPOS: " + err); }
+  finally { cache.remove("pelangganPOS"); }
+}
+function pasangPelangganPOS() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "segerakPelangganPOS") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("segerakPelangganPOS").timeBased().everyMinutes(10).create();
+  const l = pelangganPOS_(true);
+  Logger.log("✅ Dipasang (setiap 10 minit) dan dah jalan sekali sekarang.");
+  Logger.log("Customer Club: " + l.club + " · baru dalam POS: " + l.baru + " · dikemas kini: " + l.kemas + " · order online disambung: " + l.sambung);
+}
+// Jalankan dari editor untuk uji (tiada apa ditukar)
+function ujiPelangganPOS() {
+  const l = pelangganPOS_(false);
+  Logger.log("✅ Sambung OK (tiada apa ditukar).");
+  Logger.log("Customer dalam Rekod Pesanan / GSB Club: " + l.club);
+  Logger.log("Akan dicipta dalam POS: " + l.baru + " · akan dikemas kini: " + l.kemas + " (kiraan sebenar keluar selepas pasang)");
+  Logger.log("Order online dalam POS yang akan disambung ke customer: " + l.sambung + " · order lama tiada dalam POS: " + l.lama);
+  Logger.log("Lajur jadual customers POS: " + (l.lajur.join(", ") || "(jadual kosong)"));
+}
+
 // ===== Stok dikongsi Online <-> GSB POS (13 Dis 2026) =====
 // 1) Jualan KAUNTER POS hari ini turut menolak stok ayam online (1 set utama = 1 ayam).
 // 2) Status stok POS (Habis / Belum ada stok / Stok Barang 0) = menu online HABIS.
