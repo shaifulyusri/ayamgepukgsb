@@ -135,6 +135,12 @@
   .dsum{background:rgba(0,0,0,.25);border:1px dashed var(--gold);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700;text-align:center}
   .busy{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:var(--red-deep);font-weight:900;padding:12px 18px;border-radius:12px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.4)}
   .hidden{display:none!important}
+  /* Kotak Hantar WhatsApp selepas cop diterima: butang betul supaya telefon tak sekat */
+  #washeet{z-index:50;display:flex;align-items:center}
+  #washeet .box{width:100%}
+  #washeet h2{color:var(--gold);font-size:1.2rem;font-weight:900}
+  #washeet .wamsg{background:#fff;color:#222;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:.9rem;white-space:pre-line;max-height:40vh;overflow-y:auto;word-break:break-word}
+  #washeet .wago{display:block;text-align:center;margin-top:14px;padding:15px;border-radius:12px;background:#25d366;color:#08310f;font-weight:900;font-size:1.1rem;text-decoration:none}
   /* Logo hidup: terapung 3D, bercahaya, kilauan */
   .logo3d{position:relative;width:54px;flex-shrink:0}
   .logo3d img{width:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -544,6 +550,15 @@
 <!-- Butiran resit -->
 <div id="detail" class="modal hidden" role="dialog" aria-modal="true" aria-label="Butiran pesanan">
   <div class="box" id="dbox"></div>
+</div>
+<div id="washeet" class="modal hidden" role="dialog" aria-modal="true" aria-label="Hantar WhatsApp">
+  <div class="box">
+    <h2 id="wa-tt"></h2>
+    <p id="wa-sub" style="margin-top:6px"></p>
+    <div class="wamsg" id="wa-msg"></div>
+    <a class="wago" id="wa-go" href="#" target="_blank" rel="noopener">💬 Hantar WhatsApp ke customer</a>
+    <button class="close" id="wa-close">Tutup (tak hantar)</button>
+  </div>
 </div>
 <div id="busy" class="busy hidden" role="status"></div>
 <div id="neworder" class="neworder hidden" role="alert"></div>
@@ -1192,7 +1207,7 @@ const PROMO_ORDER = "\n\nTerima kasih kerana memilih Ayam Gepuk GSB! 🙏 Untuk 
 function notifyCustomer(no, kind){
   const o = findOrder(no); if(!o) return;
   const n = waNumber(o.telefon);
-  if(!n){ if(kind === "siap") alert("Pesanan ini tiada nombor telefon pelanggan, jadi WhatsApp tidak dibuka."); return; }
+  if(!n){ if(kind === "siap" || kind === "chop") alert(`Nombor telefon pelanggan (${o.telefon || "tiada"}) tak lengkap, jadi WhatsApp tidak dibuka.`); return; }
   const st = stampInfo(o);
   const tnm = st ? TIERS[st.tier].nama : "";
   const percuma = st && st.full ? `🎉 *TAHNIAH!* Kad GSB Club anda dah penuh. Anda dapat *${st.gifts > 1 ? st.gifts + " SET" : "1 SET"} PERCUMA* (pilih Set A, Set B atau Nasi Ayam Penyet). Beritahu kami pilihan anda! 🎁` : "";
@@ -1200,15 +1215,22 @@ function notifyCustomer(no, kind){
   const naik = st && st.naik ? `🎊 Tahniah! Anda naik ke tahap *${tnm}*!` : "";
   const kad = !st ? "" : "\n\n" + [naik, status, percuma].filter(Boolean).join("\n");
   if(kind === "chop"){
-    if(!st) return;
     const m = `Salam ${o.nama} 👋\n\nTerima kasih beli di Gerai Singgoh Betor! ✅ Cop anda dah disahkan.` + kad + PROMO_ORDER;
-    window.open(`https://wa.me/${n}?text=${encodeURIComponent(m)}`, "_blank"); return;
+    showWa(`✅ Cop diterima`, `${o.nama} (${o.no})${st ? " · +" + st.n + " cop" : ""}`, m, `https://wa.me/${n}?text=${encodeURIComponent(m)}`); return;
   }
   const msg = kind === "siap"
     ? `Salam ${o.nama} 👋\n\nPesanan *${o.no}* anda dah *SIAP* ✅\n\n${o.pesanan}\nJumlah: ${rm2(o.jumlah)}${kad}\n\n${o.cara === "Hantar" ? "🛵 Rider kami akan hantar ke alamat anda. Semak status & lokasi rider di laman order (👑 GSB Club & semak order saya)." : "Sila ambil di Gerai Singgoh Betor."} Terima kasih! 🙏` + PROMO_ORDER
     : `Salam ${o.nama}, berkenaan pesanan ${o.no} anda di Gerai Singgoh Betor:`;
   window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, "_blank");
 }
+
+// Kotak dengan butang WhatsApp sebenar: owner tekan sendiri, jadi telefon tak sekat (window.open lepas tunggu server disekat)
+function showWa(tt, sub, msg, url){
+  busy("");
+  $("#wa-tt").textContent = tt; $("#wa-sub").textContent = sub; $("#wa-msg").textContent = msg; $("#wa-go").href = url;
+  $("#washeet").classList.remove("hidden");
+}
+function closeWa(){ $("#washeet").classList.add("hidden"); }
 
 // ====================== BUTIRAN RESIT ======================
 async function openDetail(no){
@@ -1460,7 +1482,7 @@ async function terimaCop(no, undo){
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     patchOrder(no, x => { x.kira = !undo; x.sah = undo ? "" : USER; x.sahAt = undo ? "" : new Date().toISOString(); });
     refreshViews(no); if(view === "club") renderClub();
-    if(!undo){ busy(""); if(confirm("✅ Cop diterima. Hantar WhatsApp kepada customer?")) notifyCustomer(no, "chop"); }
+    if(!undo){ busy(""); notifyCustomer(no, "chop"); }
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
@@ -1694,7 +1716,7 @@ async function addCop(pre){
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     await load(); await loadAll(true); renderClub();
     const o = findOrder(out.no) || (allOrders || []).find(x => x.no === out.no);
-    if(o && confirm("✅ Cop ditambah. Hantar WhatsApp kepada customer?")) notifyCustomerObj(o);
+    if(o){ busy(""); notifyCustomerObj(o); $("#wa-tt").textContent = "✅ Cop ditambah"; }
   }catch(e){ alert("Gagal: " + (e.message || "cuba lagi")); }
   busy("");
 }
@@ -2273,7 +2295,9 @@ $("#jadualbtn").onclick = () => { if(isOwner()) openJadual(); };
 $("#prev").onclick = () => shift(-1);
 $("#next").onclick = () => shift(1);
 $("#detail").addEventListener("contextmenu", e => { if(!isOwner()) e.preventDefault(); });
-document.addEventListener("keydown", e => { if(e.key === "Escape") closeDetail(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ if(!$("#washeet").classList.contains("hidden")) closeWa(); else closeDetail(); } });
+$("#wa-close").addEventListener("click", closeWa);
+$("#wa-go").addEventListener("click", () => setTimeout(closeWa, 300));
 $("#refresh").onclick = () => { load(); if(view === "sales") loadReport(); };
 $("#logout").onclick = () => { localStorage.removeItem("gsb_pin"); PIN = ""; ROLE = "staff"; clearInterval(timer); $("#pin").value = ""; setView("orders"); show("login"); };
 $("#go").onclick = () => { PIN = $("#pin").value.trim(); if(!PIN) return; localStorage.setItem("gsb_pin", PIN); $("#lerr").textContent = ""; start(); };

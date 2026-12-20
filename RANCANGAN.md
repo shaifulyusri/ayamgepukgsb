@@ -143,6 +143,9 @@
   Suis Kedai & Penghantaran hanya di tab Pesanan dan Rider. Tab Rider: pilihan Hari ini/Semalam/Minggu/Bulan di atas, kad: peta, bayar,
   order hantar, trip. Tulisan "Dah dibayar" lebih jelas. Skrin staf tak berubah (Pesanan, Club untuk Tab, Menu).
 - 20 Dis 2026: QR bayaran DuitNow ditukar ke QR CIMB "SINGGOH BETOR SINI 1-QR". Owner upload sendiri dalam Tetapan → 🏦 Akaun bank & DuitNow QR kedai, dan QR asal dalam kod (img/duitnow-qr.jpg) juga diganti supaya "Guna QR asal" pun tunjuk QR CIMB. v18.12u, sw v53.
+- Butang WhatsApp selepas 👑 Terima cop / ➕ Tambah cop terus (20 Dis 2026, sw v54): dulu app buka WhatsApp sendiri selepas tunggu server, telefon sekat
+  sebagai pop-up bila server lambat (>5 saat). Kini keluar kotak "✅ Cop diterima" dengan mesej + butang hijau "💬 Hantar WhatsApp ke customer" (owner tekan sendiri, tak disekat).
+  Nombor telefon tak lengkap kini diberitahu (dulu senyap).
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
