@@ -1031,7 +1031,9 @@ async function load(){
   if(!API_URL){ show("app"); $("#list").innerHTML = '<div class="empty">Sistem belum disambungkan.<br><a href="salin-kod.html" style="display:inline-block;margin-top:12px;background:#f5b700;color:#4d0a08;padding:12px 18px;border-radius:10px;font-weight:900;text-decoration:none">⚙️ Pasang sistem</a></div>'; return; }
   $("#upd").textContent = "Memuatkan…";
   try{
+    const tG = performance.now();
     const out = await api({});
+    UJI_MASA.google = (performance.now() - tG) / 1000;
     if(!out.ok){ if(authFail(out)) return; throw new Error(out.error); }
     checkNew(out.orders || []);
     terapData(out);
@@ -1044,7 +1046,18 @@ async function load(){
     if(notifA() === "granted") langganA().catch(() => {}); else skrinNotifA();
     if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu(); else if(view === "rider") loadRider();
     $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
+    ujiCatat();
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
+}
+// ===== UJI SAHAJA: ukur masa buka sebenar (paparan kecil kuning di atas senarai) =====
+const UJI_MASA = {keluar: 0, google: 0, n: 0};
+function ujiCatat(){
+  UJI_MASA.n++;
+  if(!UJI_MASA.keluar) UJI_MASA.keluar = performance.now() / 1000;
+  let el = $("#ujimasa");
+  if(!el){ el = document.createElement("div"); el.id = "ujimasa"; el.style.cssText = "background:#f5b700;color:#4d0a08;font-weight:900;padding:8px 10px;border-radius:10px;margin:8px 0;font-size:.85rem;text-align:center"; $("#upd").after(el); }
+  const nav = performance.getEntriesByType("navigation")[0], fail = nav ? (nav.responseEnd / 1000).toFixed(1) : "?";
+  el.innerHTML = `⏱ UJI: pesanan keluar <b>${UJI_MASA.keluar.toFixed(1)} saat</b> selepas buka · fail app ${fail} s · Google ${UJI_MASA.google.toFixed(1)} s${UJI_MASA.snap ? " · (data simpanan keluar " + UJI_MASA.snap.toFixed(1) + " s)" : ""}`;
 }
 // Data terakhir disimpan dalam telefon: app terus tunjuk pesanan bila dibuka, kemudian kemas kini sendiri
 const SNAP_K = "gsb_snap";
@@ -1055,7 +1068,7 @@ function paparSnap(){
   try{
     const s = JSON.parse(localStorage.getItem(SNAP_K) || "null");
     if(!s || s.k !== snapTag() || !s.out || !s.out.ok || Date.now() - s.t > 3 * 86400000) return false;
-    terapData(s.out); show("app"); render();
+    terapData(s.out); show("app"); render(); UJI_MASA.snap = UJI_MASA.keluar = performance.now() / 1000;
     if(view === "menu" && !menuDirty) renderMenu();
     $("#upd").textContent = "⏳ Memuatkan pesanan terkini… (paparan " + new Date(s.t).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + ")";
     return true;
