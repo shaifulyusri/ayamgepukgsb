@@ -572,6 +572,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const rm = n => "RM" + Number(n||0).toLocaleString("ms-MY",{minimumFractionDigits:0,maximumFractionDigits:2});
 const rm2 = n => "RM" + Number(n||0).toFixed(2);
 let PIN = localStorage.getItem("gsb_pin") || "";
+var UJI_MASA = {keluar: 0, google: 0, n: 0};   // UJI SAHAJA
 let ROLE = "staff", USER = "", PRICES = {}, COPPLUS = false, TOLAKCOP = false;
 // ===== Bunyi order baru =====
 let seen = null, AC = null;
@@ -1038,6 +1039,7 @@ async function load(){
     checkNew(out.orders || []);
     terapData(out);
     simpanSnap(out);
+    if(!latarDah){ latarDah = true; setTimeout(() => api({action: "latar"}).catch(() => {}), 4000); }
     if(pickDate) await loadDay();
     show("app"); render();
     // Semua rekod (untuk Club) diambil di belakang: skrin Pesanan tak perlu tunggu
@@ -1045,12 +1047,10 @@ async function load(){
     checkCopLog();
     if(notifA() === "granted") langganA().catch(() => {}); else skrinNotifA();
     if(view === "club") renderClub(); else if(view === "menu" && !menuDirty) renderMenu(); else if(view === "rider") loadRider();
-    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
     ujiCatat();
+    $("#upd").textContent = "Dikemas kini " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · auto setiap 20 saat · 🔔 bunyi bila order baru";
   }catch(e){ $("#upd").textContent = "Gagal muat: semak internet. Cuba ↻"; }
-}
 // ===== UJI SAHAJA: ukur masa buka sebenar (paparan kecil kuning di atas senarai) =====
-const UJI_MASA = {keluar: 0, google: 0, n: 0};
 function ujiCatat(){
   UJI_MASA.n++;
   if(!UJI_MASA.keluar) UJI_MASA.keluar = performance.now() / 1000;
@@ -1059,8 +1059,9 @@ function ujiCatat(){
   const nav = performance.getEntriesByType("navigation")[0], fail = nav ? (nav.responseEnd / 1000).toFixed(1) : "?";
   el.innerHTML = `⏱ UJI: pesanan keluar <b>${UJI_MASA.keluar.toFixed(1)} saat</b> selepas buka · fail app ${fail} s · Google ${UJI_MASA.google.toFixed(1)} s${UJI_MASA.snap ? " · (data simpanan keluar " + UJI_MASA.snap.toFixed(1) + " s)" : ""}`;
 }
+}
 // Data terakhir disimpan dalam telefon: app terus tunjuk pesanan bila dibuka, kemudian kemas kini sendiri
-const SNAP_K = "gsb_snap";
+const SNAP_K = "gsb_snap"; let latarDah = false;
 const snapTag = () => { let h = 7; for(const c of PIN + "|" + DEV) h = (h * 31 + c.charCodeAt(0)) | 0; return String(h); };
 function simpanSnap(out){ try{ localStorage.setItem(SNAP_K, JSON.stringify({k: snapTag(), t: Date.now(), out})); }catch(e){ buangSnap(); } }
 function buangSnap(){ try{ localStorage.removeItem(SNAP_K); }catch(e){} }
