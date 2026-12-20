@@ -772,7 +772,7 @@ function ujiPOS() {
 //  - "Kali datang", "Jumlah belanja" & "Terakhir" = order POS customer itu (kaunter + online, bukan Batal / Menunggu bayaran)
 //    + order online lama yang tiada dalam POS (bukan Batal, jumlah > RM0).
 //  - Permintaan cop di gerai / cop terus (tiada jumlah RM) hanya masukkan nama + telefon (dan tarikh datang terakhir).
-// Pasang sekali: jalankan pasangPelangganPOS. Uji dulu (tiada apa diubah): jalankan ujiPelangganPOS.
+// Automatik: setiap 10 minit bila app Pesanan GSB dibuka (pelangganAuto_). Uji (tiada apa diubah): ujiPelangganPOS. Jalan sekarang: jalanPelangganPOS.
 function posTel_(t) {                         // sama macam normPhone() dalam POS: "012-345 6789" -> "60123456789"
   let d = String(t || "").replace(/\D/g, "");
   if (!d) return "";
@@ -883,6 +883,16 @@ function pelangganPOS_(tulis) {
   lapor.lajur = Object.keys(contoh);
   return lapor;
 }
+// Automatik tanpa kebenaran Google baru: app Pesanan GSB (owner/staf) muat semula setiap 20 saat; sekali setiap 10 minit
+// permintaan itu turut segerak pelanggan ke POS. (Pilihan: pasangPelangganPOS pasang pemicu masa, perlu kebenaran script.scriptapp.)
+const PELANGGAN_MS = 10 * 60000;
+function pelangganAuto_(props) {
+  try {
+    if (!posOn_(props) || Date.now() - Number(props.getProperty("pelangganT") || 0) < PELANGGAN_MS) return;
+    props.setProperty("pelangganT", String(Date.now()));   // tanda dulu supaya permintaan lain tak jalan serentak
+    segerakPelangganPOS();
+  } catch (err) { console.warn("pelangganAuto: " + err); }
+}
 // Pemicu masa (setiap 10 minit)
 function segerakPelangganPOS() {
   const cache = CacheService.getScriptCache();
@@ -898,6 +908,11 @@ function pasangPelangganPOS() {
   const l = pelangganPOS_(true);
   Logger.log("✅ Dipasang (setiap 10 minit) dan dah jalan sekali sekarang.");
   Logger.log("Customer Club: " + l.club + " · baru dalam POS: " + l.baru + " · dikemas kini: " + l.kemas + " · order online disambung: " + l.sambung);
+}
+// Jalankan sekali dari editor: segerak sekarang (tanpa pasang pemicu)
+function jalanPelangganPOS() {
+  const l = pelangganPOS_(true);
+  Logger.log("✅ Siap. Customer Club: " + l.club + " · baru dalam POS: " + l.baru + " · dikemas kini: " + l.kemas + " · order online disambung: " + l.sambung);
 }
 // Jalankan dari editor untuk uji (tiada apa ditukar)
 function ujiPelangganPOS() {
@@ -1742,6 +1757,7 @@ function doGet(e) {
   // App GSB RIDER hanya untuk PIN rider; PIN rider tak boleh buka app Rekod Pesanan
   if (p.app === "rider") return who.role === "rider" ? rider_(p, who, props) : json({ ok: false, error: "Ini bukan PIN rider" });
   if (who.role === "rider") return json({ ok: false, error: "Ini PIN rider. Guna app GSB RIDER." });
+  if (!p.action) pelangganAuto_(props);     // Pangkalan Data Pelanggan POS: segerak setiap 10 minit bila app Pesanan GSB dibuka
   const copPlus = owner || STAF_COP.some(function (n) { return String(n).trim().toLowerCase() === String(who.name).trim().toLowerCase(); });
   const since = copSince_(props);
   const lock = LockService.getScriptLock();
