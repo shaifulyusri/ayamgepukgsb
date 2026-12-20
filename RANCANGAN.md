@@ -142,6 +142,7 @@
   (dulu dalam Club) · Akaun rider + link app (dulu dalam Rider) · Saiz paparan. Butang 🔑 di header dibuang (Tukar PIN owner dalam Tetapan).
   Suis Kedai & Penghantaran hanya di tab Pesanan dan Rider. Tab Rider: pilihan Hari ini/Semalam/Minggu/Bulan di atas, kad: peta, bayar,
   order hantar, trip. Tulisan "Dah dibayar" lebih jelas. Skrin staf tak berubah (Pesanan, Club untuk Tab, Menu).
+- 20 Dis 2026: QR bayaran DuitNow ditukar ke QR CIMB "SINGGOH BETOR SINI 1-QR". Owner upload sendiri dalam Tetapan → 🏦 Akaun bank & DuitNow QR kedai, dan QR asal dalam kod (img/duitnow-qr.jpg) juga diganti supaya "Guna QR asal" pun tunjuk QR CIMB. v18.12u, sw v53.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
