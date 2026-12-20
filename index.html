@@ -7,7 +7,7 @@
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12t";
+(function(){ var V = "18.12u";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -389,9 +389,9 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
       </div>
       <p id="bayar-hint" style="margin-top:12px">Pilih cara bayaran di atas.</p>
       <div id="pay-qr" class="hidden" style="margin-top:14px">
-        <img src="img/duitnow-qr.jpg" loading="lazy" decoding="async" alt="DuitNow QR Singgoh Betor Sini Enterprise">
+        <img src="img/duitnow-qr.jpg?v=2" loading="lazy" decoding="async" alt="DuitNow QR Singgoh Betor Sini Enterprise">
         <p>Imbas dengan apa-apa app bank atau e-wallet.</p>
-        <a href="img/duitnow-qr.jpg" download="DuitNow-QR-GSB.jpg">Muat turun QR</a>
+        <a href="img/duitnow-qr.jpg?v=2" download="DuitNow-QR-GSB.jpg">Muat turun QR</a>
       </div>
       <div id="pay-bank" class="hidden bank" style="margin-top:14px">
         <div class="bk-row"><small>Bank</small><b id="bk-bank"></b></div>
@@ -411,7 +411,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12t</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12u</small>
   </footer>
 </div>
 
