@@ -2,7 +2,7 @@
 // Data pesanan (Google) TIDAK disimpan di sini, sentiasa diambil terus.
 // Cara baru: fail app dibuka TERUS dari simpanan telefon (laju), dan versi terbaru diambil di belakang.
 // Bila ada versi baru, app dimuat semula sendiri sekali (lihat mesej "versi-baru").
-const CACHE = "gsb-admin-v55";
+const CACHE = "gsb-admin-v56";
 const FILES = ["./admin.html", "./config.js", "./kawasan.js", "./admin.webmanifest", "./img/logo.png", "./img/logo-clear.png", "./img/icon.png",
                "./img/app-any-192.png", "./img/app-any-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
