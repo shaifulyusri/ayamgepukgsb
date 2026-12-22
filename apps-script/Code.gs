@@ -1581,7 +1581,7 @@ function doPost(e) {
     if (d.action === "shop") return json({ ok: true, open: !closed, menu: menu, jadual: jadual_(props), cuti: cutiHariIni_(jadual_(props), Date.now()),
                                            notis: props.getProperty("notis") || "", wa: props.getProperty("wa") || "", maps: props.getProperty("maps") || "", bannerVer: props.getProperty("bannerVer") || "",
                                            qrVer: props.getProperty("qrVer") || "", bankKedai: bankKedai_(props),
-                                           hantar: hantarAda_(props), caj: caj_(props), adaPromo: promos_(props).some(function (x) { return x.on; }) });
+                                           hantar: hantarAda_(props), caj: caj_(props), zonV: 2, adaPromo: promos_(props).some(function (x) { return x.on; }) });
     if (d.action === "banner") return bannerGet_(props);
     if (d.action === "setbanner") return bannerPost_(d, props);
     if (d.action === "qr") return bannerGet_(props, "qr");
