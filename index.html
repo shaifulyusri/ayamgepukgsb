@@ -253,13 +253,69 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   html.tt .lokasi .lk-g, html.tt .lokasi .lk-w{display:none}
   html.tt .lokasi .lk-b a.lk-wa{display:flex}
   .lokasi .lk-d{display:inline-block;margin-top:2px;padding:0 7px;border-radius:999px;background:var(--red);color:var(--gold);font-size:.64rem;font-weight:900;white-space:nowrap}
+  /* Borang order: putih = isi · merah = tekan · hijau = hantar */
+  body{background:#fbf6ee;color:#2b1a14}
+  .baru-top{background:var(--red);color:var(--cream)}
+  #order-penuh{--isi:#8d7f78;--garis:#e8ddd0;--mut:#6b5a52}
+  #order-penuh h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#2b1a14;text-transform:none;letter-spacing:0;font-size:1.25rem;margin:28px 0 10px}
+  #order-penuh h2 .no{width:32px;height:32px;border-radius:50%;background:#2b1a14;color:#fff;display:grid;place-items:center;font-size:1rem;flex:none}
+  #order-penuh h2.sub{font-size:1.02rem;margin:18px 0 8px}
+  #order-penuh .card,#order-penuh .ulang{background:#fff;border:1px solid var(--garis);color:#2b1a14}
+  #order-penuh .item{border-bottom-color:var(--garis)}
+  #order-penuh .name{text-transform:none;letter-spacing:0;font-size:1.05rem}
+  #order-penuh .desc{opacity:1;color:var(--mut);font-size:.86rem}
+  #order-penuh .price{color:#2b1a14}
+  #order-penuh .baki-tag{background:#f0e6d8;color:#2b1a14}
+  #order-penuh .ulang b{color:#2b1a14}
+  /* TEKAN */
+  #order-penuh .qty button{width:44px;height:44px;border:2px solid var(--red);color:var(--red);background:#fff}
+  #order-penuh .qty button.plus,#order-penuh .pick,#order-penuh #bk-copy,#order-penuh .ulang button,#order-penuh .ks-look button,#order-penuh #hantar-box .gps,#order-penuh #hantar-box .gps.gps-2{background:var(--red);color:#fff}
+  #order-penuh .pick{display:flex;justify-content:center;margin:0;padding:15px}
+  /* PILIH */
+  #order-penuh .seg span{border:2px solid var(--red);background:#fff;color:var(--red);min-height:48px;padding:12px 4px}
+  #order-penuh .seg span b{font-weight:inherit}
+  #order-penuh .seg input:checked+span{background:var(--red);color:#fff}
+  /* ISI */
+  #order-penuh label{color:#2b1a14;font-size:.95rem;margin-top:16px}
+  #order-penuh .seg label{margin:0}
+  #order-penuh input:not([type=radio]):not([type=file]),#order-penuh textarea,#order-penuh select{background:#fff!important;border:2px solid var(--isi)!important;color:#2b1a14;min-height:50px}
+  #order-penuh input:focus,#order-penuh textarea:focus,#order-penuh select:focus{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(110,20,17,.18)}
+  #order-penuh ::placeholder{color:#857770;opacity:1}
+  #order-penuh .perlu{border-color:#d3200f!important}
+  #order-penuh .perlu-msg{color:#b3200f}
+  #order-penuh .msg{color:#6b5a52}
+  /* MAKLUMAT (bukan butang) */
+  #order-penuh .info-note{background:#f6efe4;border:0;color:#2b1a14}
+  #order-penuh .info-note #maps{background:#fff!important;color:var(--red)!important;border:2px solid var(--red)}
+  #order-penuh #hantar-box{background:#f6efe4;border:0}
+  #order-penuh .pin-msg.ok{color:#1c6b33}
+  #order-penuh .bk-row{background:#f6efe4;border:0}
+  #order-penuh .bk-row.acc b{color:#2b1a14}
+  #order-penuh .receipt{border-top-color:var(--garis)}
+  #order-penuh .receipt .step{color:#2b1a14}
+  #order-penuh .qrbox a{color:var(--red)}
+  #order-penuh .qrbox p,#order-penuh small{opacity:1!important;color:var(--mut)}
+  #order-penuh .qrbox .hidden{display:none}
+  .bar{background:#fff;border-top:1px solid #e8ddd0;color:#2b1a14}
+  .total b{color:#2b1a14}
+  .send,.send.empty{background:#17803c;color:#fff}
+  .confirm .box{background:#fff;color:#2b1a14;border:0}.confirm h3,.confirm .tot{color:#2b1a14}
+  .confirm .row{border-bottom:1px solid #e8ddd0}.confirm .back{border-color:var(--red);color:var(--red)}.confirm .ok{background:#17803c}
+  footer{color:#6b5a52;opacity:1}footer a{color:var(--red)}
+  #order-penuh .seg label{position:relative}
+  #order-penuh .seg span{height:100%;align-content:center}
+  #order-penuh .seg input:checked+span::after{content:"✓";position:absolute;top:-8px;right:-6px;width:22px;height:22px;border-radius:50%;background:#2b1a14;color:#fff;font-size:.8rem;line-height:18px;border:2px solid #fff}
+  .toast{width:max-content}
+  #order-penuh .item.habis{opacity:1}#order-penuh .item.habis .info{opacity:.6}#order-penuh .item.habis .plus{background:#cfc4b8;border-color:#cfc4b8}
+  #order-penuh #r-preview img{border-color:#e8ddd0}#order-penuh #peta-hantar{border-color:#8d7f78}
 </style>
 <link rel="stylesheet" href="kad.css">
 </head>
 <body>
+<div class="baru-top">
 <div class="gold-line" aria-hidden="true"></div>
 <div class="awning" aria-hidden="true"></div>
-<div class="wrap">
+<div class="wrap" style="padding-bottom:18px">
   <header>
     <img src="img/logo-clear.png" alt="Logo Gerai Singgoh Betor">
     <div>
@@ -307,21 +363,24 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   </div>
 
 
+</div>
+</div><!-- /baru-top -->
+<div class="wrap">
   <div id="tt-order">
     <h2>🛵 Order Walk-in / Hantar GSB RIDER</h2>
     <p>Tekan butang di bawah. Kami akan WhatsApp link order kepada anda.</p>
     <a id="tt-wa" href="https://wa.me/601135199411?text=Salam%20GSB%2C%20saya%20nak%20order%20(dari%20TikTok)" target="_blank" rel="noopener">💬 Tekan di sini untuk order</a>
   </div>
   <div id="order-penuh">
-  <h2>Menu</h2>
+  <h2><span class="no">1</span>Pilih menu</h2>
   <div class="ulang hidden" id="ulang"></div>
   <div id="ayam-tag" class="baki-tag hidden" style="display:block;width:max-content;margin:0 0 8px;font-size:.85rem;padding:4px 12px"></div>
   <div class="card" id="menu-sets"></div>
 
-  <h2>Add On <small style="font-size:.75rem;letter-spacing:0;text-transform:none;opacity:.85;font-weight:600">(bersama set utama)</small></h2>
+  <h2 class="sub">Tambah lagi (bersama set utama)</h2>
   <div class="card" id="menu-addons"></div>
 
-  <h2>Maklumat Pesanan</h2>
+  <h2><span class="no">2</span>Isi maklumat anda</h2>
   <div class="card form">
     <div id="cara-box" class="hidden">
       <label>🚚 Cara terima order</label>
@@ -373,7 +432,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   </div>
 
   <div id="promo-box" class="hidden">
-    <h2>🏷️ Kod Promo</h2>
+    <h2 class="sub">🏷️ Kod promo (kalau ada)</h2>
     <div class="card" style="padding:12px 14px">
       <div class="ks-look" style="margin-top:0"><input id="promo-kod" placeholder="Masukkan kod promo" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" aria-label="Kod promo"><button type="button" id="promo-go">Guna</button></div>
       <div id="promo-msg" class="msg" style="font-weight:800"></div>
@@ -381,7 +440,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   </div>
 
   <div>
-    <h2>Cara Bayaran</h2>
+    <h2><span class="no">3</span>Bayar dan hantar bukti</h2>
     <div class="card qrbox">
       <div class="seg" id="bayar">
         <label><input type="radio" name="bayar" value="qr"><span>📱 DuitNow QR</span></label>
@@ -544,8 +603,8 @@ function promoUI(){
   const m = $("#promo-msg"); if(!m) return;
   if(!PROMO){ return; }
   const d = promoDiskaun(), t = subtotal();
-  m.style.color = d ? "#7dff9a" : "var(--gold-soft)";
-  m.innerHTML = d ? `✅ Kod <b>${gsbEsc(PROMO.kod)}</b> (${gsbEsc(PROMO.label)}): jimat <b>${rm(d)}</b> <button type="button" id="promo-x" style="margin-left:6px;border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:900;background:rgba(0,0,0,.3);color:var(--cream)">✕ Buang</button>`
+  m.style.color = d ? "#1c6b33" : "#8a4b00";
+  m.innerHTML = d ? `✅ Kod <b>${gsbEsc(PROMO.kod)}</b> (${gsbEsc(PROMO.label)}): jimat <b>${rm(d)}</b> <button type="button" id="promo-x" style="margin-left:6px;border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:900;background:#f0e6d8;color:#2b1a14">✕ Buang</button>`
     : PROMO.jenis === "hantar" && !isHantar() && t >= PROMO.min ? `⚠️ Kod <b>${gsbEsc(PROMO.kod)}</b> untuk order Hantar sahaja. <button type="button" id="promo-x" style="border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:900">✕</button>`
     : `⚠️ Kod <b>${gsbEsc(PROMO.kod)}</b> perlukan order minimum <b>${rm(PROMO.min)}</b> (tanpa caj hantar). Tambah lagi ${rm(Math.max(0, PROMO.min - t))}. <button type="button" id="promo-x" style="border:0;border-radius:8px;padding:3px 8px;font:inherit;font-weight:900">✕</button>`;
 }
@@ -704,7 +763,7 @@ $("#send").addEventListener("click", async () => {
       if(out.luar){ toast("Maaf, luar kawasan penghantaran"); $("#hantar-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.hantarOff){ setHantar(false); toast(out.error || "Maaf, penghantaran tak tersedia sekarang. Sila pilih Ambil sendiri."); $("#cara-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok && /alamat/i.test(out.error || "")){ toast(out.error); $("#alamat").focus(); return; }
-      if(out.promoErr){ PROMO = null; update(); $("#promo-msg").style.color = "#ff8a7a"; $("#promo-msg").textContent = "❌ " + out.error; toast(out.error); $("#promo-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
+      if(out.promoErr){ PROMO = null; update(); $("#promo-msg").style.color = "#b3200f"; $("#promo-msg").textContent = "❌ " + out.error; toast(out.error); $("#promo-box").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.kurang){ setMenu(out.menu); toast("Maaf, stok tak cukup: " + out.kurang.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(out.habis){ setMenu(out.menu); toast("Maaf, dah habis: " + out.habis.join(", ") + ". Sila ubah pesanan."); $("#menu-sets").scrollIntoView({behavior:"smooth",block:"center"}); return; }
       if(!out.ok) throw new Error(out.error || "Gagal");
@@ -911,19 +970,19 @@ update();
 $("#promo-go").addEventListener("click", async () => {
   const kod = $("#promo-kod").value.trim().toUpperCase(), m = $("#promo-msg");
   if(!kod){ m.textContent = "Masukkan kod promo dulu"; return; }
-  m.style.color = "var(--gold-soft)"; m.textContent = "Menyemak kod…";
+  m.style.color = "#8a4b00"; m.textContent = "Menyemak kod…";
   try{
     const r = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"promo", kod, subtotal: subtotal(), cara: isHantar() ? "hantar" : "ambil", telefon: $("#telefon").value.trim()})})).json();
     if(r.ok || /minimum|Hantar sahaja/.test(r.error || "")){
       if(!r.ok){
         const mm = /RM([\d.]+)/.exec(r.error || "");
         PROMO = {kod, jenis: /Hantar sahaja/.test(r.error) ? "hantar" : "x", nilai: 0, min: mm ? Number(mm[1]) : 0, label: ""};
-        m.style.color = "var(--gold-soft)"; m.textContent = "⚠️ " + r.error; if(PROMO.jenis === "x") PROMO = null; else update();
+        m.style.color = "#8a4b00"; m.textContent = "⚠️ " + r.error; if(PROMO.jenis === "x") PROMO = null; else update();
         return;
       }
       PROMO = {kod: r.kod, jenis: r.jenis, nilai: r.nilai, min: r.min, label: r.label}; update();
       toast(promoDiskaun() ? "✅ Kod promo diguna" : "Kod sah, tapi syarat belum cukup");
-    } else { PROMO = null; m.style.color = "#ff8a7a"; m.textContent = "❌ " + (r.error || "Kod tak sah"); update(); }
+    } else { PROMO = null; m.style.color = "#b3200f"; m.textContent = "❌ " + (r.error || "Kod tak sah"); update(); }
   }catch(e){ m.textContent = "Tak dapat semak kod. Semak internet."; }
 });
 $("#promo-kod").addEventListener("keydown", e => { if(e.key === "Enter") $("#promo-go").click(); });
@@ -1062,9 +1121,9 @@ $("#link-maps").addEventListener("input", () => {
   LINK_MAPS = /^https?:\/\//.test(v) ? v.slice(0, 300) : "";
   if(!v){ m.textContent = ""; return; }
   const k = koordinatLink(v);
-  if(k){ PIN_BELUM = false; pinSendiri(k.lat, k.lng, 17); m.style.color = "#7dff9a"; m.textContent = "✅ Pin diletak dari link. Pastikan pin 🏠 betul atas rumah anda."; }
-  else if(LINK_MAPS){ m.style.color = "#ffe08a"; m.textContent = "Link disimpan untuk rider. Tekan 📌 Pilih lokasi rumah atas peta dan letak pin di rumah anda."; }
-  else { m.style.color = "#ffb4a8"; m.textContent = "Itu bukan link. Salin link dari Google Maps (Kongsi → Salin pautan)."; }
+  if(k){ PIN_BELUM = false; pinSendiri(k.lat, k.lng, 17); m.style.color = "#1c6b33"; m.textContent = "✅ Pin diletak dari link. Pastikan pin 🏠 betul atas rumah anda."; }
+  else if(LINK_MAPS){ m.style.color = "#8a4b00"; m.textContent = "Link disimpan untuk rider. Tekan 📌 Pilih lokasi rumah atas peta dan letak pin di rumah anda."; }
+  else { m.style.color = "#b3200f"; m.textContent = "Itu bukan link. Salin link dari Google Maps (Kongsi → Salin pautan)."; }
 });
 
 // ===== Jejak order Hantar (status + rider + peta live) =====
