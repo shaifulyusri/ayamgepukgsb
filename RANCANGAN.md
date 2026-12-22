@@ -147,7 +147,7 @@
   sebagai pop-up bila server lambat (>5 saat). Kini keluar kotak "✅ Cop diterima" dengan mesej + butang hijau "💬 Hantar WhatsApp ke customer" (owner tekan sendiri, tak disekat).
   Nombor telefon tak lengkap kini diberitahu (dulu senyap).
 - Caj hantar ikut jarak (22 Dis 2026, BELUM LIVE, uji di uji-order.html dulu). Jarak lurus dari GSB Hiliran, ikut pin rumah customer:
-  Kuala Terengganu: hingga 8 km caj biasa RM5 (Tetapan), lebih 8 hingga 11 km RM7 (Chendering, Bukit Parit, Undang, Batu Hampar, Tebakang).
+  Kuala Terengganu: hingga 8 km caj biasa RM5 (Tetapan), lebih 8 hingga 11 km RM9 (Bukit Parit, Undang, Batu Hampar, Tebakang).
   Kuala Nerus (sempadan daerah OpenStreetMap): hingga 3 km RM6, 5 km RM7, 8 km RM8, 11 km RM9. Kawasan khas RM7: Chendering (semua di selatan Sungai Ibai) dan Batu Enam (bulatan Batu Enam ke barat
   hingga Jalan Desa Setia, ke selatan hingga Sungai Nerus, termasuk Tuan Mandak) RM7; Pak Katak dan Tok Jiring RM8.
   Lebih 11 km = luar kawasan (Pulau Manis, Tajin, UMT, Gong Datuk). Pulau Duyong, Kampung Cina = Kuala Terengganu.
