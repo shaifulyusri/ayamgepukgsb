@@ -192,6 +192,8 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   #peta-hantar{height:230px;border-radius:12px;margin-top:10px;border:2px solid var(--gold);background:#ddd}
   #peta-hantar.hidden{display:none}
   .pin-msg{display:block;margin-top:6px;font-size:.85rem;font-weight:700}
+  .zon-lbl{background:#e65100;color:#fff;font-weight:900;font-size:12px;border-radius:999px;text-align:center;line-height:20px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .zon-caj{display:inline-block;margin-top:4px;color:#e65100}
   .pin-msg.luar{color:#fff;background:#b3261e;padding:10px;border-radius:10px;text-align:center;font-size:.95rem}
   .pin-msg.ok{color:#7dff9a}
   .pin-msg.tekan{color:#3a2400;background:#ffd54a;padding:10px;border-radius:10px;text-align:center;font-size:.95rem}
@@ -289,6 +291,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   #order-penuh .info-note #maps{background:#fff!important;color:var(--red)!important;border:2px solid var(--red)}
   #order-penuh #hantar-box{background:#f6efe4;border:0}
   #order-penuh .pin-msg.ok{color:#1c6b33}
+  #order-penuh .pin-msg.luar small{color:#fff;opacity:.95}
   #order-penuh .bk-row{background:#f6efe4;border:0}
   #order-penuh .bk-row.acc b{color:#2b1a14}
   #order-penuh .receipt{border-top-color:var(--garis)}
@@ -351,7 +354,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
     <span class="b2-p">NASI AYAM GEPUK</span>
     <div class="b2-h">PALING SEDAP <span>&amp; BERBALOI!</span></div>
     <div class="b2-s">Rangup, empuk, sambal pedas padu 🔥</div>
-    <div class="b2-r" id="b2-hantar">🛵 Penghantaran <b>RM<span class="caj">5</span></b> sahaja <span style="white-space:nowrap">ke seluruh Kuala Terengganu</span></div>
+    <div class="b2-r" id="b2-hantar">🛵 Penghantaran <b>RM<span class="caj">5</span> – RM9</b> ikut jarak <span style="white-space:nowrap">ke Kuala Terengganu</span> & Kuala Nerus</div>
   </div>
   <button type="button" class="ke-club" id="ke-club" aria-expanded="false" aria-controls="club"><span>👑 GSB Club & semak order saya</span><b class="anak">▾</b></button>
   <div class="kad-setia club-buka" id="club" hidden>
@@ -389,7 +392,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
         <label><input type="radio" name="cara" value="hantar"><span>🛵 GSB RIDER (+RM<b id="caj-tag">5</b>)</span></label>
       </div>
       <div id="hantar-box" class="hidden">
-        <small style="display:block;margin-bottom:8px;font-weight:700">🛵 GSB RIDER dalam kawasan <b>Kuala Terengganu</b> sahaja. Caj <b>RM<span class="caj">5</span></b>.</small>
+        <small style="display:block;margin-bottom:8px;font-weight:700">🛵 Caj GSB RIDER ikut jarak dari kedai: <b>hingga 3 km RM<span class="caj">5</span></b> · 5 km RM6 · 6.5 km RM7 · 8 km RM8 · 11 km RM9.</small>
         <button type="button" class="gps" id="gps">📍 Tetapkan lokasi rumah saya</button>
         <div id="peta-hantar" class="hidden" aria-label="Peta lokasi penghantaran"></div>
         <span class="pin-msg" id="pin-msg">Tekan butang di atas, kemudian pastikan pin 🏠 tepat di rumah anda.</span>
@@ -487,7 +490,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 
 <script src="config.js"></script>
 <script src="kad.js"></script>
-<script src="kawasan.js"></script>
+<script src="kawasan.js"></script><script src="kawasan-zon.js"></script>
 <script>
 // ===== Tukar menu & harga di sini =====
 let WHATSAPP = "601135199411"; // 011-3519 9411 (asal; owner boleh tukar dari app)
@@ -637,7 +640,7 @@ function semakKosong(){
   if(isHantar()){
     if(!PIN_HANTAR) tanda($("#gps"), "Lokasi", "Tekan 📍 Tetapkan lokasi rumah saya");
     else if(PIN_BELUM) tanda($("#peta-hantar"), "Lokasi", "Tekan peta tepat di rumah anda");
-    else if(!gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng)) tanda($("#peta-hantar"), "Lokasi", "Maaf, luar kawasan penghantaran");
+    else if(!gsbZon(PIN_HANTAR.lat, PIN_HANTAR.lng)) tanda($("#peta-hantar"), "Lokasi", "Maaf, luar kawasan penghantaran");
     if($("#alamat").value.trim().length < 8) tanda($("#alamat"), "Alamat", "Sila isi alamat penuh");
   }
   if(!$("#nama").value.trim()) tanda($("#nama"), "Nama", "Sila isi nama");
@@ -939,14 +942,14 @@ function banner(ver){
 // Data kedai dari kali lepas: papar terus supaya laman cepat siap (data baru menyusul dari Google)
 let SHOP_LIVE = false;
 setTimeout(() => { if(SHOP_LIVE) return; try{ const c = JSON.parse(localStorage.getItem("gsb_shop") || "null");
-  if(c){ if(c.menu) setMenu(c.menu); if(c.caj) CAJ = Number(c.caj) || CAJ; setHantar(!!c.hantar); if(c.bankKedai) setBank(c.bankKedai); if(c.wa) setWa(c.wa); if(c.maps) setMaps(c.maps); } }catch(e){} }, 0);
+  if(c){ if(c.menu) setMenu(c.menu); if(c.caj){ CAJ_ASAS = Number(c.caj) || CAJ_ASAS; if(!PIN_HANTAR) CAJ = CAJ_ASAS; } setHantar(!!c.hantar); if(c.bankKedai) setBank(c.bankKedai); if(c.wa) setWa(c.wa); if(c.maps) setMaps(c.maps); } }catch(e){} }, 0);
 // Semak kedai buka atau tutup
 if(API_URL) fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"shop"})})
   .then(r => r.json()).then(o => {
     SHOP_LIVE = true;
     try{ if(o) localStorage.setItem("gsb_shop", JSON.stringify({menu: o.menu, caj: o.caj, hantar: o.hantar, bankKedai: o.bankKedai, wa: o.wa, maps: o.maps})); }catch(e){}
     if(o && o.menu) setMenu(o.menu);
-    if(o && o.caj) CAJ = Number(o.caj) || CAJ;
+    if(o && o.caj){ CAJ_ASAS = Number(o.caj) || CAJ_ASAS; if(!PIN_HANTAR) CAJ = CAJ_ASAS; else pinMsg(); }
     $("#promo-box").classList.toggle("hidden", !(o && o.adaPromo));
     setHantar(!!(o && o.hantar));
     banner(o && o.bannerVer);
@@ -972,7 +975,7 @@ $("#promo-go").addEventListener("click", async () => {
   if(!kod){ m.textContent = "Masukkan kod promo dulu"; return; }
   m.style.color = "#8a4b00"; m.textContent = "Menyemak kod…";
   try{
-    const r = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"promo", kod, subtotal: subtotal(), cara: isHantar() ? "hantar" : "ambil", telefon: $("#telefon").value.trim()})})).json();
+    const r = await (await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"promo", kod, subtotal: subtotal(), cara: isHantar() ? "hantar" : "ambil", ...(isHantar() && PIN_HANTAR ? {lat: PIN_HANTAR.lat, lng: PIN_HANTAR.lng} : {}), telefon: $("#telefon").value.trim()})})).json();
     if(r.ok || /minimum|Hantar sahaja/.test(r.error || "")){
       if(!r.ok){
         const mm = /RM([\d.]+)/.exec(r.error || "");
@@ -988,7 +991,7 @@ $("#promo-go").addEventListener("click", async () => {
 $("#promo-kod").addEventListener("keydown", e => { if(e.key === "Enter") $("#promo-go").click(); });
 
 // ===== Penghantaran (Hantar) =====
-let CAJ = 5, HANTAR_ON = false, PIN_HANTAR = null, PETA = null, PIN_M = null;
+let CAJ = 5, CAJ_ASAS = 5, HANTAR_ON = false, PIN_HANTAR = null, PETA = null, PIN_M = null;
 // GSB RIDER hanya terima LOKASI TEPAT dari GPS telefon (bukan lokasi anggaran). Pin boleh dilaras sedikit sahaja.
 const ACC_MAX = 150, LARAS_MAX = 150;   // meter
 let GPS_FIX = null;                      // {lat, lng, acc} dari telefon
@@ -1039,9 +1042,12 @@ function pinMsg(){
   if(!PIN_HANTAR){ m.className = "pin-msg"; return; }
   if(PIN_BELUM){ m.className = "pin-msg tekan"; m.innerHTML = "👆 <b>Tekan peta tepat di rumah anda</b><br><small>Telefon tak bagi lokasi tepat. Besarkan peta (+) dan tekan rumah anda.</small>"; if(PIN_M) PIN_M.setOpacity(0); return; }
   if(PIN_M) PIN_M.setOpacity(1);
-  const ok = gsbDalamKawasan(PIN_HANTAR.lat, PIN_HANTAR.lng);
+  const zon = gsbZon(PIN_HANTAR.lat, PIN_HANTAR.lng), ok = !!zon;
+  const cajBaru = zon && zon.caj ? zon.caj : CAJ_ASAS;
+  if(cajBaru !== CAJ){ CAJ = cajBaru; document.querySelectorAll("#caj-tag").forEach(x => x.textContent = CAJ); $("#cara-note").innerHTML = `🛵 <b>GSB RIDER</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)`; update(); }
   m.className = "pin-msg " + (ok ? "ok" : "luar");
-  m.innerHTML = ok ? (PIN_MANUAL && !LOK_ANGGARAN ? "✅ Pin dalam kawasan penghantaran. <b>Tekan atau seret pin 🏠 ke rumah anda</b>, dan isi alamat penuh." : "✅ Lokasi semasa anda dah ditanda, dalam kawasan penghantaran. Tak perlu seret pin, kecuali kalau tak betul.") : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar dalam kawasan Kuala Terengganu sahaja. Sila pilih Ambil sendiri.</small>";
+  m.innerHTML = ok ? (PIN_MANUAL && !LOK_ANGGARAN ? "✅ Pin dalam kawasan penghantaran. <b>Tekan atau seret pin 🏠 ke rumah anda</b>, dan isi alamat penuh." : "✅ Lokasi semasa anda dah ditanda, dalam kawasan penghantaran. Tak perlu seret pin, kecuali kalau tak betul.") : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar ke Kuala Terengganu dan Kuala Nerus hingga 11 km dari kedai sahaja. Sila pilih Ambil sendiri.</small>";
+  if(ok) m.innerHTML += `<br><b class="zon-caj">🛵 ${zon.kt ? "Kuala Terengganu" : "Kuala Nerus"} · ${zon.km} km dari kedai · caj RM${CAJ}</b>`;
   if(ok) buangTanda($("#peta-hantar"));
 }
 async function letakPin(lat, lng){
@@ -1059,6 +1065,10 @@ async function letakPin(lat, lng){
     };
     PETA.on("click", e => laras(e.latlng));
     PIN_M = L.marker([lat, lng], {draggable: true, icon: gsbPin("🏠")}).addTo(PETA);
+    // Zon caj: sempadan Kuala Terengganu (biru) + bulatan jarak Kuala Nerus dari kedai
+    L.polygon(GSB_KAWASAN, {color: "#1565c0", weight: 2, fill: false, interactive: false}).addTo(PETA);
+    GSB_ZON.forEach(([km, rm]) => { L.circle(GSB_KEDAI, {radius: km * 1000, color: "#e65100", weight: 1.5, dashArray: "6 6", fill: false, interactive: false}).addTo(PETA);
+      L.marker([GSB_KEDAI[0] + km / 110.57, GSB_KEDAI[1]], {interactive: false, icon: L.divIcon({className: "zon-lbl", html: `RM${rm || CAJ_ASAS}`, iconSize: [44, 20], iconAnchor: [22, 10]})}).addTo(PETA); });
     PIN_M.on("dragend", () => laras(PIN_M.getLatLng()));
   } else { PIN_M.setLatLng([lat, lng]); PETA.setView([lat, lng], 17); }
   setTimeout(() => PETA.invalidateSize(), 50);
