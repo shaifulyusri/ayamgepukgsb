@@ -146,6 +146,13 @@
 - Butang WhatsApp selepas 👑 Terima cop / ➕ Tambah cop terus (20 Dis 2026, sw v54): dulu app buka WhatsApp sendiri selepas tunggu server, telefon sekat
   sebagai pop-up bila server lambat (>5 saat). Kini keluar kotak "✅ Cop diterima" dengan mesej + butang hijau "💬 Hantar WhatsApp ke customer" (owner tekan sendiri, tak disekat).
   Nombor telefon tak lengkap kini diberitahu (dulu senyap).
+- Caj hantar ikut jarak (22 Dis 2026, BELUM LIVE, uji di uji-order.html dulu). Jarak lurus dari GSB Hiliran, ikut pin rumah customer:
+  Kuala Terengganu: hingga 8 km caj biasa RM5 (Tetapan), lebih 8 hingga 11 km RM7 (Chendering, Bukit Parit, Undang, Batu Hampar, Tebakang).
+  Kuala Nerus (sempadan daerah OpenStreetMap): hingga 3 km RM6, 5 km RM7, 8 km RM8, 11 km RM9. Kawasan khas Batu Enam (bulatan Batu Enam ke barat
+  hingga Jalan Desa Setia, ke selatan hingga Sungai Nerus, termasuk Tuan Mandak) RM7; Pak Katak dan Tok Jiring RM8.
+  Lebih 11 km = luar kawasan (Pulau Manis, Tajin, UMT, Gong Datuk). Pulau Duyong, Kampung Cina = Kuala Terengganu.
+  Fail: kawasan-zon.js (borang order sahaja; admin/rider tak muat), Code.gs zonHantar_ kira semula caj, promo hantar percuma guna caj zon.
+  Senarai kampung: gsb-rider/senarai-kampung-caj-hantar.md.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)

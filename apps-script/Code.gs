@@ -119,6 +119,37 @@ function bayarRow_(props, r) { const v = r[26]; return v !== "" && v !== null &&
 const NAMA_CAJ = "Caj penghantaran";
 // Kawasan penghantaran: Daerah Kuala Terengganu (+ ~1.5 km supaya tepi pantai, Pulau Duyung & Seberang Takir termasuk)
 const KAWASAN = [[5.2274,102.9669],[5.2679,102.9683],[5.2758,102.9748],[5.2952,102.967],[5.3113,102.9719],[5.3207,102.9863],[5.3186,103.002],[5.3277,103.0142],[5.3363,103.0375],[5.3495,103.0515],[5.36,103.056],[5.3638,103.0641],[5.3632,103.0728],[5.3564,103.0808],[5.3522,103.0976],[5.3345,103.1191],[5.345,103.1243],[5.3554,103.141],[5.3545,103.155],[5.3427,103.1654],[5.3298,103.1667],[5.2687,103.2],[5.2611,103.1985],[5.2539,103.1901],[5.2421,103.1848],[5.2368,103.1649],[5.2288,103.1616],[5.2175,103.1624],[5.207,103.1565],[5.1963,103.1266],[5.1977,103.1148],[5.2039,103.1084],[5.2162,103.1079],[5.2361,103.116],[5.247,103.1035],[5.2443,103.097],[5.2454,103.0887],[5.2368,103.0878],[5.2224,103.0785],[5.2113,103.0609],[5.2019,103.0543],[5.1994,103.0441],[5.2052,103.0321],[5.2181,103.0255],[5.2218,103.0169],[5.2113,102.992],[5.2133,102.9809],[5.2274,102.9669]];
+// Kuala Nerus: caj ikut jarak lurus dari kedai GSB Hiliran (had 11 km). Sama dengan GSB_KEDAI / GSB_ZON_NERUS / GSB_NERUS dalam kawasan.js.
+const KEDAI_HANTAR = [5.310564, 103.126162];
+const ZON_NERUS = [[3, 6], [5, 7], [8, 8], [11, 9]];   // [hingga km, caj RM]
+const ZON_KHAS = [{ nama: "Batu Enam", caj: 7, poly: [[5.34771,103.09223],[5.34788,103.08824],[5.34307,103.08824],[5.34271,103.08931],[5.34201,103.09049],[5.34275,103.09092],[5.34489,103.09188],[5.34617,103.09216],[5.34713,103.09227]] }];   // kawasan khas Kuala Nerus, sama dengan GSB_ZON_KHAS (kawasan-zon.js)
+const ZON_KT = [[8, 0], [11, 7]];   // Kuala Terengganu: hingga 8 km caj biasa (0 = caj_), hingga 11 km RM7; lebih jauh = luar kawasan
+const NERUS = [[5.40881,103.09496],[5.4078,103.09629],[5.4047,103.09904],[5.40446,103.10169],[5.4034,103.10327],[5.40431,103.10165],[5.40452,103.09966],[5.40394,103.09969],[5.40353,103.10028],[5.40256,103.10048],[5.3994,103.10246],[5.39886,103.10414],[5.39801,103.10433],[5.39788,103.10539],[5.39976,103.10425],[5.40246,103.10381],[5.40046,103.10418],[5.3986,103.10507],[5.39764,103.10583],[5.39633,103.10782],[5.39573,103.1111],[5.39675,103.11529],[5.39589,103.11688],[5.39413,103.11732],[5.39003,103.11529],[5.38788,103.11498],[5.386,103.11517],[5.38052,103.11891],[5.37645,103.12123],[5.35195,103.1331],[5.35067,103.13403],[5.35017,103.13478],[5.34798,103.13624],[5.34755,103.13597],[5.34716,103.13626],[5.3468,103.137],[5.34653,103.13689],[5.34594,103.13784],[5.34573,103.13767],[5.34446,103.13935],[5.34393,103.1387],[5.34655,103.13492],[5.34651,103.13309],[5.34695,103.13213],[5.34499,103.12832],[5.3453,103.12809],[5.34488,103.12692],[5.34211,103.1241],[5.3385,103.11885],[5.33615,103.11678],[5.33268,103.11436],[5.33182,103.11337],[5.32765,103.11052],[5.32694,103.10965],[5.32641,103.10667],[5.32525,103.1045],[5.3247,103.10224],[5.32484,103.10098],[5.32544,103.09974],[5.3262,103.09913],[5.32786,103.09884],[5.32905,103.09913],[5.33074,103.10012],[5.33211,103.10159],[5.33361,103.10161],[5.33418,103.10108],[5.33629,103.09542],[5.33904,103.09262],[5.34029,103.09077],[5.34208,103.08675],[5.34268,103.08256],[5.3417,103.07615],[5.34221,103.07208],[5.34305,103.06996],[5.34418,103.0683],[5.3453,103.06794],[5.3462,103.0679],[5.34688,103.06813],[5.34756,103.06895],[5.34877,103.06908],[5.35014,103.068],[5.35012,103.06731],[5.34964,103.06638],[5.34769,103.06514],[5.34395,103.06519],[5.34285,103.06504],[5.34159,103.06429],[5.33485,103.05631],[5.33204,103.05198],[5.32776,103.04779],[5.32601,103.04665],[5.32453,103.04634],[5.32336,103.04554],[5.32256,103.04356],[5.32244,103.03818],[5.32214,103.0365],[5.32131,103.0345],[5.31975,103.03267],[5.31739,103.0276],[5.31523,103.02474],[5.31599,103.02346],[5.32444,103.02425],[5.33192,103.02554],[5.33928,103.02738],[5.34649,103.02976],[5.3535,103.03266],[5.36028,103.03606],[5.36784,103.04065],[5.374,103.04508],[5.38074,103.05081],[5.3861,103.05616],[5.39106,103.0619],[5.39629,103.06902],[5.40089,103.07657],[5.40482,103.08448],[5.40881,103.09496]];
+function dalamPoly_(poly, lat, lng) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const yi = poly[i][0], xi = poly[i][1], yj = poly[j][0], xj = poly[j][1];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function jarakKedaiKm_(lat, lng) {
+  const r = Math.PI / 180, dLa = (lat - KEDAI_HANTAR[0]) * r, dLo = (lng - KEDAI_HANTAR[1]) * r;
+  const h = Math.pow(Math.sin(dLa / 2), 2) + Math.cos(lat * r) * Math.cos(KEDAI_HANTAR[0] * r) * Math.pow(Math.sin(dLo / 2), 2);
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+// Zon hantar: { caj, zon, km } atau null (luar kawasan). Kuala Terengganu = caj biasa owner (RM5).
+function zonHantar_(props, lat, lng) {
+  if (!(isFinite(lat) && isFinite(lng))) return null;
+  if (dalamPoly_(NERUS, lat, lng)) {
+    const km = jarakKedaiKm_(lat, lng), z = ZON_NERUS.filter(function (x) { return km <= x[0]; })[0];
+    const k = ZON_KHAS.filter(function (x) { return dalamPoly_(x.poly, lat, lng); })[0];
+    return z ? { caj: k ? k.caj : z[1], zon: "Kuala Nerus", km: Math.ceil(km * 10) / 10 } : null;
+  }
+  if (!dalamKawasan_(lat, lng)) return null;
+  const kmKt = jarakKedaiKm_(lat, lng), zk = ZON_KT.filter(function (x) { return kmKt <= x[0]; })[0];
+  return zk ? { caj: zk[1] || caj_(props), zon: "Kuala Terengganu", km: Math.ceil(kmKt * 10) / 10 } : null;
+}
 function dalamKawasan_(lat, lng) {
   if (!(isFinite(lat) && isFinite(lng))) return false;
   let c = false;
@@ -147,7 +178,8 @@ function promoDahGuna_(kod, telefon) {      // no. telefon ini dah pernah guna k
 function promos_(props) { try { return JSON.parse(props.getProperty("promo") || "[]"); } catch (err) { return []; } }
 function kodPromo_(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20); }
 // Kira diskaun. Pulangkan { ok, diskaun, label } atau { ok:false, error }
-function kiraPromo_(props, kod, subtotal, hantar, telefon) {
+function kiraPromo_(props, kod, subtotal, hantar, telefon, cajH) {
+  if (!(cajH >= 0)) cajH = caj_(props);
   kod = kodPromo_(kod);
   const p = promos_(props).filter(function (x) { return x.kod === kod; })[0];
   if (!p || !p.on) return { ok: false, error: "Kod promo tak sah atau dah tamat" };
@@ -155,10 +187,10 @@ function kiraPromo_(props, kod, subtotal, hantar, telefon) {
   if (telefon && promoDahGuna_(kod, telefon)) return { ok: false, error: "Kod " + kod + " dah pernah digunakan dengan no. telefon ini (sekali sahaja)" };
   if (subtotal < (Number(p.min) || 0)) return { ok: false, error: "Kod " + kod + " untuk order minimum RM" + p.min + " (tak termasuk caj hantar)" };
   let d = 0;
-  if (p.jenis === "hantar") { if (!hantar) return { ok: false, error: "Kod " + kod + " untuk order Hantar sahaja" }; d = caj_(props); }
+  if (p.jenis === "hantar") { if (!hantar) return { ok: false, error: "Kod " + kod + " untuk order Hantar sahaja" }; d = cajH; }
   else if (p.jenis === "peratus") d = Math.round(subtotal * Number(p.nilai) / 100 * 100) / 100;
   else d = Number(p.nilai) || 0;
-  d = Math.max(0, Math.min(d, subtotal + (hantar ? caj_(props) : 0)));
+  d = Math.max(0, Math.min(d, subtotal + (hantar ? cajH : 0)));
   const label = p.jenis === "hantar" ? "Free hantar" : p.jenis === "peratus" ? p.nilai + "% off" : "RM" + p.nilai + " off";
   return { ok: true, kod: kod, diskaun: d, label: label, jenis: p.jenis, nilai: Number(p.nilai) || 0, min: Number(p.min) || 0, tamat: p.tamat || "" };
 }
@@ -1528,7 +1560,8 @@ function doPost(e) {
     if (d0.action === "promo") {
       const props = PropertiesService.getScriptProperties();
       const sub = Number(d0.subtotal) || 0;
-      return json(kiraPromo_(props, d0.kod, sub, d0.cara === "hantar", d0.telefon));
+      const zp = d0.cara === "hantar" ? zonHantar_(props, Number(d0.lat), Number(d0.lng)) : null;
+      return json(kiraPromo_(props, d0.kod, sub, d0.cara === "hantar", d0.telefon, zp ? zp.caj : caj_(props)));
     }
     if (d0.app === "rider") {                 // app GSB RIDER: hantar gambar (pick up / selesai / profil)
       const props = PropertiesService.getScriptProperties(), a = auth_(props, d0.pin, d0.dev, "rider");
@@ -1614,18 +1647,19 @@ function doPost(e) {
     if (!lines.length) return json({ ok: false, error: "Tiada menu" });
     if (!hasMain) return json({ ok: false, error: "Add-on mesti bersama set utama" });
 
-    // Penghantaran: hanya dalam kawasan Kuala Terengganu, caj tetap ditambah pada jumlah
+    // Penghantaran: Kuala Terengganu (caj biasa) atau Kuala Nerus hingga 11 km (caj ikut jarak), ditambah pada jumlah
     let cara = "", alamat = "", lok = "", cajOrder = 0;
     if (d.cara === "hantar" && !offline) {
       if (!hantarAda_(props)) return json({ ok: false, hantarOff: true, error: "Maaf, penghantaran tak tersedia sekarang (semua rider sibuk). Sila pilih Ambil sendiri atau cuba sebentar lagi." });
       const lat = Number(d.lat), lng = Number(d.lng);
-      if (!dalamKawasan_(lat, lng)) return json({ ok: false, luar: true, error: "Maaf, luar kawasan penghantaran" });
+      const zon = zonHantar_(props, lat, lng);
+      if (!zon) return json({ ok: false, luar: true, error: "Maaf, luar kawasan penghantaran" });
       const acc = Number(d.acc);
       if (!(acc > 0 && acc <= ACC_MAX_HANTAR)) return json({ ok: false, error: "GSB RIDER perlukan lokasi tepat. Hidupkan lokasi tepat (Precise) di telefon dan tekan 📍 Guna lokasi saya sekali lagi." });
       alamat = clean_(d.alamat, 300);
       if (alamat.length < 8) return json({ ok: false, error: "Sila isi alamat penuh" });
       cara = "Hantar"; lok = lat.toFixed(6) + "," + lng.toFixed(6);
-      cajOrder = caj_(props);
+      cajOrder = zon.caj;
       total += cajOrder;
       if (cajOrder > 0) { lines.push("1 x " + NAMA_CAJ); items.push({ name: NAMA_CAJ, qty: 1, price: cajOrder, main: false }); }
     }
@@ -1633,7 +1667,7 @@ function doPost(e) {
     let promoKod = "";
     if (d.promo && !offline) {
       const sub = total - cajOrder;
-      const pr = kiraPromo_(props, d.promo, sub, !!cara, telefon);
+      const pr = kiraPromo_(props, d.promo, sub, !!cara, telefon, cara ? cajOrder : 0);
       if (!pr.ok) return json({ ok: false, promoErr: true, error: pr.error });
       if (pr.diskaun > 0) {
         total = Math.round((total - pr.diskaun) * 100) / 100;
