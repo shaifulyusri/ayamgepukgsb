@@ -162,6 +162,9 @@
   Service worker (gsb-admin-v55) buka fail app dari telefon dan ambil versi baru di belakang (app muat semula sendiri bila ada versi baru).
   Apps Script: segerak Pelanggan POS & padam gambar lama jalan dalam permintaan "latar" selepas app dibuka (bukan semasa buka).
   Link percubaan: admin-uji.html (ada jam masa kuning, sw-uji.js).
+- Warna borang order ringkas (LIVE 22 Dis 2026, v18.12v): latar krem, kotak putih = isi, merah = tekan, hijau = hantar,
+  langkah bernombor 1 Pilih menu, 2 Isi maklumat, 3 Bayar dan hantar bukti. Bahagian atas (logo, lokasi, banner, Club) kekal merah.
+  Link percubaan: uji-order.html (order di situ tidak dihantar).
 
 ## Owner tak mahu
 - Order TAK BOLEH dibatalkan oleh customer. Jangan buat aliran batal / refund customer, jangan sebut "order batal" kepada owner.
