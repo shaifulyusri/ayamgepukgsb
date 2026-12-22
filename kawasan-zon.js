@@ -1,7 +1,7 @@
 // Caj hantar ikut jarak lurus dari kedai GSB Hiliran. Sama dengan ZON / ZON_KHAS / NERUS dalam apps-script/Code.gs.
 const GSB_KEDAI = [5.310564, 103.126162];
 // Zon caj ikut jarak lurus dari kedai, sama untuk Kuala Terengganu & Kuala Nerus: [hingga km, caj RM]; 0 = caj hantar dalam Tetapan (RM5)
-const GSB_ZON = [[3, 0], [5, 6], [8, 8], [11, 9]];
+const GSB_ZON = [[3, 0], [5, 6], [6.5, 7], [8, 8], [11, 9]];
 // Kawasan khas (Kuala Terengganu atau Kuala Nerus, dalam 11 km) dengan caj sendiri (owner tetapkan). Sama dengan ZON_KHAS dalam Code.gs.
 const GSB_ZON_KHAS = [];   // {nama, caj, poly}: kosong, owner pilih semua ikut bulatan (22 Dis)
 // Daerah Kuala Nerus (sempadan OpenStreetMap, dipotong 11.4 km dari kedai). Sama dengan NERUS dalam apps-script/Code.gs.
