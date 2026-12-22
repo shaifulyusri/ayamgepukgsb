@@ -70,6 +70,17 @@
   .pil:focus-visible,.kedai a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .p-lokasi{background:#f2bd2c;color:#3a0f0a}
   .p-order{background:#17803d;color:#fff;margin-top:16px;flex-wrap:wrap}
+  .p-caj{background:#1f5fae;color:#fff;margin-top:16px}
+  .p-caj b{font-size:1.25rem}
+  .caj{margin-top:10px;display:grid;gap:12px}
+  .caj[hidden]{display:none}
+  .caj p{text-align:center;font-size:1rem;font-weight:700}
+  .caj button{display:block;width:100%;padding:0;border:0;border-radius:16px;overflow:hidden;background:#f7eee0;cursor:pointer}
+  .caj img{display:block;width:100%;height:auto;aspect-ratio:9/16}
+  .caj button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .besar{position:fixed;inset:0;z-index:9;background:#f7eee0;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}
+  .besar img{display:block;width:200vw;max-width:none;height:auto}
+  .besar button{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));min-height:48px;padding:0 18px;border:2px solid #fff;border-radius:999px;background:#6e1411;color:#fff;font:inherit;font-size:1.05rem;font-weight:900;cursor:pointer}
   .kedai{background:#f7eee0;color:#3a0f0a;border-radius:18px;margin-top:10px;padding:4px 16px}
   .kedai[hidden]{display:none}
   .kedai>div{padding:14px 0}
@@ -112,6 +123,13 @@
       <div data-cawangan="GSB Pantai BB"><b>GSB Pantai BB</b><p>Pantai Batu Buruk</p><div class="bt"><a class="g" href="https://maps.app.goo.gl/28QMNCuNjwodhKc19" target="_blank" rel="noopener">🗺️ Maps</a><a class="w" href="https://waze.com/ul?ll=5.328761,103.151680&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div></div>
     </div>
     <a class="pil p-order" id="b-order" href="../?bio=1"><span class="tx"><b>Order online</b>Isi borang di sini</span><span class="hala" aria-hidden="true">›</span><span class="cara"><span><i>🛍️</i>Pick up order</span><span><i>🛵</i>Delivery</span></span></a>
+    <button type="button" class="pil p-caj" id="b-caj" aria-expanded="false" aria-controls="caj"><span class="tx"><b>Harga caj penghantaran GSB&nbsp;Rider</b>RM5 – RM9 ikut jarak</span><span class="hala" aria-hidden="true">▾</span></button>
+    <div class="caj" id="caj" hidden>
+      <p>Tekan gambar untuk besarkan</p>
+      <button type="button"><img data-src="../img/caj/caj-rm5-rm6.jpg" width="1080" height="1920" alt="Senarai kampung caj hantar RM5 dan RM6"></button>
+      <button type="button"><img data-src="../img/caj/caj-rm7-rm9.jpg" width="1080" height="1920" alt="Senarai kampung caj hantar RM7, RM8 dan RM9"></button>
+      <button type="button"><img data-src="../img/caj/caj-peta.jpg" width="1080" height="1920" alt="Peta caj hantar RM5 hingga RM9 ikut jarak dari kedai GSB Hiliran"></button>
+    </div>
   </div>
 <script src="../config.js"></script>
 <script>
@@ -150,13 +168,33 @@ document.getElementById("kedai").addEventListener("click", function(e){
   if(e.target.closest("a")) lawat("peta", {cawangan: e.target.closest("[data-cawangan]").dataset.cawangan});
 });
 document.getElementById("b-order").addEventListener("click", function(){ lawat("order"); });
-(function(){
-  var b = document.getElementById("b-lokasi"), k = document.getElementById("kedai");
+function bukaTutup(butang, kolom, masaBuka){
+  var b = document.getElementById(butang), k = document.getElementById(kolom);
   b.addEventListener("click", function(){
     k.hidden = !k.hidden; b.setAttribute("aria-expanded", String(!k.hidden));
     b.querySelector(".hala").textContent = k.hidden ? "▾" : "▴";
+    if(!k.hidden && masaBuka) masaBuka(k);
   });
-})();
+}
+bukaTutup("b-lokasi", "kedai");
+// Gambar caj dimuat hanya bila kolom dibuka
+bukaTutup("b-caj", "caj", function(k){
+  k.querySelectorAll("img[data-src]").forEach(function(x){ x.src = x.dataset.src; x.removeAttribute("data-src"); });
+});
+// Tekan gambar: skrin penuh, dua kali lebih besar, gerak dengan jari. Butang Tutup atau butang Back telefon untuk tutup.
+document.getElementById("caj").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  var g = b.querySelector("img"), r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  if(!e.detail){ x = 0; y = 0; }
+  var w = document.createElement("div"); w.className = "besar"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", g.alt);
+  var i = document.createElement("img"); i.src = g.src; i.alt = g.alt; i.width = 1080; i.height = 1920;
+  var t = document.createElement("button"); t.type = "button"; t.textContent = "✕ Tutup";
+  w.appendChild(i); w.appendChild(t); document.body.appendChild(w); document.body.style.overflow = "hidden";
+  w.scrollLeft = x * i.offsetWidth - w.clientWidth / 2; w.scrollTop = y * i.offsetHeight - w.clientHeight / 2;
+  history.pushState({besar: 1}, ""); t.focus({preventScroll: true});
+  t.addEventListener("click", function(){ history.back(); });
+  window.addEventListener("popstate", function tutup(){ window.removeEventListener("popstate", tutup); w.remove(); document.body.style.overflow = ""; b.focus({preventScroll: true}); });
+});
 // Tidak boleh zoom (iPhone abaikan touch-action untuk cubit)
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 </script>
