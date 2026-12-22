@@ -46,13 +46,17 @@
   header p{font-size:.9rem;line-height:1.4;margin-top:3px}
   .pil{display:flex;align-items:center;gap:14px;width:100%;min-height:104px;padding:18px;border:0;border-radius:18px;font:inherit;text-align:left;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .pil .ik{flex:none;font-size:2.3rem;line-height:1}
+  .cara{flex:0 0 100%;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(255,255,255,.35);padding-top:14px}
+  .cara>span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:1.05rem;font-weight:800;line-height:1.2;text-align:center}
+  .cara>span+span{border-left:1px solid rgba(255,255,255,.35)}
+  .cara i{font-style:normal;font-size:2.5rem;line-height:1.1}
   .pil .tx{flex:1;font-size:1rem;line-height:1.35;font-weight:600}
   .pil b{display:block;font-size:1.45rem;line-height:1.2;font-weight:900}
   .pil .hala{flex:none;font-size:1.5rem;font-weight:900;line-height:1}
   .pil:active{filter:brightness(.93)}
   .pil:focus-visible,.kedai a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .p-lokasi{background:#f2bd2c;color:#3a0f0a}
-  .p-order{background:#17803d;color:#fff;margin-top:16px}
+  .p-order{background:#17803d;color:#fff;margin-top:16px;flex-wrap:wrap}
   .kedai{background:#f7eee0;color:#3a0f0a;border-radius:18px;margin-top:10px;padding:4px 16px}
   .kedai[hidden]{display:none}
   .kedai>div{padding:14px 0}
@@ -89,7 +93,7 @@
       <div><b>GSB Outdoor</b><p>Taman Sri Manir</p><div class="bt"><a class="g" href="https://maps.app.goo.gl/h6hXGFFpo5yhK4pW6" target="_blank" rel="noopener">🗺️ Maps</a><a class="w" href="https://waze.com/ul?ll=5.333156,103.079080&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div></div>
       <div><b>GSB Pantai BB</b><p>Pantai Batu Buruk</p><div class="bt"><a class="g" href="https://maps.app.goo.gl/28QMNCuNjwodhKc19" target="_blank" rel="noopener">🗺️ Maps</a><a class="w" href="https://waze.com/ul?ll=5.328761,103.151680&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div></div>
     </div>
-    <a class="pil p-order" id="b-order" href="../?bio=1"><span class="ik">🛍️</span><span class="tx"><b>Order online</b>Isi borang order di sini</span><span class="hala" aria-hidden="true">›</span></a>
+    <a class="pil p-order" id="b-order" href="../?bio=1"><span class="tx"><b>Order online</b>Isi borang di sini</span><span class="hala" aria-hidden="true">›</span><span class="cara"><span><i>🛍️</i>Pick up order</span><span><i>🛵</i>Delivery</span></span></a>
   </div>
 <script>
 (function(){
