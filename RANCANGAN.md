@@ -192,6 +192,7 @@
   butiran order: "↺ Batal tolak cop" (kembali ke Perlu tindakan). Owner & staf khas. Butang keluar bila Apps Script hantar tolakCop: true.
 - Link TikTok v18.12o/p (LIVE 18 Dis 2026): butang "📍 Peta" setiap cawangan buka peta kecil terus dalam laman (Leaflet/OSM), pin logo kedai + nama cawangan, butang ✕ Tutup. Butang order masih kotak salin nombor & mesej.
 - Link khas TikTok (LIVE 22 Dis 2026): /tiktok/ (paparan lama diganti; /bio/ dibawa ke sini). Dalam browser TikTok: hanya anak panah + arahan titik 3 → Open in browser.
+  Kolom biru "Harga caj penghantaran GSB Rider" (LIVE 22 Dis 2026, buka / tutup): 3 gambar img/caj/ (RM5-RM6, RM7-RM9, peta), dimuat bila dibuka. Owner tak mahu tekan gambar untuk besarkan. Tukar gambar bila caj / zon berubah.
   Link yang dipapar / dikongsi dalam Tetapan: /tiktok/?v=2 (?v=2 supaya TikTok tak guna simpanan lama; halaman sama).
   Titik 3 TikTok hitam atas bar hitam (dark mode): arahan "tekan bucu kanan atas, walaupun tak nampak titik" + butang 📋 Salin link (sandaran bila clipboard disekat).
   Lepas dibuka dalam Chrome / Safari: halaman pilihan "📍 Lokasi kedai" (3 cawangan, Maps + Waze) dan "Order online" (🛍️ Pick up order, 🛵 Delivery; satu butang)
