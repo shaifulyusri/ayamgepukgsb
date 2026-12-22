@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 // Link khas bio TikTok (/bio/): dalam browser TikTok tunjuk arahan "Open in browser" sahaja.
-// Bila link yang sama dibuka dalam Chrome / Safari, terus ke borang order biasa.
+// Bila link yang sama dibuka dalam Chrome / Safari: pilihan Lokasi kedai atau Order online (../?bio=1, borang tanpa kolom lokasi).
 (function(){
   var ua = navigator.userAgent || "", android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
   var dlmApp = /FBAN|FBAV|FB_IAB|Instagram|musical_ly|Bytedance|TikTok|trill|Line\/|Snapchat|Twitter|WhatsApp/i.test(ua) || (android && /; wv\)/.test(ua)) || (ios && !/Safari\//.test(ua));
-  if(!dlmApp) location.replace("../");
+  if(!dlmApp) document.documentElement.classList.add("luar");
 })();
 </script>
 <title>Ayam Gepuk GSB — Order Online</title>
@@ -36,6 +36,32 @@
   .menu{display:block;margin-top:6px;font-size:1.3rem;font-weight:900;color:#a3170f}
   .kecil{display:block;font-size:.95rem;font-weight:600;color:#6b3a2c}
   .lepas{text-align:center;font-size:1.1rem;line-height:1.4;font-weight:600}
+  /* Halaman pilihan (Chrome / Safari) */
+  .pilihan{display:none;width:100%;max-width:480px;margin:0 auto}
+  html.luar .panah, html.luar main.arahan{display:none}
+  html.luar .pilihan{display:block}
+  header{display:flex;align-items:center;gap:14px;padding:14px 0 18px}
+  header img{width:78px;height:auto}
+  header h1{font-size:1.5rem;line-height:1.1;text-align:left;text-transform:uppercase;letter-spacing:.5px}
+  header p{font-size:.9rem;line-height:1.4;margin-top:3px}
+  .pil{display:flex;align-items:center;gap:14px;width:100%;min-height:104px;padding:18px;border:0;border-radius:18px;font:inherit;text-align:left;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pil .ik{flex:none;font-size:2.3rem;line-height:1}
+  .pil .tx{flex:1;font-size:1rem;line-height:1.35;font-weight:600}
+  .pil b{display:block;font-size:1.45rem;line-height:1.2;font-weight:900}
+  .pil .hala{flex:none;font-size:1.5rem;font-weight:900;line-height:1}
+  .pil:active{filter:brightness(.93)}
+  .pil:focus-visible,.kedai a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .p-lokasi{background:#f2bd2c;color:#3a0f0a}
+  .p-order{background:#17803d;color:#fff;margin-top:16px}
+  .kedai{background:#f7eee0;color:#3a0f0a;border-radius:18px;margin-top:10px;padding:4px 16px}
+  .kedai[hidden]{display:none}
+  .kedai>div{padding:14px 0}
+  .kedai>div+div{border-top:1px solid #dcc9b4}
+  .kedai b{font-size:1.15rem}
+  .kedai p{font-size:.95rem;margin-top:2px}
+  .kedai .bt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .kedai a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-size:1.05rem;font-weight:900;text-decoration:none}
+  .g{background:#f2bd2c;color:#3a0f0a}.w{background:#33ccff;color:#06283d}
   .logo{display:block;width:104px;height:auto;margin:0 auto}
 </style>
 </head>
@@ -43,7 +69,7 @@
   <svg class="panah" viewBox="0 0 180 130" fill="none" stroke="#f5c02c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M14 118C70 116 140 92 158 18"/><path d="M122 46 160 12 174 60"/>
   </svg>
-  <main>
+  <main class="arahan">
     <img class="logo" src="../img/logo-clear.png" alt="Gerai Singgoh Betor">
     <h1>Nak order? Buat 2 langkah ini</h1>
     <ol>
@@ -52,7 +78,27 @@
     </ol>
     <p class="lepas">Lepas itu borang order terus keluar.</p>
   </main>
+  <div class="pilihan">
+    <header>
+      <img src="../img/logo-clear.png" alt="Gerai Singgoh Betor">
+      <div><h1>Ayam Gepuk GSB</h1><p>Ayam goreng rangup, empuk, digepuk bersama sambal pedas</p></div>
+    </header>
+    <button type="button" class="pil p-lokasi" id="b-lokasi" aria-expanded="false" aria-controls="kedai"><span class="ik">📍</span><span class="tx"><b>Lokasi kedai</b>Tengok lokasi sahaja</span><span class="hala" aria-hidden="true">▾</span></button>
+    <div class="kedai" id="kedai" hidden>
+      <div><b>GSB Hiliran</b><p>Kampung Tok Ku · 🛵 Delivery</p><div class="bt"><a class="g" href="https://maps.app.goo.gl/vAqMmYjUvGGMjwoM6" target="_blank" rel="noopener">🗺️ Maps</a><a class="w" href="https://waze.com/ul?ll=5.310564,103.126162&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div></div>
+      <div><b>GSB Outdoor</b><p>Taman Sri Manir</p><div class="bt"><a class="g" href="https://maps.app.goo.gl/h6hXGFFpo5yhK4pW6" target="_blank" rel="noopener">🗺️ Maps</a><a class="w" href="https://waze.com/ul?ll=5.333156,103.079080&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div></div>
+      <div><b>GSB Pantai BB</b><p>Pantai Batu Buruk</p><div class="bt"><a class="g" href="https://maps.app.goo.gl/28QMNCuNjwodhKc19" target="_blank" rel="noopener">🗺️ Maps</a><a class="w" href="https://waze.com/ul?ll=5.328761,103.151680&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a></div></div>
+    </div>
+    <a class="pil p-order" id="b-order" href="../?bio=1"><span class="ik">🍗</span><span class="tx"><b>Order online</b>Isi borang order di sini</span><span class="hala" aria-hidden="true">›</span></a>
+  </div>
 <script>
+(function(){
+  var b = document.getElementById("b-lokasi"), k = document.getElementById("kedai");
+  b.addEventListener("click", function(){
+    k.hidden = !k.hidden; b.setAttribute("aria-expanded", String(!k.hidden));
+    b.querySelector(".hala").textContent = k.hidden ? "▾" : "▴";
+  });
+})();
 // Tidak boleh zoom (iPhone abaikan touch-action untuk cubit)
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 </script>

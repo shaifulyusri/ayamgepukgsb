@@ -32,6 +32,8 @@
 <script>
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
+// Order dari link bio TikTok (/bio/ → ?bio=1): borang sama, tanpa kolom lokasi kedai (dah ada di halaman pilihan)
+if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bio");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
 (function(){ var V = "18.12v";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
@@ -194,6 +196,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
   /* ===== Penghantaran ===== */
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
+  html.bio #lokasi{display:none}
   html.tt #order-penuh, html.tt .bar, html.tt #dlm-app{display:none!important}
   html:not(.tt) #tt-order{display:none}
   .peta-penuh{position:fixed;inset:0;z-index:70;background:#6e1411;display:flex;flex-direction:column}
