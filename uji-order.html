@@ -416,7 +416,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
       <label>🚚 Cara terima order</label>
       <div class="seg" id="cara">
         <label><input type="radio" name="cara" value="ambil" checked><span>🛍️ Ambil sendiri</span></label>
-        <label><input type="radio" name="cara" value="hantar"><span>🛵 GSB RIDER (+RM<b id="caj-tag">5</b>)</span></label>
+        <label><input type="radio" name="cara" value="hantar"><span>🛵 GSB RIDER <b id="caj-tag" style="white-space:nowrap">(RM5 – RM9)</b></span></label>
       </div>
       <div id="hantar-box" class="hidden">
         <small style="display:block;margin-bottom:8px;font-weight:700">🛵 Caj GSB RIDER ikut jarak dari kedai: <b>hingga 3 km RM<span class="caj">5</span></b> · 5 km RM6 · 6.5 km RM7 · 8 km RM8 · 11 km RM9.</small>
@@ -1052,15 +1052,20 @@ function setHantar(on){
   HANTAR_ON = on;
   $("#cara-box").classList.toggle("hidden", !on);
   $("#b2-hantar").classList.toggle("hidden", !on);
-  document.querySelectorAll(".caj, #caj-tag").forEach(x => x.textContent = CAJ);
+  document.querySelectorAll(".caj").forEach(x => x.textContent = CAJ_ASAS);
+  cajTag();
   if(!on){ const a = document.querySelector('input[name="cara"][value="ambil"]'); if(a) a.checked = true; }
   caraUI();
 }
+// Caj ikut zon: sebelum pin tunjuk julat (RM5 – RM9), selepas pin dalam kawasan tunjuk caj sebenar
+function pinZonOk(){ return !!(PIN_HANTAR && !PIN_BELUM && gsbZon(PIN_HANTAR.lat, PIN_HANTAR.lng)); }
+function cajTag(){ document.querySelectorAll("#caj-tag").forEach(x => x.textContent = pinZonOk() ? `(+RM${CAJ})` : `(RM${CAJ_ASAS} – RM9)`); }
+function cajNote(){ return pinZonOk() ? `🛵 <b>GSB RIDER</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)` : `🛵 <b>GSB RIDER</b> ke alamat anda · caj <b>RM${CAJ_ASAS} – RM9</b> ikut jarak, dikira selepas pin lokasi`; }
 function caraUI(){
   const h = isHantar();
   $("#hantar-box").classList.toggle("hidden", !h);
   $("#masa-lbl").textContent = h ? "⏰ Masa hantar" : "⏰ Masa ambil";
-  $("#cara-note").innerHTML = h ? `🛵 <b>GSB RIDER</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)` : "🛍️ <b>Ambil sendiri</b> di gerai";
+  $("#cara-note").innerHTML = h ? cajNote() : "🛍️ <b>Ambil sendiri</b> di gerai";
   update();
   if(h && PETA) setTimeout(() => PETA.invalidateSize(), 50);
 }
@@ -1072,7 +1077,8 @@ function pinMsg(){
   if(PIN_M) PIN_M.setOpacity(1);
   const zon = gsbZon(PIN_HANTAR.lat, PIN_HANTAR.lng), ok = !!zon;
   const cajBaru = zon && zon.caj ? zon.caj : CAJ_ASAS;
-  if(cajBaru !== CAJ){ CAJ = cajBaru; document.querySelectorAll("#caj-tag").forEach(x => x.textContent = CAJ); $("#cara-note").innerHTML = `🛵 <b>GSB RIDER</b> ke alamat anda · caj <b>RM${CAJ}</b> (dah termasuk dalam jumlah)`; update(); }
+  if(cajBaru !== CAJ){ CAJ = cajBaru; update(); }
+  cajTag(); if(isHantar()) $("#cara-note").innerHTML = cajNote();
   m.className = "pin-msg " + (ok ? "ok" : "luar");
   m.innerHTML = ok ? (PIN_MANUAL && !LOK_ANGGARAN ? "✅ Pin dalam kawasan penghantaran. <b>Tekan atau seret pin 🏠 ke rumah anda</b>, dan isi alamat penuh." : "✅ Lokasi semasa anda dah ditanda, dalam kawasan penghantaran. Tak perlu seret pin, kecuali kalau tak betul.") : "❌ Maaf, luar kawasan penghantaran<br><small>Kami hantar ke Kuala Terengganu dan Kuala Nerus hingga 11 km dari kedai sahaja. Sila pilih Ambil sendiri.</small>";
   if(ok) m.innerHTML += `<br><b class="zon-caj">🛵 ${zon.kt ? "Kuala Terengganu" : "Kuala Nerus"} · ${zon.km} km dari kedai · caj RM${CAJ}</b>`;
