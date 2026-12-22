@@ -1702,7 +1702,7 @@ async function kiraTikTok(paksa){
 // Staf & PIN owner (dipindah dari tab Club ke tab Tetapan; isi sama)
 function renderStaf(){
   const ol = $("#orderlink"); if(ol){ ol.textContent = ol.href = new URL("./", location.href).href; }
-  const tl = $("#tiktoklink"); if(tl){ tl.textContent = tl.href = new URL("tiktok/", location.href).href; }
+  const tl = $("#tiktoklink"); if(tl){ tl.textContent = tl.href = new URL("tiktok/?v=2", location.href).href; }
   if(isOwner()) kiraTikTok();
   const el = $("#t-staf"); if(!el) return;
   el.innerHTML = `
@@ -1731,7 +1731,7 @@ function clubClick(t){
   if(b.dataset.kiratt){ kiraTikTok(true); return true; }
   if(b.dataset.kirattx){ eksportKiraTT(b.dataset.kirattx); return true; }
   if(b.dataset.tiktokshare){
-    const link = new URL("tiktok/", location.href).href, txt = "🍗 Ayam Gepuk GSB (Gerai Singgoh Betor)\n" + link;
+    const link = new URL("tiktok/?v=2", location.href).href, txt = "🍗 Ayam Gepuk GSB (Gerai Singgoh Betor)\n" + link;
     if(navigator.share) navigator.share({text: txt}).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
     return true;
   }
