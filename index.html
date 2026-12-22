@@ -6,7 +6,7 @@
 <script>
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
-// Order dari link bio TikTok (/bio/ → ?bio=1): borang sama, tanpa kolom lokasi kedai (dah ada di halaman pilihan)
+// Order dari link TikTok (/tiktok/ → ?bio=1): borang sama, tanpa kolom lokasi kedai (dah ada di halaman pilihan)
 if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bio");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
 (function(){ var V = "18.12v";
@@ -718,6 +718,10 @@ if(document.documentElement.classList.contains("tt")){
   $("#ks-go").addEventListener("click", () => lawat("club"));
   $("#tt-wa").addEventListener("click", e => { e.preventDefault(); lawat("order"); salinWa("Salam GSB, saya nak order (dari TikTok)"); });
 }
+// Order dari link TikTok (?bio=1): kira tekan Semak dalam GSB Club
+if(document.documentElement.classList.contains("bio")) $("#ks-go").addEventListener("click", () => {
+  fetch(API_URL, {method: "POST", keepalive: true, headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action: "lawat", ev: "club"})}).catch(() => {});
+});
 $("#send").addEventListener("click", async () => {
   const kosong = semakKosong();
   if(kosong.length){

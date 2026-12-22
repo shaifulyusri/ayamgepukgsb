@@ -191,9 +191,10 @@
   Disimpan dalam lajur "Cop Disahkan Oleh" sebagai "✖ Ditolak · nama". Kad "✖ Cop ditolak" (30 hari) dengan ↩ Terima untuk tukar keputusan;
   butiran order: "↺ Batal tolak cop" (kembali ke Perlu tindakan). Owner & staf khas. Butang keluar bila Apps Script hantar tolakCop: true.
 - Link TikTok v18.12o/p (LIVE 18 Dis 2026): butang "📍 Peta" setiap cawangan buka peta kecil terus dalam laman (Leaflet/OSM), pin logo kedai + nama cawangan, butang ✕ Tutup. Butang order masih kotak salin nombor & mesej.
-- Link khas bio TikTok (LIVE 22 Dis 2026): /bio/. Dalam browser TikTok: hanya anak panah + arahan titik 3 → Open in browser.
+- Link khas TikTok (LIVE 22 Dis 2026): /tiktok/ (paparan lama diganti; /bio/ dibawa ke sini). Dalam browser TikTok: hanya anak panah + arahan titik 3 → Open in browser.
   Lepas dibuka dalam Chrome / Safari: halaman pilihan "📍 Lokasi kedai" (3 cawangan, Maps + Waze) dan "Order online" (🛍️ Pick up order, 🛵 Delivery; satu butang)
-  → ../?bio=1 (borang biasa tanpa kolom lokasi kedai). Link order biasa dan /tiktok/ tak berubah. Kiraan Link TikTok tak termasuk /bio/.
+  → ../?bio=1 (borang biasa tanpa kolom lokasi kedai). Link order biasa tak berubah.
+  Kiraan: buka/orang dalam browser TikTok sahaja; Peta = Maps/Waze ikut cawangan; Order = butang Order online; Club = Semak dalam ?bio=1.
 - Permintaan cop di gerai (scan QR GSB Club, chop.html) tetap diterima walaupun kedai TUTUP (19 Dis 2026; Apps Script sahaja).
   Dulu sistem tolak dengan "Kedai tutup", jadi request tak masuk app Pesanan GSB. Order online kekal ikut suis/jadual kedai.
 - Kiraan link TikTok (LIVE 19 Dis 2026, v18.12s; perlu Apps Script versi baru): laman TikTok hantar buka / orang (telefon unik sehari) / Peta (ikut cawangan) / Order ke Apps Script action "lawat" (Script Properties lawat:YYYYMMDD, simpan 90 hari). App Pesanan GSB → Tetapan → Link TikTok: jadual Hari ini / 7 hari / 30 hari + semalam (owner sahaja, action "lawatan").
