@@ -148,8 +148,7 @@
   Nombor telefon tak lengkap kini diberitahu (dulu senyap).
 - Caj hantar ikut jarak (22 Dis 2026, BELUM LIVE, uji di uji-order.html dulu). Jarak lurus dari GSB Hiliran, ikut pin rumah customer:
   Satu jadual untuk Kuala Terengganu & Kuala Nerus (22 Dis, owner pilih bulatan): hingga 3 km caj Tetapan (RM5), 5 km RM6, 8 km RM8, 11 km RM9.
-  Kuala Nerus ikut sempadan daerah OpenStreetMap. Kawasan khas RM7: Chendering (semua di selatan Sungai Ibai) dan Batu Enam (bulatan Batu Enam ke barat
-  hingga Jalan Desa Setia, ke selatan hingga Sungai Nerus, termasuk Tuan Mandak) RM7; Pak Katak dan Tok Jiring RM8.
+  Kuala Nerus ikut sempadan daerah OpenStreetMap. Tiada kawasan khas: Chendering, Batu Enam, Tuan Mandak, Taman Semarak semua ikut bulatan (owner, 22 Dis).
   Lebih 11 km = luar kawasan (Pulau Manis, Tajin, UMT, Gong Datuk). Pulau Duyong, Kampung Cina = Kuala Terengganu.
   Fail: kawasan-zon.js (borang order sahaja; admin/rider tak muat), Code.gs zonHantar_ kira semula caj, promo hantar percuma guna caj zon. Tetapan admin: "Caj hantar customer, hingga 3 km" (sw v56).
   Senarai kampung: gsb-rider/senarai-kampung-caj-hantar.md.

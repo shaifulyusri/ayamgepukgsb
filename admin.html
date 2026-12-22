@@ -2016,7 +2016,7 @@ function openHarga(){
   $("#dbox").innerHTML = `<h3 style="margin:0 0 6px">🛵 Caj hantar & bayaran rider</h3>
     <label for="hg-caj" style="display:block;margin-top:8px;font-weight:800">Caj hantar customer, hingga 3 km dari kedai (RM)</label>
     <input id="hg-caj" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${CAJ_H}" style="${inp}">
-    <small style="opacity:.85">Ditambah pada jumlah order GSB RIDER di laman order. 0 = percuma. Lebih jauh caj tetap ikut jarak: hingga 5 km RM6, 8 km RM8, 11 km RM9; Chendering & Batu Enam RM7; lebih 11 km tak boleh Hantar.</small>
+    <small style="opacity:.85">Ditambah pada jumlah order GSB RIDER di laman order. 0 = percuma. Lebih jauh caj tetap ikut jarak: hingga 5 km RM6, 8 km RM8, 11 km RM9. Lebih 11 km tak boleh Hantar.</small>
     <label for="hg-bayar" style="display:block;margin-top:12px;font-weight:800">Bayaran rider setiap trip (RM)</label>
     <input id="hg-bayar" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${BAYAR_R}" style="${inp}">
     <small style="opacity:.85">Untuk kiraan trip & penyata rider. Promo tak potong bayaran rider. Kadar baru hanya untuk trip yang selesai selepas ini; rekod lama kekal.</small>
