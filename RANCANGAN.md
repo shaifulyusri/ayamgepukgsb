@@ -154,6 +154,7 @@
   menggantikan dalamKawasan_ / caj_ / jadual_ dalam Code.gs (Code.gs tak diubah). shop jadual.zonV = 3 tanda Zon.gs aktif. Pratonton promo hantar percuma
   tunjuk caj RM5; order sebenar tolak caj zon. Tetapan admin: "Caj hantar customer, hingga 3 km" (sw v56).
   Senarai kampung: gsb-rider/senarai-kampung-caj-hantar.md.
+- 23 Dis 2026: Susunan atas laman order (biasa & dari link TikTok ?bio=1): logo → 👑 GSB Club & semak order → kolom 📍 Lokasi Kedai (tertutup; dalam: lokasi 3 kedai + 2 banner) → terus 1. Pilih menu. v18.12w/x.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
