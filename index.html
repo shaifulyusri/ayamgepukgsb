@@ -9,7 +9,7 @@ if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add(
 // Order dari link TikTok (/tiktok/ → ?bio=1): borang sama, tanpa kolom lokasi kedai (dah ada di halaman pilihan)
 if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bio");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12v";
+(function(){ var V = "18.12w";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -171,6 +171,14 @@ if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bi
   /* ===== Penghantaran ===== */
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
   html.bio #lokasi{display:none}
+  .ke-lok{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border-radius:12px;border:2px solid var(--gold);color:var(--gold);font:inherit;font-weight:900;background:rgba(0,0,0,.25);cursor:pointer}
+  .ke-lok .anak{transition:transform .25s}
+  .ke-lok.on{border-radius:12px 12px 0 0;background:var(--gold);color:var(--red-deep)}
+  .ke-lok.on .anak{transform:rotate(180deg)}
+  .lok-kolom{padding:10px;border:2px solid var(--gold);border-top:0;border-radius:0 0 12px 12px;background:rgba(0,0,0,.18)}
+  .lok-kolom .lokasi{margin-top:0}
+  html.bio .ke-lok, html.tt .ke-lok{display:none}
+  html.bio .lok-kolom, html.tt .lok-kolom{display:block!important;padding:0;border:0;background:none}
   html.tt #order-penuh, html.tt .bar, html.tt #dlm-app{display:none!important}
   html:not(.tt) #tt-order{display:none}
   .peta-penuh{position:fixed;inset:0;z-index:70;background:#6e1411;display:flex;flex-direction:column}
@@ -333,6 +341,20 @@ if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bi
     <b>⚠️ Anda buka dalam browser TikTok / WhatsApp / Facebook.</b> Lokasi dan butang Maps/Waze mungkin tak berfungsi di sini.
     <div class="da-b"><a id="da-buka" href="#">🌐 Buka dalam Chrome</a><button type="button" id="da-salin">📋 Salin link</button></div>
   </div>
+  <div class="notis hidden" id="notis" role="status"></div>
+  <div class="closed" id="closed" hidden>🔴 Kedai TUTUP sekarang.<br><small style="font-weight:600">Order tak boleh dibuat. Sila cuba lagi nanti.</small></div>
+
+  <button type="button" class="ke-club" id="ke-club" aria-expanded="false" aria-controls="club"><span>👑 GSB Club & semak order saya</span><b class="anak">▾</b></button>
+  <div class="kad-setia club-buka" id="club" hidden>
+    <div class="ks-top"><span>👑 GSB CLUB</span><span>12 cop = 🎁</span></div>
+    <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.<br>Cop luput jika tiada pembelian dalam 3 bulan.</small></p>
+    <p style="margin-top:12px;font-weight:900;color:var(--gold)">🔎 Semak status order & kad saya</p>
+    <div class="ks-look" style="margin-top:6px"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak order dan kad"><button type="button" id="ks-go">Semak</button></div>
+    <div id="ks-out"></div>
+  </div>
+  <!-- Kolom Lokasi: lokasi kedai + banner, tertutup bila laman dibuka (order terus di bawah) -->
+  <button type="button" class="ke-lok" id="ke-lok" aria-expanded="false" aria-controls="lok-kolom"><span>📍 Lokasi Kedai</span><b class="anak">▾</b></button>
+  <div class="lok-kolom" id="lok-kolom" hidden>
   <!-- Lokasi kedai: hanya butang buka Maps / Waze, tak berkaitan dengan proses order -->
   <div class="lokasi" id="lokasi">
     <div class="lk-t">📍 Lokasi Kedai</div>
@@ -349,9 +371,6 @@ if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bi
       <div class="lk-b"><a class="lk-g" href="https://maps.app.goo.gl/28QMNCuNjwodhKc19" target="_blank" rel="noopener">🗺️ Maps</a><a class="lk-w" href="https://waze.com/ul?ll=5.328761,103.151680&amp;navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="lk-wa" data-cawangan="GSB Pantai BB" href="https://wa.me/601135199411?text=Salam%20GSB%2C%20saya%20nak%20Maps%20location%20GSB%20Pantai%20BB%20%28dari%20TikTok%29" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>Maps</a></div>
     </div>
   </div>
-  <div class="notis hidden" id="notis" role="status"></div>
-  <div class="closed" id="closed" hidden>🔴 Kedai TUTUP sekarang.<br><small style="font-weight:600">Order tak boleh dibuat. Sila cuba lagi nanti.</small></div>
-
   <img class="banner" src="img/banner.jpg" alt="Ayam Gepuk GSB, RM10 — set nasi, ayam dan sambal">
   <div class="banner-2" role="img" aria-label="Nasi Ayam Gepuk paling sedap dan berbaloi">
     <span class="b2-p">NASI AYAM GEPUK</span>
@@ -359,15 +378,7 @@ if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bi
     <div class="b2-s">Rangup, empuk, sambal pedas padu 🔥</div>
     <div class="b2-r" id="b2-hantar">🛵 Penghantaran <b>RM<span class="caj">5</span> – RM9</b> ikut jarak <span style="white-space:nowrap">ke Kuala Terengganu</span> & Kuala Nerus</div>
   </div>
-  <button type="button" class="ke-club" id="ke-club" aria-expanded="false" aria-controls="club"><span>👑 GSB Club & semak order saya</span><b class="anak">▾</b></button>
-  <div class="kad-setia club-buka" id="club" hidden>
-    <div class="ks-top"><span>👑 GSB CLUB</span><span>12 cop = 🎁</span></div>
-    <p style="margin-top:8px">Setiap <b>1 set</b> = <b>1 cop</b>. Kumpul <b>12 cop</b>, dapat <b>1 SET PERCUMA!</b><br><small>Set A, Set B atau Nasi Ayam Penyet. Add-on tak dikira.<br>Order online: cop masuk selepas bayaran disahkan. Beli di gerai: imbas QR GSB Club.<br>Cop luput jika tiada pembelian dalam 3 bulan.</small></p>
-    <p style="margin-top:12px;font-weight:900;color:var(--gold)">🔎 Semak status order & kad saya</p>
-    <div class="ks-look" style="margin-top:6px"><input id="ks-tel" type="tel" inputmode="tel" placeholder="No. telefon anda" aria-label="No. telefon untuk semak order dan kad"><button type="button" id="ks-go">Semak</button></div>
-    <div id="ks-out"></div>
   </div>
-
 
 </div>
 </div><!-- /baru-top -->
@@ -476,7 +487,7 @@ if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bi
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12v</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12w</small>
   </footer>
 </div>
 
@@ -661,6 +672,10 @@ document.addEventListener("input", e => buangTanda(e.target));
 document.addEventListener("change", e => { buangTanda(e.target); if(e.target.id === "resit") buangTanda($("#receipt-box .pick")); });
 document.addEventListener("click", e => { if(e.target.closest("#menu-sets button.plus")) buangTanda($("#menu-sets")); });
 
+$("#ke-lok").addEventListener("click", () => {
+  const k = $("#lok-kolom"), buka = k.hidden;
+  k.hidden = !buka; $("#ke-lok").setAttribute("aria-expanded", String(buka)); $("#ke-lok").classList.toggle("on", buka);
+});
 $("#ke-club").addEventListener("click", () => {
   const c = $("#club"), buka = c.hidden;
   c.hidden = !buka; $("#ke-club").setAttribute("aria-expanded", String(buka)); $("#ke-club").classList.toggle("on", buka);
