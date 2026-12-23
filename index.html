@@ -6,10 +6,10 @@
 <script>
 // Link khas TikTok (?tiktok=1 atau /tiktok/): sorok borang order, tunjuk butang WhatsApp sahaja
 if(/[?&]tiktok=1/.test(location.search)) document.documentElement.classList.add("tt");
-// Order dari link TikTok (/tiktok/ → ?bio=1): borang sama, tanpa kolom lokasi kedai (dah ada di halaman pilihan)
+// Order dari link TikTok (/tiktok/ → ?bio=1): borang sama dengan susunan laman biasa (kolom Lokasi Kedai tertutup)
 if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bio");
 // Versi terbaru: kalau telefon / TikTok simpan laman lama, muat semula sekali ke versi baru (versi.json tak dicache)
-(function(){ var V = "18.12w";
+(function(){ var V = "18.12x";
   try{ fetch("versi.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.v || j.v === V || sessionStorage.getItem("gsb_v") === j.v) return;
     sessionStorage.setItem("gsb_v", j.v);
@@ -170,15 +170,14 @@ if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bi
   .habis-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3261e;color:#fff;font-size:.72rem;font-weight:900;vertical-align:middle}
   /* ===== Penghantaran ===== */
   #hantar-box{margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);border:2px dashed var(--gold)}
-  html.bio #lokasi{display:none}
   .ke-lok{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border-radius:12px;border:2px solid var(--gold);color:var(--gold);font:inherit;font-weight:900;background:rgba(0,0,0,.25);cursor:pointer}
   .ke-lok .anak{transition:transform .25s}
   .ke-lok.on{border-radius:12px 12px 0 0;background:var(--gold);color:var(--red-deep)}
   .ke-lok.on .anak{transform:rotate(180deg)}
   .lok-kolom{padding:10px;border:2px solid var(--gold);border-top:0;border-radius:0 0 12px 12px;background:rgba(0,0,0,.18)}
   .lok-kolom .lokasi{margin-top:0}
-  html.bio .ke-lok, html.tt .ke-lok{display:none}
-  html.bio .lok-kolom, html.tt .lok-kolom{display:block!important;padding:0;border:0;background:none}
+  html.tt .ke-lok{display:none}
+  html.tt .lok-kolom{display:block!important;padding:0;border:0;background:none}
   html.tt #order-penuh, html.tt .bar, html.tt #dlm-app{display:none!important}
   html:not(.tt) #tt-order{display:none}
   .peta-penuh{position:fixed;inset:0;z-index:70;background:#6e1411;display:flex;flex-direction:column}
@@ -487,7 +486,7 @@ if(/[?&]bio=1/.test(location.search)) document.documentElement.classList.add("bi
 
   <footer>
     Tanya apa-apa? <a id="wa-foot" href="https://wa.me/601135199411">WhatsApp 011-3519 9411</a><br>
-    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12w</small>
+    © Gerai Singgoh Betor <small style="opacity:.6">· v18.12x</small>
   </footer>
 </div>
 
