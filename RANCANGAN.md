@@ -149,7 +149,7 @@
 - Caj hantar ikut jarak (LIVE 22 Dis 2026, sw v56). Jarak lurus dari GSB Hiliran, ikut pin rumah customer:
   Satu jadual untuk Kuala Terengganu & Kuala Nerus (22 Dis, owner pilih bulatan): hingga 3 km caj Tetapan (RM5), 5 km RM6, 6.5 km RM7, 8 km RM8, 11 km RM9.
   Kuala Nerus ikut sempadan daerah OpenStreetMap. Tiada kawasan khas: Chendering, Batu Enam, Tuan Mandak, Taman Semarak semua ikut bulatan (owner, 22 Dis).
-  Lebih 11 km = luar kawasan (Pulau Manis, Tajin, UMT, Gong Datuk). Marang barat (Tebakang, Sena Rendang, Telaga Mengkudu, Kg Tasek, Padang Kabar, Bukit Payung) disekat di borang (GSB_MARANG); Pengkalan Chendering tidak. Pulau Duyong, Kampung Cina = Kuala Terengganu.
+  Lebih 11 km = luar kawasan (Pulau Manis, Tajin, UMT, Gong Datuk). Marang barat DIBUKA 27 Dis 2026 (v18.14, server versi 21, owner minta): semua dalam 11 km ikut bulatan sama. RM8 Telaga Mengkudu, Sena Rendang; RM9 Bukit Payung, Wakaf Dua, Surau Haji Yaakob, Nyior Kembar, Kg Tasek, Pulai Tinggi, Banggol Tasek, Padang Kabar, Binjai Bongkok, Batu 9, Tebakang. Kubang Palas & Gong Kekabu lebih 11 km. Jalur timur 103.134 (selatan Undang) belum dibuka. Pulau Duyong, Kampung Cina = Kuala Terengganu.
   Fail: kawasan-zon.js (borang order sahaja; admin/rider tak muat). Server: fail tambahan apps-script/Zon.gs (owner tampal di telefon sebagai fail Script baru "Zon"),
   menggantikan dalamKawasan_ / caj_ / jadual_ dalam Code.gs (Code.gs tak diubah). shop jadual.zonV = 3 tanda Zon.gs aktif. Pratonton promo hantar percuma
   tunjuk caj RM5; order sebenar tolak caj zon. Tetapan admin: "Caj hantar customer, hingga 3 km" (sw v56).
@@ -160,7 +160,7 @@
   Kod rahsia setiap order: lokasi rumah, lokasi rider & gambar bukti hanya keluar pada telefon yang buat order. BERKUAT KUASA hanya selepas owner pasang
   fail Apps Script "Kunci" (kunci.html); semak dengan butang "Semak sekarang" di halaman itu.
   DIPASANG 27 Dis 2026: server versi 19, disahkan aktif. Undur server = Version 18.
-  Sekatan Marang barat turut dipasang di server 27 Dis 2026 (Zon.gs baru, server versi 20); undur = Version 19.
+  Sekatan Marang (server versi 20) digantikan pada hari sama: Marang barat dibuka, server versi 21, laman v18.14.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
