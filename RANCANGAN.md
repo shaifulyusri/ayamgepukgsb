@@ -161,6 +161,7 @@
   fail Apps Script "Kunci" (kunci.html); semak dengan butang "Semak sekarang" di halaman itu.
   DIPASANG 27 Dis 2026: server versi 19, disahkan aktif. Undur server = Version 18.
   Sekatan Marang (server versi 20) digantikan pada hari sama: Marang barat dibuka, server versi 21, laman v18.14.
+- Kemas kini keselamatan server (LIVE 27 Dis 2026, server versi 22): fail Apps Script tambahan "Kawal", paling bawah dalam senarai fail. Laman tak berubah (v18.14). Salinan dan butiran dalam folder projek `keselamatan/`, bukan dalam repo ini.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)

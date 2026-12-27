@@ -20,4 +20,4 @@ Owner guna telefon, cakap Melayu. Jawab ringkas, langkah satu-satu, link boleh t
 - Cara ubah: edit sumber, naikkan versi (V dalam index.html, versi.json, CACHE dalam sw.js), jalankan `alat/bina-uji.cjs` untuk link percubaan dan `alat/bina-live.cjs` untuk live, uji, salin hasil `keluar/` ke sini.
 - `config.js`, `kad.js`, `kawasan.js`, `kawasan-zon.js` turut dibungkus dalam hasil: kalau diubah, bina semula.
 - Undur ke versi sebelum ini: branch `claude/simpanan-2026-12-26` (v18.12x).
-- Apps Script = 3 fail: Code.gs, Zon.gs, Kunci.gs (halaman pasang: kunci.html).
+- Apps Script = 4 fail, ikut susunan: Code.gs, Zon.gs ("Untitled 2.gs"), Kunci.gs (halaman pasang: kunci.html), Kawal.gs (mesti paling bawah; salinan dalam folder projek `keselamatan/`, jangan letak dalam repo public).
