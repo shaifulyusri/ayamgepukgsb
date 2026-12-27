@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pasang Kunci GSB</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#8c1714;color:#fff7ea;margin:0;padding:18px;line-height:1.5;font-size:1.05rem}
+  .w{max-width:520px;margin:auto}
+  h1{color:#f5b700;font-size:1.3rem;margin:4px 0 14px}
+  .step{background:#6a0f0d;border:2px solid #f5b700;border-radius:14px;padding:14px;margin-bottom:12px}
+  .n{display:inline-block;background:#f5b700;color:#4d0a08;border-radius:50%;width:28px;height:28px;text-align:center;line-height:28px;margin-right:6px;font-weight:900}
+  button,a.btn{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:15px;border:0;border-radius:12px;background:#f5b700;color:#4d0a08;font-weight:900;font-size:1.05rem;text-align:center;text-decoration:none;cursor:pointer}
+  #msg{font-weight:900;margin-top:8px;min-height:1.2em}
+  b.y{color:#ffd24d}
+</style>
+</head>
+<body><div class="w">
+<h1>🔒 Pasang Kunci Lokasi Customer</h1>
+<div class="step"><span class="n">1</span>Tekan butang ni.
+  <button id="copy">📋 Salin Kod Kunci</button>
+  <div id="msg"></div>
+</div>
+<div class="step"><span class="n">2</span>Buka projek Apps Script GSB (yang ada fail <b class="y">Code.gs</b> dan <b class="y">Zon</b>).
+  <a class="btn" href="https://script.google.com/home" target="_blank" rel="noopener">Buka Apps Script</a>
+</div>
+<div class="step"><span class="n">3</span>Di sebelah <b class="y">Files</b>, tekan <b class="y">+</b> → <b class="y">Script</b>. Namakan <b class="y">Kunci</b>. Jangan usik Code.gs dan Zon.</div>
+<div class="step"><span class="n">4</span>Dalam fail Kunci, tekan di hujung tulisan yang ada, buat baris baru dan <b class="y">Paste</b>. Tulisan <b class="y">myFunction</b> yang sedia ada boleh dibiarkan. Tekan 💾 <b class="y">Save</b>.</div>
+<div class="step"><span class="n">5</span>Tekan <b class="y">Deploy</b> → <b class="y">Manage deployments</b> → ✏️ (pensel) → Version: <b class="y">New version</b> → <b class="y">Deploy</b>.</div>
+<div class="step"><span class="n">6</span>Semak sama ada kunci dah aktif.
+  <button id="semak">🔎 Semak sekarang</button>
+  <div id="hasil" style="font-weight:900;margin-top:8px"></div>
+</div>
+</div>
+<script src="config.js"></script>
+<script>
+// Kod dimuat dulu supaya telefon (terutama iPhone) benarkan salin terus bila butang ditekan
+let code = "", versi = "";
+const muat = fetch("apps-script/Kunci.gs", {cache: "no-store"}).then(r => { if(!r.ok) throw 0; return r.text(); }).then(t => { code = t; versi = (t.match(/VERSI_KUNCI_ = "([^"]+)"/) || [])[1] || ""; });
+muat.catch(() => {});
+document.getElementById("semak").onclick = async () => {
+  const h = document.getElementById("hasil"); h.style.color = "#ffd24d"; h.textContent = "Menyemak…";
+  try{
+    await muat;
+    const o = await (await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action: "shop"})})).json();
+    if(o.ok && versi && o.sv === versi){ h.style.color = "#7dff9a"; h.textContent = "✅ Kunci dah aktif. Lokasi rumah customer dah dilindungi. Siap!"; }
+    else if(o.ok) h.textContent = "⏳ Belum aktif. Ulang langkah 4 dan 5: pastikan Save, kemudian pilih New version sebelum Deploy.";
+    else h.textContent = "⚠️ Sistem beri ralat: " + (o.error || "tak diketahui") + ". Hantar screenshot ini kepada Claude.";
+  }catch(e){ h.textContent = "⚠️ Tak dapat semak. Kalau internet okey, hantar screenshot ini kepada Claude."; }
+};
+document.getElementById("copy").onclick = async () => {
+  const m = document.getElementById("msg");
+  try{
+    if(!code) await muat;
+    await navigator.clipboard.writeText(code);
+    m.style.color = "#7dff9a"; m.textContent = "✅ Dah disalin! Pergi ke langkah 2.";
+  }catch(e){ m.style.color = "#ffd24d"; m.textContent = "Tak dapat salin. Tekan sekali lagi."; }
+};
+</script>
+</body>
+</html>

@@ -13,3 +13,11 @@ Owner guna telefon, cakap Melayu. Jawab ringkas, langkah satu-satu, link boleh t
 ## Selepas siap kerja
 - Tambah ciri baru dalam `RANCANGAN.md` (bahagian Siap), dan yang owner tolak dalam "Owner tak mahu".
 - Jangan sekali-kali minta owner hantar PIN dalam chat.
+
+## Penting: laman live dikaburkan (sejak 27 Dis 2026, v18.13)
+- `index.html`, `admin.html`, `tiktok/index.html` (dan fail uji) dalam branch ini ialah HASIL BINAAN. JANGAN edit terus.
+- Kod sumber yang boleh dibaca TIDAK disimpan di repo public ini. Ia dalam folder projek: `simpanan/sumber-live/` (index.html, admin.html, tiktok/, alat/).
+- Cara ubah: edit sumber, naikkan versi (V dalam index.html, versi.json, CACHE dalam sw.js), jalankan `alat/bina-uji.cjs` untuk link percubaan dan `alat/bina-live.cjs` untuk live, uji, salin hasil `keluar/` ke sini.
+- `config.js`, `kad.js`, `kawasan.js`, `kawasan-zon.js` turut dibungkus dalam hasil: kalau diubah, bina semula.
+- Undur ke versi sebelum ini: branch `claude/simpanan-2026-12-26` (v18.12x).
+- Apps Script = 3 fail: Code.gs, Zon.gs, Kunci.gs (halaman pasang: kunci.html).

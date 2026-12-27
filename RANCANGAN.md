@@ -155,6 +155,10 @@
   tunjuk caj RM5; order sebenar tolak caj zon. Tetapan admin: "Caj hantar customer, hingga 3 km" (sw v56).
   Senarai kampung: gsb-rider/senarai-kampung-caj-hantar.md.
 - 23 Dis 2026: Susunan atas laman order (biasa & dari link TikTok ?bio=1): logo → 👑 GSB Club & semak order → kolom 📍 Lokasi Kedai (tertutup; dalam: lokasi 3 kedai + 2 banner) → terus 1. Pilih menu. v18.12w/x.
+- Perlindungan data & kod (laman LIVE 27 Dis 2026, v18.13, sw v57): PIN, pesanan terakhir & gambar bukti dalam telefon staf dienkripsi (AES-GCM, kunci dalam telefon itu);
+  kod app, laman order & link TikTok dikaburkan dan dikunci pada domain GSB. Lihat CLAUDE.md untuk cara ubah.
+  Kod rahsia setiap order: lokasi rumah, lokasi rider & gambar bukti hanya keluar pada telefon yang buat order. BERKUAT KUASA hanya selepas owner pasang
+  fail Apps Script "Kunci" (kunci.html); semak dengan butang "Semak sekarang" di halaman itu.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
