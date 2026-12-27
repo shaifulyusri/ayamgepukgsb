@@ -159,6 +159,7 @@
   kod app, laman order & link TikTok dikaburkan dan dikunci pada domain GSB. Lihat CLAUDE.md untuk cara ubah.
   Kod rahsia setiap order: lokasi rumah, lokasi rider & gambar bukti hanya keluar pada telefon yang buat order. BERKUAT KUASA hanya selepas owner pasang
   fail Apps Script "Kunci" (kunci.html); semak dengan butang "Semak sekarang" di halaman itu.
+  DIPASANG 27 Dis 2026: server versi 19, disahkan aktif. Undur server = Version 18.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
