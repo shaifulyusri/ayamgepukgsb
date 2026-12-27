@@ -160,6 +160,7 @@
   Kod rahsia setiap order: lokasi rumah, lokasi rider & gambar bukti hanya keluar pada telefon yang buat order. BERKUAT KUASA hanya selepas owner pasang
   fail Apps Script "Kunci" (kunci.html); semak dengan butang "Semak sekarang" di halaman itu.
   DIPASANG 27 Dis 2026: server versi 19, disahkan aktif. Undur server = Version 18.
+  Sekatan Marang barat turut dipasang di server 27 Dis 2026 (Zon.gs baru, server versi 20); undur = Version 19.
 
 ## GSB POS (Netlify "Moonlight Dust", bukan dalam repo ini)
 - gsb-pos-v21.zip = V20 + "Kaunter vs Online" (Hari Ini, Laporan + carta donat, Excel)
